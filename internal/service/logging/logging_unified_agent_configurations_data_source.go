@@ -104,6 +104,11 @@ func LoggingUnifiedAgentConfigurationsDataSource() *schema.Resource {
 										Type:     schema.TypeString,
 										Computed: true,
 									},
+									"system_tags": {
+										Type:     schema.TypeMap,
+										Computed: true,
+										Elem:     schema.TypeString,
+									},
 									"time_created": {
 										Type:     schema.TypeString,
 										Computed: true,
