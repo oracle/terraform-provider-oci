@@ -42,6 +42,7 @@ resource "oci_fleet_software_update_fsu_collection" "test_fsu_collection" {
 				type = var.fsu_collection_components_fleet_discovery_filters_type
 
 				#Optional
+				custom_exadata_releases = var.fsu_collection_components_fleet_discovery_filters_custom_exadata_releases
 				entity_type = var.fsu_collection_components_fleet_discovery_filters_entity_type
 				exadata_releases = var.fsu_collection_components_fleet_discovery_filters_exadata_releases
 				identifiers = var.fsu_collection_components_fleet_discovery_filters_identifiers
@@ -73,6 +74,7 @@ resource "oci_fleet_software_update_fsu_collection" "test_fsu_collection" {
 			type = var.fsu_collection_fleet_discovery_filters_type
 
 			#Optional
+			custom_exadata_releases = var.fsu_collection_fleet_discovery_filters_custom_exadata_releases
 			entity_type = var.fsu_collection_fleet_discovery_filters_entity_type
 			exadata_releases = var.fsu_collection_fleet_discovery_filters_exadata_releases
 			identifiers = var.fsu_collection_fleet_discovery_filters_identifiers
@@ -106,6 +108,7 @@ The following arguments are supported:
 	* `component_type` - (Required) Type of component in an Exadata software stack. 
 	* `fleet_discovery` - (Optional) Fleet discovery strategies for a 'GUEST_OS' collection of Exadata VM Clusters. If specified for an UpdateCollection request, discovery for Exadata VM Clusters will be rerun. 
 		* `filters` - (Required when strategy=FILTERS) Filters to perform the target discovery. 
+			* `custom_exadata_releases` - (Applicable when type=EXADATA_RELEASE_VERSION) Forward-compatible Exadata release versions to include when discovering Exadata VM Cluster targets for Guest OS updates. Applicable only when 'exadataReleases' contains CUSTOM. Specify values in the format EXA_OL_<OracleLinux majorVersion>_<Exadata major release version>_<Exadata patch release version>, for example EXA_OL_8_26_1. Supported values can be obtained by calling the ListReleaseVersions API with versionType EXADATA_RELEASE_VERSION. 
 			* `entity_type` - (Required when type=RESOURCE_ID) Type of resource to match in the discovery. 
 			* `exadata_releases` - (Required when type=EXADATA_RELEASE_VERSION) List of Exadata Release versions to include when discovering Exadata VM Cluster targets for a 'GUEST_OS' collection. 
 			* `identifiers` - (Required when type=COMPARTMENT_ID | RESOURCE_ID) The [OCIDs](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of associated resources to include when discovering Exadata VM Cluster targets for a 'GUEST_OS' collection.  Specified resources must match the specified 'entityType'. FsuCollection of type 'GI' or 'GUEST_OS' can be specified. 
@@ -126,6 +129,7 @@ The following arguments are supported:
 * `display_name` - (Optional) (Updatable) The user-friendly name for the Exadata Fleet Update Collection. 
 * `fleet_discovery` - (Applicable when type=DB | GI | GUEST_OS) Fleet discovery strategies for a 'GUEST_OS' collection of Exadata VM Clusters. If specified for an UpdateCollection request, discovery for Exadata VM Clusters will be rerun. 
 	* `filters` - (Required when strategy=FILTERS) Filters to perform the target discovery. 
+		* `custom_exadata_releases` - (Applicable when type=EXADATA_RELEASE_VERSION) Forward-compatible Exadata release versions to include when discovering Exadata VM Cluster targets for Guest OS updates. Applicable only when 'exadataReleases' contains CUSTOM. Specify values in the format EXA_OL_<OracleLinux majorVersion>_<Exadata major release version>_<Exadata patch release version>, for example EXA_OL_8_26_1. Supported values can be obtained by calling the ListReleaseVersions API with versionType EXADATA_RELEASE_VERSION. 
 		* `entity_type` - (Required when type=RESOURCE_ID) Type of resource to match in the discovery. 
 		* `exadata_releases` - (Required when type=EXADATA_RELEASE_VERSION) List of Exadata Release versions to include when discovering Exadata VM Cluster targets for a 'GUEST_OS' collection. 
 		* `identifiers` - (Required when type=COMPARTMENT_ID | RESOURCE_ID) The [OCIDs](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of associated resources to include when discovering Exadata VM Cluster targets for a 'GUEST_OS' collection.  Specified resources must match the specified 'entityType'. FsuCollection of type 'GI' or 'GUEST_OS' can be specified. 
@@ -163,6 +167,7 @@ The following attributes are exported:
 	* `component_type` - Type of component in an Exadata software stack. 
 	* `fleet_discovery` - Fleet discovery strategies for a 'GUEST_OS' collection of Exadata VM Clusters. If specified for an UpdateCollection request, discovery for Exadata VM Clusters will be rerun. 
 		* `filters` - Filters to perform the target discovery. 
+			* `custom_exadata_releases` - Forward-compatible Exadata release versions to include when discovering Exadata VM Cluster targets for Guest OS updates. Applicable only when 'exadataReleases' contains CUSTOM. Specify values in the format EXA_OL_<OracleLinux majorVersion>_<Exadata major release version>_<Exadata patch release version>, for example EXA_OL_8_26_1. Supported values can be obtained by calling the ListReleaseVersions API with versionType EXADATA_RELEASE_VERSION. 
 			* `entity_type` - Type of resource to match in the discovery. 
 			* `exadata_releases` - List of Exadata Release versions to include when discovering Exadata VM Cluster targets for a 'GUEST_OS' collection. 
 			* `identifiers` - The [OCIDs](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of associated resources to include when discovering Exadata VM Cluster targets for a 'GUEST_OS' collection.  Specified resources must match the specified 'entityType'. FsuCollection of type 'GI' or 'GUEST_OS' can be specified. 
@@ -183,6 +188,7 @@ The following attributes are exported:
 * `display_name` - The user-friendly name for the Exadata Fleet Update Collection. 
 * `fleet_discovery` - Fleet discovery strategies for a 'GUEST_OS' collection of Exadata VM Clusters. If specified for an UpdateCollection request, discovery for Exadata VM Clusters will be rerun. 
 	* `filters` - Filters to perform the target discovery. 
+		* `custom_exadata_releases` - Forward-compatible Exadata release versions to include when discovering Exadata VM Cluster targets for Guest OS updates. Applicable only when 'exadataReleases' contains CUSTOM. Specify values in the format EXA_OL_<OracleLinux majorVersion>_<Exadata major release version>_<Exadata patch release version>, for example EXA_OL_8_26_1. Supported values can be obtained by calling the ListReleaseVersions API with versionType EXADATA_RELEASE_VERSION. 
 		* `entity_type` - Type of resource to match in the discovery. 
 		* `exadata_releases` - List of Exadata Release versions to include when discovering Exadata VM Cluster targets for a 'GUEST_OS' collection. 
 		* `identifiers` - The [OCIDs](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of associated resources to include when discovering Exadata VM Cluster targets for a 'GUEST_OS' collection.  Specified resources must match the specified 'entityType'. FsuCollection of type 'GI' or 'GUEST_OS' can be specified. 
