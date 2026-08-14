@@ -383,7 +383,8 @@ func getExportConfig(d *schema.ResourceData) (interface{}, error) {
 		return nil, fmt.Errorf("unable to configure resource discovery using auth=%s. Note: Resource Discovery reads authentication settings from environment variables and OCI configuration profiles; it does not read provider.tf. See https://registry.terraform.io/providers/oracle/oci/latest/docs/guides/resource_discovery#authentication: %w", auth, err)
 	}
 
-	// beware: global variable `configureClient` set here--used elsewhere outside this execution path
+	// Build a Resource Discovery-specific callback. CreateSDKClients retains it
+	// on this OracleClients instance for clients created later in the workflow.
 	configureClientLocal, err := tfProviderBuildConfigureClientFn(sdkConfigProvider, httpClient)
 	if err != nil {
 		return nil, err
@@ -396,8 +397,6 @@ func getExportConfig(d *schema.ResourceData) (interface{}, error) {
 		client.UserAgent = userAgentString
 		return nil
 	}
-	// beware: global variable `configureClient` set here--used elsewhere outside this execution path
-	tf_client.ConfigureClientVar = configureClientWithUserAgent
 	err = createSDKClientsVar(clients, sdkConfigProvider, configureClientWithUserAgent)
 	if err != nil {
 		return nil, err
