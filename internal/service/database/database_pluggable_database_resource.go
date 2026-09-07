@@ -183,6 +183,44 @@ func DatabasePluggableDatabaseResource() *schema.Resource {
 				ForceNew:  true,
 				Sensitive: true,
 			},
+			"workload_identity_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				MaxItems: 1,
+				MinItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						// Required
+
+						// Optional
+						"provider_configs": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									// Required
+									"desired_state": {
+										Type:     schema.TypeString,
+										Required: true,
+									},
+									"pluggable_database_provider": {
+										Type:     schema.TypeString,
+										Required: true,
+									},
+
+									// Optional
+
+									// Computed
+								},
+							},
+						},
+
+						// Computed
+					},
+				},
+			},
 			"convert_to_regular_trigger": {
 				Type:     schema.TypeInt,
 				Optional: true,
@@ -529,6 +567,17 @@ func (s *DatabasePluggableDatabaseResourceCrud) CreateWithContext(ctx context.Co
 		request.TdeWalletPassword = &tmp
 	}
 
+	if workloadIdentityConfig, ok := s.D.GetOkExists("workload_identity_config"); ok {
+		if tmpList := workloadIdentityConfig.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "workload_identity_config", 0)
+			tmp, err := s.mapToWorkloadIdentityConfigDetails(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.WorkloadIdentityConfig = &tmp
+		}
+	}
+
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "database")
 
 	response, err := s.Client.CreatePluggableDatabase(ctx, request)
@@ -592,6 +641,17 @@ func (s *DatabasePluggableDatabaseResourceCrud) UpdateWithContext(ctx context.Co
 	tmp := s.D.Id()
 	request.PluggableDatabaseId = &tmp
 
+	if workloadIdentityConfig, ok := s.D.GetOkExists("workload_identity_config"); ok {
+		if tmpList := workloadIdentityConfig.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "workload_identity_config", 0)
+			tmp, err := s.mapToWorkloadIdentityConfigDetails(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.WorkloadIdentityConfig = &tmp
+		}
+	}
+
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "database")
 
 	response, err := s.Client.UpdatePluggableDatabase(ctx, request)
@@ -604,6 +664,18 @@ func (s *DatabasePluggableDatabaseResourceCrud) UpdateWithContext(ctx context.Co
 		if errKms != nil {
 			return errKms
 		}
+	}
+
+	if s.D.HasChange("workload_identity_config") {
+		if workId := response.OpcWorkRequestId; workId != nil {
+			if _, err := tfresource.WaitForWorkRequestWithContext(ctx, s.WorkRequestClient, workId, "pluggableDatabase", oci_work_requests.WorkRequestResourceActionTypeUpdated, s.D.Timeout(schema.TimeoutUpdate), s.DisableNotFoundRetries, false); err != nil {
+				return err
+			}
+		}
+		if err := s.GetWithContext(ctx); err != nil {
+			return err
+		}
+		return nil
 	}
 
 	s.Res = &response.PluggableDatabase
@@ -687,6 +759,12 @@ func (s *DatabasePluggableDatabaseResourceCrud) SetData() error {
 
 	if s.Res.TimeCreated != nil {
 		s.D.Set("time_created", s.Res.TimeCreated.String())
+	}
+
+	if s.Res.WorkloadIdentityConfig != nil {
+		s.D.Set("workload_identity_config", []interface{}{WorkloadIdentityConfigDetailsToMap(s.Res.WorkloadIdentityConfig)})
+	} else {
+		s.D.Set("workload_identity_config", nil)
 	}
 
 	return nil
@@ -1028,6 +1106,80 @@ func PluggableDatabaseRefreshableCloneConfigToMap(obj *oci_database.PluggableDat
 
 	if obj.IsRefreshableClone != nil {
 		result["is_refreshable_clone"] = bool(*obj.IsRefreshableClone)
+	}
+
+	return result
+}
+
+func (s *DatabasePluggableDatabaseResourceCrud) mapToWorkloadIdentityConfigDetails(fieldKeyFormat string) (oci_database.WorkloadIdentityConfigDetails, error) {
+	result := oci_database.WorkloadIdentityConfigDetails{}
+
+	if providerConfigs, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "provider_configs")); ok {
+		interfaces := providerConfigs.([]interface{})
+		tmp := make([]oci_database.WorkloadIdentityProviderConfigBase, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "provider_configs"), stateDataIndex)
+			converted, err := s.mapToWorkloadIdentityProviderConfigBase(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "provider_configs")) {
+			result.ProviderConfigs = tmp
+		}
+	}
+
+	return result, nil
+}
+
+func WorkloadIdentityConfigDetailsToMap(obj *oci_database.WorkloadIdentityConfigDetails) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	providerConfigs := []interface{}{}
+	for _, item := range obj.ProviderConfigs {
+		providerConfigs = append(providerConfigs, WorkloadIdentityProviderConfigBaseToMap(item))
+	}
+	result["provider_configs"] = providerConfigs
+
+	return result
+}
+
+func (s *DatabasePluggableDatabaseResourceCrud) mapToWorkloadIdentityProviderConfigBase(fieldKeyFormat string) (oci_database.WorkloadIdentityProviderConfigBase, error) {
+	var baseObject oci_database.WorkloadIdentityProviderConfigBase
+	//discriminator
+	providerRaw, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "pluggable_database_provider"))
+	var provider string
+	if ok {
+		provider = providerRaw.(string)
+	} else {
+		provider = "" // default value
+	}
+	switch strings.ToLower(provider) {
+	case strings.ToLower("OCI"):
+		details := oci_database.OciWorkloadIdentityProviderConfig{}
+		desiredStateRaw, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "desired_state"))
+		if !ok {
+			return nil, fmt.Errorf("missing required desired_state for pluggable_database_provider '%v'", provider)
+		}
+		details.DesiredState = oci_database.WorkloadIdentityProviderConfigBaseDesiredStateEnum(desiredStateRaw.(string))
+		baseObject = details
+	default:
+		return nil, fmt.Errorf("unknown pluggable_database_provider '%v' was specified", provider)
+	}
+	return baseObject, nil
+}
+
+func WorkloadIdentityProviderConfigBaseToMap(obj oci_database.WorkloadIdentityProviderConfigBase) map[string]interface{} {
+	result := map[string]interface{}{}
+	switch v := obj.(type) {
+	case oci_database.OciWorkloadIdentityProviderConfig:
+		result["pluggable_database_provider"] = "OCI"
+		result["desired_state"] = string(v.DesiredState)
+	default:
+		log.Printf("[WARN] Received 'pluggable_database_provider' of unknown type %v", obj)
+		return nil
 	}
 
 	return result
