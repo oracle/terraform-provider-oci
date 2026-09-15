@@ -6,5 +6,5 @@ package pss
 import "github.com/oracle/terraform-provider-oci/internal/tfresource"
 
 func RegisterResource() {
-	tfresource.RegisterResource("oci_pss_instance", PssInstanceResource())
+	tfresource.RegisterResource("oci_pss_instance", PssInstanceResource)
 }

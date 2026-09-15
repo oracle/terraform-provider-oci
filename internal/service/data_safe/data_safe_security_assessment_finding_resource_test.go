@@ -124,3 +124,13 @@ func TestDataSafeSecurityAssessmentFindingSetDataPreservesGeneratedFields(t *tes
 		t.Fatalf("references.0.orp = %#v, want %#v", got, orp)
 	}
 }
+
+func TestUnitSecurityAssessmentFindingReferencesAreResponseOnly(t *testing.T) {
+	references := DataSafeSecurityAssessmentFindingResource().Schema["references"]
+	if references == nil {
+		t.Fatal("references schema is missing")
+	}
+	if !references.Computed || references.Optional || references.Required {
+		t.Fatalf("references schema must remain response-only: computed=%t optional=%t required=%t", references.Computed, references.Optional, references.Required)
+	}
+}
