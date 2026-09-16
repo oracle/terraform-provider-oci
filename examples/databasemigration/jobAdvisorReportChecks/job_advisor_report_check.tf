@@ -6,7 +6,6 @@ variable "user_ocid" {}
 variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
-
 variable "job_advisor_report_check_is_reviewed" {
   default = false
 }

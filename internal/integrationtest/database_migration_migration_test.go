@@ -125,9 +125,20 @@ var (
 		"is_skip_advisor":  acctest.Representation{RepType: acctest.Optional, Update: `true`},
 	}
 	DatabaseMigrationMigrationDataTransferMediumDetailsRepresentation = map[string]interface{}{
-		"type":                  acctest.Representation{RepType: acctest.Required, Create: `OBJECT_STORAGE`, Update: `OBJECT_STORAGE`},
-		"object_storage_bucket": acctest.RepresentationGroup{RepType: acctest.Optional, Group: DatabaseMigrationMigrationDataTransferMediumDetailsObjectStorageBucketRepresentation},
-		"source":                acctest.RepresentationGroup{RepType: acctest.Optional, Group: DatabaseMigrationMigrationDataTransferMediumDetailsSourceRepresentation},
+		"type":                           acctest.Representation{RepType: acctest.Required, Create: `DBLINK`, Update: `OBJECT_STORAGE`},
+		"access_key_id":                  acctest.Representation{RepType: acctest.Optional, Create: `${oci_kms_key.test_key.id}`},
+		"bucket":                         acctest.Representation{RepType: acctest.Optional, Create: `bucket`, Update: `bucket2`},
+		"container_name":                 acctest.Representation{RepType: acctest.Optional, Create: `containerName`, Update: `containerName2`},
+		"name":                           acctest.Representation{RepType: acctest.Optional, Create: `name`, Update: `name2`},
+		"object_storage_bucket":          acctest.RepresentationGroup{RepType: acctest.Optional, Group: DatabaseMigrationMigrationDataTransferMediumDetailsObjectStorageBucketRepresentation},
+		"region":                         acctest.Representation{RepType: acctest.Optional, Create: `region`, Update: `region2`},
+		"secret_access_key":              acctest.Representation{RepType: acctest.Optional, Create: `secretAccessKey`, Update: `secretAccessKey2`},
+		"secret_access_key_secret_id":    acctest.Representation{RepType: acctest.Optional, Create: `${oci_vault_secret.test_secret.id}`},
+		"shared_storage_mount_target_id": acctest.Representation{RepType: acctest.Optional, Create: `${oci_file_storage_mount_target.test_mount_target.id}`},
+		"source":                         acctest.RepresentationGroup{RepType: acctest.Optional, Group: DatabaseMigrationMigrationDataTransferMediumDetailsSourceRepresentation},
+		"storage_account_key_secret_id":  acctest.Representation{RepType: acctest.Optional, Create: `${oci_vault_secret.test_secret.id}`},
+		"storage_account_name":           acctest.Representation{RepType: acctest.Optional, Create: `storageAccountName`, Update: `storageAccountName2`},
+		"target":                         acctest.RepresentationGroup{RepType: acctest.Optional, Group: DatabaseMigrationMigrationDataTransferMediumDetailsTargetRepresentation},
 	}
 	DatabaseMigrationMigrationDataTransferMediumDetailsAWS3Representation = map[string]interface{}{
 		"type":                  acctest.Representation{RepType: acctest.Required, Create: `AWS_S3`, Update: `AWS_S3`},
@@ -244,13 +255,37 @@ var (
 		"type":      acctest.Representation{RepType: acctest.Optional, Create: `SCHEMA`, Update: `TABLESPACE`},
 	}
 	DatabaseMigrationMigrationInitialLoadSettingsTablespaceDetailsRepresentation = map[string]interface{}{
-		"target_type": acctest.Representation{RepType: acctest.Required, Create: `ADB_S_REMAP`, Update: `ADB_S_REMAP`},
+		"target_type":        acctest.Representation{RepType: acctest.Required, Create: `ADB_S_REMAP`, Update: `ADB_D_REMAP`},
+		"block_size_in_kbs":  acctest.Representation{RepType: acctest.Optional, Create: `SIZE_2K`, Update: `SIZE_8K`},
+		"extend_size_in_mbs": acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"is_auto_create":     acctest.Representation{RepType: acctest.Optional, Create: `false`, Update: `true`},
+		"is_big_file":        acctest.Representation{RepType: acctest.Optional, Create: `false`, Update: `true`},
+		"remap_target":       acctest.Representation{RepType: acctest.Optional, Create: `remapTarget`, Update: `remapTarget2`},
 	}
+	DatabaseMigrationMigrationResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, CoreVcnRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_database_backup", "test_backup", acctest.Required, acctest.Create, acctest.RepresentationCopyWithNewProperties(backupDatabaseRepresentation, databaseBackupSingularDataSourceRepresentation)) +
+		acctest.GenerateResourceFromRepresentationMap("oci_database_database", "test_database", acctest.Required, acctest.Create, DatabaseDatabaseRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_database_migration_assessment", "test_assessment", acctest.Required, acctest.Create, DatabaseMigrationAssessmentRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_database_migration_connection", "test_connection", acctest.Required, acctest.Create, DatabaseMigrationConnectionRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_dataflow_private_endpoint", "test_private_endpoint", acctest.Required, acctest.Create, DataflowPrivateEndpointRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_file_storage_mount_target", "test_mount_target", acctest.Required, acctest.Create, FileStorageMountTargetRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_functions_application", "test_application", acctest.Required, acctest.Create, FunctionsApplicationRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_functions_function", "test_function", acctest.Required, acctest.Create, FunctionsFunctionRepresentation) +
+		acctest.GenerateDataSourceFromRepresentationMap("oci_functions_pbf_listings", "test_pbf_listings", acctest.Required, acctest.Create, FunctionsFunctionsPbfListingDataSourceRepresentation) +
+		AvailabilityDomainConfig +
+		DefinedTagsDependencies +
+		KeyResourceDependencyConfig +
+		acctest.GenerateResourceFromRepresentationMap("oci_kms_vault", "test_vault", acctest.Required, acctest.Create, KmsVaultRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_objectstorage_bucket", "test_bucket", acctest.Required, acctest.Create, ObjectStorageBucketRepresentation) +
+		acctest.GenerateDataSourceFromRepresentationMap("oci_objectstorage_namespace", "test_namespace", acctest.Required, acctest.Create, namespaceSingularDataSourceRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_ons_notification_topic", "test_notification_topic", acctest.Required, acctest.Create, OnsNotificationTopicRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_queue_queue", "test_queue", acctest.Required, acctest.Create, QueueQueueRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_streaming_stream", "test_stream", acctest.Required, acctest.Create, StreamingStreamRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_vault_secret", "test_secret", acctest.Required, acctest.Create, VaultSecretRepresentation)
 )
 
 // issue-routing-tag: database_migration/default
-// Migration CRUD coverage is intentionally separate from Data Verification.
-// BDV datasource tests use TF_VAR_data_verification_migration_id, which must identify a completed migration.
 func TestDatabaseMigrationMigrationResource_basic(t *testing.T) {
 	httpreplay.SetScenario("TestDatabaseMigrationMigrationResource_basic")
 	defer httpreplay.SaveScenario()
@@ -269,7 +304,10 @@ func TestDatabaseMigrationMigrationResource_basic(t *testing.T) {
 	targetConnectionOracleId := utils.GetEnvSettingWithBlankDefault("target_connection_oracle_id")
 	targetConnectionOracleIdVariableStr := fmt.Sprintf("variable \"target_connection_oracle_id\" { default = \"%s\" }\n", targetConnectionOracleId)
 
-	variables := compartmentIdVariableStr + sourceConnectionOracleIdVariableStr + sourceConnectionContainerOracleIdVariableStr + targetConnectionOracleIdVariableStr
+	sourceConnectionRDSId := utils.GetEnvSettingWithBlankDefault("source_connection_oracle_rds_id")
+	sourceConnectionRDSIdVariableStr := fmt.Sprintf("variable \"source_connection_oracle_rds_id\" { default = \"%s\" }\n", sourceConnectionRDSId)
+
+	variables := compartmentIdVariableStr + sourceConnectionOracleIdVariableStr + sourceConnectionContainerOracleIdVariableStr + targetConnectionOracleIdVariableStr + sourceConnectionRDSIdVariableStr
 	resourceName := "oci_database_migration_migration.test_migration"
 	singularDatasourceName := "data.oci_database_migration_migration.test_migration"
 
@@ -283,6 +321,10 @@ func TestDatabaseMigrationMigrationResource_basic(t *testing.T) {
 			Config: config + variables + DatabaseMigrationMigrationRequiredOnlyResource,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.object_storage_bucket.0.bucket", "terraform-provider-acceptance-test"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.object_storage_bucket.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.object_storage_bucket.0.namespace", "terraform-provider-acceptance-test"),
 				resource.TestCheckResourceAttr(resourceName, "database_combination", "ORACLE"),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName"),
 				resource.TestCheckResourceAttr(resourceName, "source_database_connection_id", sourceConnectionOracleId),
@@ -372,6 +414,157 @@ func TestDatabaseMigrationMigrationResource_basic(t *testing.T) {
 			ResourceName:      resourceName,
 			ImportState:       true,
 			ImportStateVerify: true,
+		},
+		{
+			Config: config + variables,
+		},
+
+		// Verify AWS/RDS creation.
+		{
+			Config: config + variables +
+				acctest.GenerateResourceFromRepresentationMap(
+					"oci_database_migration_migration",
+					"test_migration",
+					acctest.Optional,
+					acctest.Create,
+					DatabaseMigrationMigrationRepresentationRDS,
+				),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(resourceName, "database_combination", "ORACLE"),
+				resource.TestCheckResourceAttr(resourceName, "type", "ONLINE"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.type", "AWS_S3"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.name", "rdsbucket"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.region", "us-east-1"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.secret_access_key", "12345/12345"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.access_key_id", "12345"),
+				resource.TestCheckResourceAttrSet(resourceName, "source_database_connection_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "target_database_connection_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				func(s *terraform.State) (err error) {
+					resId, err = acctest.FromInstanceState(s, resourceName, "id")
+					time.Sleep(1 * time.Minute)
+					return err
+				},
+			),
+		},
+		// verify updates to updatable parameters
+		{
+			Config: config + variables +
+				acctest.GenerateResourceFromRepresentationMap(
+					"oci_database_migration_migration",
+					"test_migration",
+					acctest.Optional,
+					acctest.Update,
+					DatabaseMigrationMigrationRepresentationRDS,
+				),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "advanced_parameters.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "advanced_parameters.0.data_type", "INTEGER"),
+				resource.TestCheckResourceAttr(resourceName, "advanced_parameters.0.name", "DATAPUMPSETTINGS_DUMPFILESIZE"),
+				resource.TestCheckResourceAttr(resourceName, "advanced_parameters.0.value", "5000"),
+				resource.TestCheckResourceAttr(resourceName, "advisor_settings.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "advisor_settings.0.is_ignore_errors", "true"),
+				resource.TestCheckResourceAttr(resourceName, "advisor_settings.0.is_skip_advisor", "true"),
+				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.type", "AWS_S3"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.name", "rdsbucket2"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.region", "us-east-2"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.secret_access_key", "6789/6789"),
+				resource.TestCheckResourceAttr(resourceName, "data_transfer_medium_details.0.access_key_id", "6789"),
+				resource.TestCheckResourceAttr(resourceName, "database_combination", "ORACLE"),
+				resource.TestCheckResourceAttr(resourceName, "description", "description2"),
+				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName2"),
+				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "include_objects.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "include_objects.0.is_omit_excluded_table_from_replication", "false"),
+				resource.TestCheckResourceAttr(resourceName, "include_objects.0.object", ".*"),
+				resource.TestCheckResourceAttr(resourceName, "include_objects.0.owner", "owner"),
+				resource.TestCheckResourceAttr(resourceName, "include_objects.0.schema", "schema"),
+				resource.TestCheckResourceAttr(resourceName, "include_objects.0.type", "ALL"),
+				resource.TestCheckResourceAttr(resourceName, "initial_load_settings.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "initial_load_settings.0.export_directory_object.0.name", "name2"),
+				resource.TestCheckResourceAttr(resourceName, "initial_load_settings.0.export_directory_object.0.path", ""),
+				resource.TestCheckResourceAttr(resourceName, "initial_load_settings.0.job_mode", "SCHEMA"),
+				resource.TestCheckResourceAttrSet(resourceName, "source_database_connection_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "state"),
+				resource.TestCheckResourceAttrSet(resourceName, "target_database_connection_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
+				resource.TestCheckResourceAttr(resourceName, "type", "OFFLINE"),
+				func(s *terraform.State) (err error) {
+					resIdAfterUpdate, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err == nil && resId != resIdAfterUpdate {
+						return fmt.Errorf("resource recreated when it was supposed to be updated")
+					}
+					return err
+				},
+			),
+		},
+		// verify singular datasource
+		{
+			Config: config + variables +
+				acctest.GenerateResourceFromRepresentationMap(
+					"oci_database_migration_migration",
+					"test_migration",
+					acctest.Optional,
+					acctest.Update,
+					DatabaseMigrationMigrationRepresentationRDS,
+				) +
+				acctest.GenerateDataSourceFromRepresentationMap(
+					"oci_database_migration_migration",
+					"test_migration",
+					acctest.Required,
+					acctest.Create,
+					DatabaseMigrationMigrationSingularDataSourceRepresentation,
+				),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "migration_id"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "advanced_parameters.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "advanced_parameters.0.data_type", "INTEGER"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "advanced_parameters.0.name", "DATAPUMPSETTINGS_DUMPFILESIZE"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "advanced_parameters.0.value", "5000"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "advisor_settings.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "advisor_settings.0.is_ignore_errors", "true"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "advisor_settings.0.is_skip_advisor", "true"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(singularDatasourceName, "data_transfer_medium_details.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "data_transfer_medium_details.0.type", "AWS_S3"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "data_transfer_medium_details.0.name", "rdsbucket2"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "data_transfer_medium_details.0.region", "us-east-2"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "data_transfer_medium_details.0.access_key_id", "6789"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "database_combination", "ORACLE"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "description", "description2"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "display_name", "displayName2"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "id"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "initial_load_settings.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "initial_load_settings.0.job_mode", "SCHEMA"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "state"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_created"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_updated"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "type", "OFFLINE"),
+			),
+		},
+
+		// verify resource import
+		{
+			Config: config + variables +
+				acctest.GenerateResourceFromRepresentationMap(
+					"oci_database_migration_migration",
+					"test_migration",
+					acctest.Optional,
+					acctest.Update,
+					DatabaseMigrationMigrationRepresentationRDS,
+				),
+			ImportState:       true,
+			ImportStateVerify: true,
+			ImportStateVerifyIgnore: []string{
+				"bulk_include_exclude_data",
+				"exclude_objects",
+				"include_objects",
+				"data_transfer_medium_details.0.secret_access_key",
+			},
+			ResourceName: resourceName,
 		},
 	})
 }

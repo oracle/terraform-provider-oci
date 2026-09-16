@@ -137,7 +137,9 @@ func DatabaseMigrationMigrationResource() *schema.Resource {
 							DiffSuppressFunc: tfresource.EqualIgnoreCaseSuppressDiff,
 							ValidateFunc: validation.StringInSlice([]string{
 								"AWS_S3",
+								"AZURE_BLOB",
 								"DBLINK",
+								"GCS",
 								"NFS",
 								"OBJECT_STORAGE",
 							}, true),
@@ -145,6 +147,16 @@ func DatabaseMigrationMigrationResource() *schema.Resource {
 
 						// Optional
 						"access_key_id": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Computed: true,
+						},
+						"bucket": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Computed: true,
+						},
+						"container_name": {
 							Type:     schema.TypeString,
 							Optional: true,
 							Computed: true,
@@ -191,6 +203,11 @@ func DatabaseMigrationMigrationResource() *schema.Resource {
 							Computed:  true,
 							Sensitive: true,
 						},
+						"secret_access_key_secret_id": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Computed: true,
+						},
 						"shared_storage_mount_target_id": {
 							Type:     schema.TypeString,
 							Optional: true,
@@ -230,6 +247,16 @@ func DatabaseMigrationMigrationResource() *schema.Resource {
 									// Computed
 								},
 							},
+						},
+						"storage_account_key_secret_id": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Computed: true,
+						},
+						"storage_account_name": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Computed: true,
 						},
 						"target": {
 							Type:     schema.TypeList,
@@ -839,6 +866,10 @@ func DatabaseMigrationMigrationResource() *schema.Resource {
 				Optional: true,
 				Computed: true,
 			},
+			"run_data_verification_trigger": {
+				Type:     schema.TypeInt,
+				Optional: true,
+			},
 
 			// Computed
 			"executing_job_id": {
@@ -896,7 +927,13 @@ func createDatabaseMigrationMigrationWithContext(ctx context.Context, d *schema.
 	sync.D = d
 	sync.Client = m.(*client.OracleClients).DatabaseMigrationClient()
 
-	return tfresource.HandleDiagError(m, tfresource.CreateResourceWithContext(ctx, d, sync))
+	if err := tfresource.CreateResourceWithContext(ctx, d, sync); err != nil {
+		return tfresource.HandleDiagError(m, err)
+	}
+	if _, ok := d.GetOkExists("run_data_verification_trigger"); ok {
+		return tfresource.HandleDiagError(m, sync.RunDataVerification(ctx))
+	}
+	return nil
 }
 
 func readDatabaseMigrationMigrationWithContext(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -912,6 +949,18 @@ func updateDatabaseMigrationMigrationWithContext(ctx context.Context, d *schema.
 	sync.D = d
 	sync.Client = m.(*client.OracleClients).DatabaseMigrationClient()
 
+	if _, ok := d.GetOkExists("run_data_verification_trigger"); ok && d.HasChange("run_data_verification_trigger") {
+		oldValue, newValue := d.GetChange("run_data_verification_trigger")
+		if newValue.(int) <= oldValue.(int) {
+			return tfresource.HandleDiagError(m, fmt.Errorf("new value of trigger should be greater than the old value"))
+		}
+		if err := sync.RunDataVerification(ctx); err != nil {
+			return tfresource.HandleDiagError(m, err)
+		}
+		if !d.HasChangesExcept("run_data_verification_trigger") {
+			return tfresource.HandleDiagError(m, tfresource.ReadResourceWithContext(ctx, sync))
+		}
+	}
 	return tfresource.HandleDiagError(m, tfresource.UpdateResourceWithContext(ctx, d, sync))
 }
 
@@ -1400,6 +1449,52 @@ func (s *DatabaseMigrationMigrationResourceCrud) SetData() error {
 		return nil
 	}
 	return nil
+}
+
+func (s *DatabaseMigrationMigrationResourceCrud) RunDataVerification(ctx context.Context) error {
+	migrationID := s.D.Id()
+	request := oci_database_migration.RunDataVerificationRequest{
+		MigrationId:                &migrationID,
+		RunDataVerificationDetails: oci_database_migration.DefaultRunDataVerificationDetails{},
+	}
+	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "database_migration")
+	response, err := s.Client.RunDataVerification(ctx, request)
+	if err != nil {
+		return err
+	}
+	if response.RawResponse != nil {
+		if workRequestID := response.RawResponse.Header.Get("opc-work-request-id"); workRequestID != "" {
+			_, err = migrationWaitForWorkRequest(ctx, &workRequestID, "migration", oci_database_migration.WorkRequestResourceActionTypeUpdated, s.D.Timeout(schema.TimeoutUpdate), s.DisableNotFoundRetries, s.Client)
+			if err != nil {
+				return err
+			}
+		}
+	}
+	state := response.LifecycleState
+	waitCtx, cancel := context.WithTimeout(ctx, s.D.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	for {
+		switch state {
+		case oci_database_migration.DataVerificationDetailLifecycleStateSucceeded:
+			return nil
+		case oci_database_migration.DataVerificationDetailLifecycleStateFailed,
+			oci_database_migration.DataVerificationDetailLifecycleStateCanceled,
+			oci_database_migration.DataVerificationDetailLifecycleStateNeedsAttention:
+			return fmt.Errorf("data verification ended in state %s", state)
+		}
+		timer := time.NewTimer(5 * time.Second)
+		select {
+		case <-waitCtx.Done():
+			timer.Stop()
+			return fmt.Errorf("waiting for data verification: %w", waitCtx.Err())
+		case <-timer.C:
+		}
+		detail, err := s.Client.GetDataVerificationDetail(waitCtx, oci_database_migration.GetDataVerificationDetailRequest{MigrationId: &migrationID})
+		if err != nil {
+			return err
+		}
+		state = detail.LifecycleState
+	}
 }
 
 func migrationParameterDetailsToMap(obj oci_database_migration.MigrationParameterDetails) map[string]interface{} {
@@ -2004,6 +2099,21 @@ func (s *DatabaseMigrationMigrationResourceCrud) mapToCreateOracleDataTransferMe
 			details.SecretAccessKey = &tmp
 		}
 		baseObject = details
+	case strings.ToLower("AZURE_BLOB"):
+		details := oci_database_migration.CreateOracleAzureBlobDataTransferMediumDetails{}
+		if containerName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "container_name")); ok {
+			tmp := containerName.(string)
+			details.ContainerName = &tmp
+		}
+		if storageAccountKeySecretId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "storage_account_key_secret_id")); ok {
+			tmp := storageAccountKeySecretId.(string)
+			details.StorageAccountKeySecretId = &tmp
+		}
+		if storageAccountName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "storage_account_name")); ok {
+			tmp := storageAccountName.(string)
+			details.StorageAccountName = &tmp
+		}
+		baseObject = details
 	case strings.ToLower("DBLINK"):
 		details := oci_database_migration.CreateOracleDbLinkDataTransferMediumDetails{}
 		if name, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "name")); ok {
@@ -2019,6 +2129,21 @@ func (s *DatabaseMigrationMigrationResourceCrud) mapToCreateOracleDataTransferMe
 				}
 				details.ObjectStorageBucket = &tmp
 			}
+		}
+		baseObject = details
+	case strings.ToLower("GCS"):
+		details := oci_database_migration.CreateOracleGcsDataTransferMediumDetails{}
+		if accessKeyId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "access_key_id")); ok {
+			tmp := accessKeyId.(string)
+			details.AccessKeyId = &tmp
+		}
+		if bucket, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "bucket")); ok {
+			tmp := bucket.(string)
+			details.BucketName = &tmp
+		}
+		if secretAccessKeySecretId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "secret_access_key_secret_id")); ok {
+			tmp := secretAccessKeySecretId.(string)
+			details.SecretAccessKeySecretId = &tmp
 		}
 		baseObject = details
 	case strings.ToLower("NFS"):
@@ -2122,6 +2247,20 @@ func CreateOracleDataTransferMediumDetailsToMap(obj *oci_database_migration.Crea
 		if v.SecretAccessKey != nil {
 			result["secret_access_key"] = string(*v.SecretAccessKey)
 		}
+	case oci_database_migration.CreateOracleAzureBlobDataTransferMediumDetails:
+		result["type"] = "AZURE_BLOB"
+
+		if v.ContainerName != nil {
+			result["container_name"] = string(*v.ContainerName)
+		}
+
+		if v.StorageAccountKeySecretId != nil {
+			result["storage_account_key_secret_id"] = string(*v.StorageAccountKeySecretId)
+		}
+
+		if v.StorageAccountName != nil {
+			result["storage_account_name"] = string(*v.StorageAccountName)
+		}
 	case oci_database_migration.CreateOracleDbLinkDataTransferMediumDetails:
 		result["type"] = "DBLINK"
 
@@ -2131,6 +2270,20 @@ func CreateOracleDataTransferMediumDetailsToMap(obj *oci_database_migration.Crea
 
 		if v.ObjectStorageBucket != nil {
 			result["object_storage_bucket"] = []interface{}{CreateObjectStoreBucketToMap(v.ObjectStorageBucket)}
+		}
+	case oci_database_migration.CreateOracleGcsDataTransferMediumDetails:
+		result["type"] = "GCS"
+
+		if v.AccessKeyId != nil {
+			result["access_key_id"] = string(*v.AccessKeyId)
+		}
+
+		if v.BucketName != nil {
+			result["bucket"] = string(*v.BucketName)
+		}
+
+		if v.SecretAccessKeySecretId != nil {
+			result["secret_access_key_secret_id"] = string(*v.SecretAccessKeySecretId)
 		}
 	case oci_database_migration.CreateOracleNfsDataTransferMediumDetails:
 		result["type"] = "NFS"
@@ -3255,6 +3408,21 @@ func (s *DatabaseMigrationMigrationResourceCrud) mapToOracleDataTransferMediumDe
 			details.SecretAccessKey = &tmp
 		}
 		baseObject = details
+	case strings.ToLower("AZURE_BLOB"):
+		details := oci_database_migration.OracleAzureBlobDataTransferMediumDetails{}
+		if containerName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "container_name")); ok {
+			tmp := containerName.(string)
+			details.ContainerName = &tmp
+		}
+		if storageAccountKeySecretId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "storage_account_key_secret_id")); ok {
+			tmp := storageAccountKeySecretId.(string)
+			details.StorageAccountKeySecretId = &tmp
+		}
+		if storageAccountName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "storage_account_name")); ok {
+			tmp := storageAccountName.(string)
+			details.StorageAccountName = &tmp
+		}
+		baseObject = details
 	case strings.ToLower("DBLINK"):
 		details := oci_database_migration.OracleDbLinkDataTransferMediumDetails{}
 		if name, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "name")); ok {
@@ -3270,6 +3438,21 @@ func (s *DatabaseMigrationMigrationResourceCrud) mapToOracleDataTransferMediumDe
 				}
 				details.ObjectStorageBucket = &tmp
 			}
+		}
+		baseObject = details
+	case strings.ToLower("GCS"):
+		details := oci_database_migration.OracleGcsDataTransferMediumDetails{}
+		if accessKeyId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "access_key_id")); ok {
+			tmp := accessKeyId.(string)
+			details.AccessKeyId = &tmp
+		}
+		if bucket, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "bucket")); ok {
+			tmp := bucket.(string)
+			details.BucketName = &tmp
+		}
+		if secretAccessKeySecretId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "secret_access_key_secret_id")); ok {
+			tmp := secretAccessKeySecretId.(string)
+			details.SecretAccessKeySecretId = &tmp
 		}
 		baseObject = details
 	case strings.ToLower("NFS"):
@@ -3373,6 +3556,20 @@ func OracleDataTransferMediumDetailsToMap(obj *oci_database_migration.OracleData
 		if v.SecretAccessKey != nil {
 			result["secret_access_key"] = string(*v.SecretAccessKey)
 		}
+	case oci_database_migration.OracleAzureBlobDataTransferMediumDetails:
+		result["type"] = "AZURE_BLOB"
+
+		if v.ContainerName != nil {
+			result["container_name"] = string(*v.ContainerName)
+		}
+
+		if v.StorageAccountKeySecretId != nil {
+			result["storage_account_key_secret_id"] = string(*v.StorageAccountKeySecretId)
+		}
+
+		if v.StorageAccountName != nil {
+			result["storage_account_name"] = string(*v.StorageAccountName)
+		}
 	case oci_database_migration.OracleDbLinkDataTransferMediumDetails:
 		result["type"] = "DBLINK"
 
@@ -3382,6 +3579,20 @@ func OracleDataTransferMediumDetailsToMap(obj *oci_database_migration.OracleData
 
 		if v.ObjectStorageBucket != nil {
 			result["object_storage_bucket"] = []interface{}{ObjectStoreBucketToMap(v.ObjectStorageBucket)}
+		}
+	case oci_database_migration.OracleGcsDataTransferMediumDetails:
+		result["type"] = "GCS"
+
+		if v.AccessKeyId != nil {
+			result["access_key_id"] = string(*v.AccessKeyId)
+		}
+
+		if v.BucketName != nil {
+			result["bucket"] = string(*v.BucketName)
+		}
+
+		if v.SecretAccessKeySecretId != nil {
+			result["secret_access_key_secret_id"] = string(*v.SecretAccessKeySecretId)
 		}
 	case oci_database_migration.OracleNfsDataTransferMediumDetails:
 		result["type"] = "NFS"
@@ -4375,6 +4586,21 @@ func (s *DatabaseMigrationMigrationResourceCrud) mapToUpdateOracleDataTransferMe
 			details.SecretAccessKey = &tmp
 		}
 		baseObject = details
+	case strings.ToLower("AZURE_BLOB"):
+		details := oci_database_migration.UpdateOracleAzureBlobDataTransferMediumDetails{}
+		if containerName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "container_name")); ok {
+			tmp := containerName.(string)
+			details.ContainerName = &tmp
+		}
+		if storageAccountKeySecretId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "storage_account_key_secret_id")); ok {
+			tmp := storageAccountKeySecretId.(string)
+			details.StorageAccountKeySecretId = &tmp
+		}
+		if storageAccountName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "storage_account_name")); ok {
+			tmp := storageAccountName.(string)
+			details.StorageAccountName = &tmp
+		}
+		baseObject = details
 	case strings.ToLower("DBLINK"):
 		details := oci_database_migration.UpdateOracleDbLinkDataTransferMediumDetails{}
 		if name, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "name")); ok {
@@ -4390,6 +4616,21 @@ func (s *DatabaseMigrationMigrationResourceCrud) mapToUpdateOracleDataTransferMe
 				}
 				details.ObjectStorageBucket = &tmp
 			}
+		}
+		baseObject = details
+	case strings.ToLower("GCS"):
+		details := oci_database_migration.UpdateOracleGcsDataTransferMediumDetails{}
+		if accessKeyId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "access_key_id")); ok {
+			tmp := accessKeyId.(string)
+			details.AccessKeyId = &tmp
+		}
+		if bucket, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "bucket")); ok {
+			tmp := bucket.(string)
+			details.BucketName = &tmp
+		}
+		if secretAccessKeySecretId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "secret_access_key_secret_id")); ok {
+			tmp := secretAccessKeySecretId.(string)
+			details.SecretAccessKeySecretId = &tmp
 		}
 		baseObject = details
 	case strings.ToLower("NFS"):
@@ -4496,6 +4737,20 @@ func UpdateOracleDataTransferMediumDetailsToMap(obj *oci_database_migration.Upda
 		if v.SecretAccessKey != nil {
 			result["secret_access_key"] = string(*v.SecretAccessKey)
 		}
+	case oci_database_migration.UpdateOracleAzureBlobDataTransferMediumDetails:
+		result["type"] = "AZURE_BLOB"
+
+		if v.ContainerName != nil {
+			result["container_name"] = string(*v.ContainerName)
+		}
+
+		if v.StorageAccountKeySecretId != nil {
+			result["storage_account_key_secret_id"] = string(*v.StorageAccountKeySecretId)
+		}
+
+		if v.StorageAccountName != nil {
+			result["storage_account_name"] = string(*v.StorageAccountName)
+		}
 	case oci_database_migration.UpdateOracleDbLinkDataTransferMediumDetails:
 		result["type"] = "DBLINK"
 
@@ -4505,6 +4760,20 @@ func UpdateOracleDataTransferMediumDetailsToMap(obj *oci_database_migration.Upda
 
 		if v.ObjectStorageBucket != nil {
 			result["object_storage_bucket"] = []interface{}{UpdateObjectStoreBucketToMap(v.ObjectStorageBucket)}
+		}
+	case oci_database_migration.UpdateOracleGcsDataTransferMediumDetails:
+		result["type"] = "GCS"
+
+		if v.AccessKeyId != nil {
+			result["access_key_id"] = string(*v.AccessKeyId)
+		}
+
+		if v.BucketName != nil {
+			result["bucket"] = string(*v.BucketName)
+		}
+
+		if v.SecretAccessKeySecretId != nil {
+			result["secret_access_key_secret_id"] = string(*v.SecretAccessKeySecretId)
 		}
 	case oci_database_migration.UpdateOracleNfsDataTransferMediumDetails:
 		result["type"] = "NFS"

@@ -7,7 +7,6 @@ variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
 variable "compartment_id" {}
-
 variable "connection_additional_attributes_name" {
   default = "name"
 }

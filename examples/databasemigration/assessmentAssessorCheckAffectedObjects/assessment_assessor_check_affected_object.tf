@@ -6,7 +6,6 @@ variable "user_ocid" {}
 variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
-
 variable "assessment_assessor_check_affected_object_assessor_name" {
   default = "assessorName"
 }
