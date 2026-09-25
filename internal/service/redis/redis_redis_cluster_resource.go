@@ -228,6 +228,10 @@ func RedisRedisClusterResource() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"discovery_endpoint_ipv6address": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"discovery_fqdn": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -278,11 +282,19 @@ func RedisRedisClusterResource() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"primary_endpoint_ipv6address": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"primary_fqdn": {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
 			"replicas_endpoint_ip_address": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"replicas_endpoint_ipv6address": {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
@@ -843,6 +855,10 @@ func (s *RedisRedisClusterResourceCrud) SetData() error {
 		s.D.Set("discovery_endpoint_ip_address", *s.Res.DiscoveryEndpointIpAddress)
 	}
 
+	if s.Res.DiscoveryEndpointIpv6Address != nil {
+		s.D.Set("discovery_endpoint_ipv6address", *s.Res.DiscoveryEndpointIpv6Address)
+	}
+
 	if s.Res.DiscoveryFqdn != nil {
 		s.D.Set("discovery_fqdn", *s.Res.DiscoveryFqdn)
 	}
@@ -897,12 +913,20 @@ func (s *RedisRedisClusterResourceCrud) SetData() error {
 		s.D.Set("primary_endpoint_ip_address", *s.Res.PrimaryEndpointIpAddress)
 	}
 
+	if s.Res.PrimaryEndpointIpv6Address != nil {
+		s.D.Set("primary_endpoint_ipv6address", *s.Res.PrimaryEndpointIpv6Address)
+	}
+
 	if s.Res.PrimaryFqdn != nil {
 		s.D.Set("primary_fqdn", *s.Res.PrimaryFqdn)
 	}
 
 	if s.Res.ReplicasEndpointIpAddress != nil {
 		s.D.Set("replicas_endpoint_ip_address", *s.Res.ReplicasEndpointIpAddress)
+	}
+
+	if s.Res.ReplicasEndpointIpv6Address != nil {
+		s.D.Set("replicas_endpoint_ipv6address", *s.Res.ReplicasEndpointIpv6Address)
 	}
 
 	if s.Res.ReplicasFqdn != nil {
@@ -1099,6 +1123,10 @@ func RedisClusterSummaryToMap(obj oci_redis.RedisClusterSummary, datasource bool
 		result["discovery_endpoint_ip_address"] = string(*obj.DiscoveryEndpointIpAddress)
 	}
 
+	if obj.DiscoveryEndpointIpv6Address != nil {
+		result["discovery_endpoint_ipv6address"] = string(*obj.DiscoveryEndpointIpv6Address)
+	}
+
 	if obj.DiscoveryFqdn != nil {
 		result["discovery_fqdn"] = string(*obj.DiscoveryFqdn)
 	}
@@ -1147,12 +1175,20 @@ func RedisClusterSummaryToMap(obj oci_redis.RedisClusterSummary, datasource bool
 		result["primary_endpoint_ip_address"] = string(*obj.PrimaryEndpointIpAddress)
 	}
 
+	if obj.PrimaryEndpointIpv6Address != nil {
+		result["primary_endpoint_ipv6address"] = string(*obj.PrimaryEndpointIpv6Address)
+	}
+
 	if obj.PrimaryFqdn != nil {
 		result["primary_fqdn"] = string(*obj.PrimaryFqdn)
 	}
 
 	if obj.ReplicasEndpointIpAddress != nil {
 		result["replicas_endpoint_ip_address"] = string(*obj.ReplicasEndpointIpAddress)
+	}
+
+	if obj.ReplicasEndpointIpv6Address != nil {
+		result["replicas_endpoint_ipv6address"] = string(*obj.ReplicasEndpointIpv6Address)
 	}
 
 	if obj.ReplicasFqdn != nil {

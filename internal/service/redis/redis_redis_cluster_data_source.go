@@ -93,6 +93,10 @@ func (s *RedisRedisClusterDataSourceCrud) SetData() error {
 		s.D.Set("discovery_endpoint_ip_address", *s.Res.DiscoveryEndpointIpAddress)
 	}
 
+	if s.Res.DiscoveryEndpointIpv6Address != nil {
+		s.D.Set("discovery_endpoint_ipv6address", *s.Res.DiscoveryEndpointIpv6Address)
+	}
+
 	if s.Res.DiscoveryFqdn != nil {
 		s.D.Set("discovery_fqdn", *s.Res.DiscoveryFqdn)
 	}
@@ -141,12 +145,20 @@ func (s *RedisRedisClusterDataSourceCrud) SetData() error {
 		s.D.Set("primary_endpoint_ip_address", *s.Res.PrimaryEndpointIpAddress)
 	}
 
+	if s.Res.PrimaryEndpointIpv6Address != nil {
+		s.D.Set("primary_endpoint_ipv6address", *s.Res.PrimaryEndpointIpv6Address)
+	}
+
 	if s.Res.PrimaryFqdn != nil {
 		s.D.Set("primary_fqdn", *s.Res.PrimaryFqdn)
 	}
 
 	if s.Res.ReplicasEndpointIpAddress != nil {
 		s.D.Set("replicas_endpoint_ip_address", *s.Res.ReplicasEndpointIpAddress)
+	}
+
+	if s.Res.ReplicasEndpointIpv6Address != nil {
+		s.D.Set("replicas_endpoint_ipv6address", *s.Res.ReplicasEndpointIpv6Address)
 	}
 
 	if s.Res.ReplicasFqdn != nil {
