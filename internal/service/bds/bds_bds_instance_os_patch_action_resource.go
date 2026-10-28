@@ -74,7 +74,17 @@ func BdsBdsInstanceOSPatchActionResource() *schema.Resource {
 								"DOWNTIME_BASED",
 								"BATCHING_BASED",
 								"DOMAIN_BASED",
+								"NODE_BASED",
 							}, true),
+						},
+
+						"node_ids": {
+							Type:     schema.TypeList,
+							Optional: true,
+							ForceNew: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
 						},
 
 						"batch_size": {
@@ -314,6 +324,9 @@ func (s *BdsBdsInstanceOSPatchActionResourceCrud) mapToPatchingConfigs(fieldKeyF
 	} else {
 		patchingConfigStrategy = "" // default value
 	}
+	if nodeIds, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "node_ids")); ok && len(nodeIds.([]interface{})) > 0 && !strings.EqualFold(patchingConfigStrategy, "NODE_BASED") {
+		return nil, fmt.Errorf("node_ids can only be specified when patching_config_strategy is NODE_BASED")
+	}
 	switch strings.ToLower(patchingConfigStrategy) {
 
 	case strings.ToLower("BATCHING_BASED"):
@@ -348,6 +361,14 @@ func (s *BdsBdsInstanceOSPatchActionResourceCrud) mapToPatchingConfigs(fieldKeyF
 			result.ToleranceThresholdPerDomain = &tmp
 		}
 
+		baseObject = result
+	case strings.ToLower("NODE_BASED"):
+		result := oci_bds.NodeBasedPatchingConfigs{}
+		if nodeIds, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "node_ids")); ok {
+			for _, nodeId := range nodeIds.([]interface{}) {
+				result.NodeIds = append(result.NodeIds, nodeId.(string))
+			}
+		}
 		baseObject = result
 	case strings.ToLower("DOWNTIME_BASED"):
 		result := oci_bds.DowntimeBasedPatchingConfigs{}

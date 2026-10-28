@@ -738,6 +738,14 @@ func BdsBdsInstanceResource() *schema.Resource {
 					Type: schema.TypeString,
 				},
 			},
+			"move_instances_into_capacity_reservation_trigger": {
+				Type:     schema.TypeInt,
+				Optional: true,
+			},
+			"move_instances_out_of_capacity_reservation_trigger": {
+				Type:     schema.TypeInt,
+				Optional: true,
+			},
 			"os_patch_version": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -997,6 +1005,21 @@ func createBdsBdsInstanceWithContext(ctx context.Context, d *schema.ResourceData
 				return tfresource.HandleDiagError(m, fmt.Errorf("block_volume_size_in_gbs is required in cloud_sql_details"))
 			}
 
+			// Generated create actions must run after the instance has an ID, outside Cloud SQL validation.
+			// 	if _, ok := sync.D.GetOkExists("move_instances_into_capacity_reservation_trigger"); ok {
+			// 		err := sync.MoveInstancesIntoCapacityReservation(ctx)
+			// 		if err != nil {
+			// 			return tfresource.HandleDiagError(m, err)
+			// 		}
+			// 	}
+
+			// 	if _, ok := sync.D.GetOkExists("move_instances_out_of_capacity_reservation_trigger"); ok {
+			// 		err := sync.MoveInstancesOutOfCapacityReservation(ctx)
+			// 		if err != nil {
+			// 			return tfresource.HandleDiagError(m, err)
+			// 		}
+			// 	}
+
 			if shape, ok := sync.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "shape")); ok {
 				tmp := shape.(string)
 				cloudSqlRequest.Shape = &tmp
@@ -1008,6 +1031,18 @@ func createBdsBdsInstanceWithContext(ctx context.Context, d *schema.ResourceData
 
 	if err := tfresource.CreateResourceWithContext(ctx, d, sync); err != nil {
 		return tfresource.HandleDiagError(m, err)
+	}
+
+	if trigger, ok := sync.D.GetOkExists("move_instances_into_capacity_reservation_trigger"); ok && trigger.(int) > 0 {
+		if err := sync.MoveInstancesIntoCapacityReservation(ctx); err != nil {
+			return tfresource.HandleDiagError(m, err)
+		}
+	}
+
+	if trigger, ok := sync.D.GetOkExists("move_instances_out_of_capacity_reservation_trigger"); ok && trigger.(int) > 0 {
+		if err := sync.MoveInstancesOutOfCapacityReservation(ctx); err != nil {
+			return tfresource.HandleDiagError(m, err)
+		}
 	}
 
 	if cloudSql {
@@ -1063,6 +1098,114 @@ func updateBdsBdsInstanceWithContext(ctx context.Context, d *schema.ResourceData
 		sync.D.Set("state", oci_bds.BdsInstanceLifecycleStateActive)
 	}
 
+	// Unwired generated trigger alternatives are retained as comments; existing actions stay active.
+	// 	if _, ok := sync.D.GetOkExists("add_kafka_trigger"); ok && sync.D.HasChange("add_kafka_trigger") {
+	// 		oldRaw, newRaw := sync.D.GetChange("add_kafka_trigger")
+	// 		oldValue := oldRaw.(int)
+	// 		newValue := newRaw.(int)
+	// 		if oldValue < newValue {
+	// 			err := sync.AddKafka(ctx)
+
+	// 			if err != nil {
+	// 				return tfresource.HandleDiagError(m, err)
+	// 			}
+	// 		} else {
+	// 			sync.D.Set("add_kafka_trigger", oldRaw)
+	// 			err := fmt.Errorf("new value of trigger should be greater than the old value")
+	// 			return tfresource.HandleDiagError(m, err)
+	// 		}
+	// 	}
+
+	// 	if _, ok := sync.D.GetOkExists("backup_nodes_trigger"); ok && sync.D.HasChange("backup_nodes_trigger") {
+	// 		oldRaw, newRaw := sync.D.GetChange("backup_nodes_trigger")
+	// 		oldValue := oldRaw.(int)
+	// 		newValue := newRaw.(int)
+	// 		if oldValue < newValue {
+	// 			err := sync.BackupNode(ctx)
+
+	// 			if err != nil {
+	// 				return tfresource.HandleDiagError(m, err)
+	// 			}
+	// 		} else {
+	// 			sync.D.Set("backup_nodes_trigger", oldRaw)
+	// 			err := fmt.Errorf("new value of trigger should be greater than the old value")
+	// 			return tfresource.HandleDiagError(m, err)
+	// 		}
+	// 	}
+
+	// 	if _, ok := sync.D.GetOkExists("execute_bootstrap_script_trigger"); ok && sync.D.HasChange("execute_bootstrap_script_trigger") {
+	// 		oldRaw, newRaw := sync.D.GetChange("execute_bootstrap_script_trigger")
+	// 		oldValue := oldRaw.(int)
+	// 		newValue := newRaw.(int)
+	// 		if oldValue < newValue {
+	// 			err := sync.ExecuteBootstrapScript(ctx)
+
+	// 			if err != nil {
+	// 				return tfresource.HandleDiagError(m, err)
+	// 			}
+	// 		} else {
+	// 			sync.D.Set("execute_bootstrap_script_trigger", oldRaw)
+	// 			err := fmt.Errorf("new value of trigger should be greater than the old value")
+	// 			return tfresource.HandleDiagError(m, err)
+	// 		}
+	// 	}
+
+	// 	if _, ok := sync.D.GetOkExists("install_os_patch_trigger"); ok && sync.D.HasChange("install_os_patch_trigger") {
+	// 		oldRaw, newRaw := sync.D.GetChange("install_os_patch_trigger")
+	// 		oldValue := oldRaw.(int)
+	// 		newValue := newRaw.(int)
+	// 		if oldValue < newValue {
+	// 			err := sync.InstallOsPatch(ctx)
+
+	// 			if err != nil {
+	// 				return tfresource.HandleDiagError(m, err)
+	// 			}
+	// 		} else {
+	// 			sync.D.Set("install_os_patch_trigger", oldRaw)
+	// 			err := fmt.Errorf("new value of trigger should be greater than the old value")
+	// 			return tfresource.HandleDiagError(m, err)
+	// 		}
+	// 	}
+
+	if _, ok := sync.D.GetOkExists("move_instances_into_capacity_reservation_trigger"); ok && sync.D.HasChange("move_instances_into_capacity_reservation_trigger") {
+		oldRaw, newRaw := sync.D.GetChange("move_instances_into_capacity_reservation_trigger")
+		oldValue := oldRaw.(int)
+		newValue := newRaw.(int)
+		if oldValue < newValue {
+			err := sync.MoveInstancesIntoCapacityReservation(ctx)
+
+			if err != nil {
+				return tfresource.HandleDiagError(m, err)
+			}
+		} else {
+			sync.D.Set("move_instances_into_capacity_reservation_trigger", oldRaw)
+			err := fmt.Errorf("new value of trigger should be greater than the old value")
+			return tfresource.HandleDiagError(m, err)
+		}
+	}
+
+	if _, ok := sync.D.GetOkExists("move_instances_out_of_capacity_reservation_trigger"); ok && sync.D.HasChange("move_instances_out_of_capacity_reservation_trigger") {
+		oldRaw, newRaw := sync.D.GetChange("move_instances_out_of_capacity_reservation_trigger")
+		oldValue := oldRaw.(int)
+		newValue := newRaw.(int)
+		if oldValue < newValue {
+			err := sync.MoveInstancesOutOfCapacityReservation(ctx)
+
+			if err != nil {
+				return tfresource.HandleDiagError(m, err)
+			}
+		} else {
+			sync.D.Set("move_instances_out_of_capacity_reservation_trigger", oldRaw)
+			err := fmt.Errorf("new value of trigger should be greater than the old value")
+			return tfresource.HandleDiagError(m, err)
+		}
+	}
+
+	// 	if _, ok := sync.D.GetOkExists("remove_node_trigger"); ok && sync.D.HasChange("remove_node_trigger") {
+	// 		oldRaw, newRaw := sync.D.GetChange("remove_node_trigger")
+	// 		oldValue := oldRaw.(int)
+	// 		newValue := newRaw.(int)
+	// 		if oldValue < newValue {
 	if removeNode, ok := sync.D.GetOkExists("remove_node"); ok {
 		if removeNode != "" {
 			err := sync.RemoveNode(ctx)
@@ -2674,6 +2817,77 @@ func (s *BdsBdsInstanceResourceCrud) deleteShapeConfigIfMissingInInput(node_type
 		}
 	}
 }
+
+func (s *BdsBdsInstanceResourceCrud) MoveInstancesIntoCapacityReservation(ctx context.Context) error {
+	request := oci_bds.MoveInstancesIntoCapacityReservationRequest{}
+
+	idTmp := s.D.Id()
+	request.BdsInstanceId = &idTmp
+
+	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "bds")
+
+	response, err := s.Client.MoveInstancesIntoCapacityReservation(ctx, request)
+	if err != nil {
+		return err
+	}
+	var workRequestId *string
+	if response.RawResponse != nil {
+		if wr := response.RawResponse.Header.Get("opc-work-request-id"); wr != "" {
+			workRequestId = &wr
+		}
+	}
+	if workRequestId != nil {
+		_, err = bdsInstanceWaitForWorkRequest(ctx, workRequestId, "bds", oci_bds.ActionTypesUpdated, s.D.Timeout(schema.TimeoutUpdate), s.DisableNotFoundRetries, s.Client)
+		if err != nil {
+			return err
+		}
+	}
+
+	if waitErr := tfresource.WaitForUpdatedStateWithContext(ctx, s.D, s); waitErr != nil {
+		return waitErr
+	}
+
+	val := s.D.Get("move_instances_into_capacity_reservation_trigger")
+	s.D.Set("move_instances_into_capacity_reservation_trigger", val)
+
+	return nil
+}
+
+func (s *BdsBdsInstanceResourceCrud) MoveInstancesOutOfCapacityReservation(ctx context.Context) error {
+	request := oci_bds.MoveInstancesOutOfCapacityReservationRequest{}
+
+	idTmp := s.D.Id()
+	request.BdsInstanceId = &idTmp
+
+	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "bds")
+
+	response, err := s.Client.MoveInstancesOutOfCapacityReservation(ctx, request)
+	if err != nil {
+		return err
+	}
+	var workRequestId *string
+	if response.RawResponse != nil {
+		if wr := response.RawResponse.Header.Get("opc-work-request-id"); wr != "" {
+			workRequestId = &wr
+		}
+	}
+	if workRequestId != nil {
+		_, err = bdsInstanceWaitForWorkRequest(ctx, workRequestId, "bds", oci_bds.ActionTypesUpdated, s.D.Timeout(schema.TimeoutUpdate), s.DisableNotFoundRetries, s.Client)
+		if err != nil {
+			return err
+		}
+	}
+
+	if waitErr := tfresource.WaitForUpdatedStateWithContext(ctx, s.D, s); waitErr != nil {
+		return waitErr
+	}
+
+	val := s.D.Get("move_instances_out_of_capacity_reservation_trigger")
+	s.D.Set("move_instances_out_of_capacity_reservation_trigger", val)
+
+	return nil
+}
+
 func (s *BdsBdsInstanceResourceCrud) RemoveKafka(ctx context.Context) error {
 	request := oci_bds.RemoveKafkaRequest{}
 

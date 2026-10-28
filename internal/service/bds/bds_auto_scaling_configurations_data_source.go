@@ -125,6 +125,10 @@ func (s *BdsAutoScalingConfigurationsDataSourceCrud) SetData() error {
 			autoScalingConfiguration["node_type"] = r.NodeType
 		}
 
+		if r.Shape != nil {
+			autoScalingConfiguration["shape"] = *r.Shape
+		}
+
 		autoScalingConfiguration["state"] = r.LifecycleState
 
 		if r.TimeCreated != nil {

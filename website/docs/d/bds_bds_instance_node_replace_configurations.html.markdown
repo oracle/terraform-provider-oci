@@ -55,7 +55,7 @@ The following attributes are exported:
 	* `node_type` - Type of the node or nodes of the node backup configuration or node replacement configuration which are going to be created.
 * `metric_type` - Type of compute instance health metric to use for node replacement
 * `secret_id` - The secretId for the clusterAdminPassword.
+* `shape` - Shape used for node replacement, including the generic shape name when configured.
 * `state` - The state of the NodeReplaceConfiguration.
 * `time_created` - The time the NodeReplaceConfiguration was created, shown as an RFC 3339 formatted datetime string.
 * `time_updated` - The time the NodeReplaceConfiguration was updated, shown as an RFC 3339 formatted datetime string. 
-

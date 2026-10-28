@@ -13,8 +13,10 @@ variable "bds_instance_os_patch_action_os_patch_version" {
 }
 
 variable "bds_instance_os_patch_action_patching_config_strategy" {
-  default = "BATCHING_BASED"
+  default = "NODE_BASED"
 }
+
+variable "bds_instance_os_patch_action_node_id" {}
 
 variable "bds_instance_os_patch_action_batch_size" {
   default = "1"
@@ -49,12 +51,13 @@ resource "oci_bds_bds_instance_os_patch_action" "test_bds_instance_os_patch_acti
   bds_instance_id        = var.bds_instance_id
   cluster_admin_password = var.bds_instance_os_patch_action_cluster_admin_password
   os_patch_version       = var.bds_instance_os_patch_action_os_patch_version
-  isDryRun               = var.is_dry_run
+  is_dry_run             = var.is_dry_run
   patching_configs {
     patching_config_strategy              = var.bds_instance_os_patch_action_patching_config_strategy
     batch_size                            = var.bds_instance_os_patch_action_batch_size
     wait_time_between_batch_in_seconds    = var.bds_instance_os_patch_action_wait_time_between_batch_in_seconds
     tolerance_threshold_per_batch         = var.bds_instance_os_patch_action_tolerance_threshold_per_batch
+    node_ids                              = [var.bds_instance_os_patch_action_node_id]
 
     wait_time_between_domain_in_seconds = var.bds_instance_os_patch_action_wait_time_between_domain_in_seconds
     tolerance_threshold_per_domain      = var.bds_instance_os_patch_action_tolerance_threshold_per_domain
