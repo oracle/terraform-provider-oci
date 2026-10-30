@@ -26,8 +26,16 @@ func RecoveryProtectedDatabasesDataSource() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"health": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"id": {
 				Type:     schema.TypeString,
+				Optional: true,
+			},
+			"is_redo_logs_enabled": {
+				Type:     schema.TypeBool,
 				Optional: true,
 			},
 			"protection_policy_id": {
@@ -91,9 +99,18 @@ func (s *RecoveryProtectedDatabasesDataSourceCrud) Get() error {
 		request.DisplayName = &tmp
 	}
 
+	if health, ok := s.D.GetOkExists("health"); ok {
+		request.Health = oci_recovery.ListProtectedDatabasesHealthEnum(health.(string))
+	}
+
 	if id, ok := s.D.GetOkExists("id"); ok {
 		tmp := id.(string)
 		request.Id = &tmp
+	}
+
+	if isRedoLogsEnabled, ok := s.D.GetOkExists("is_redo_logs_enabled"); ok {
+		tmp := isRedoLogsEnabled.(bool)
+		request.IsRedoLogsEnabled = &tmp
 	}
 
 	if protectionPolicyId, ok := s.D.GetOkExists("protection_policy_id"); ok {

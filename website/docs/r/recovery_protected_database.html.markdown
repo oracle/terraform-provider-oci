@@ -15,6 +15,12 @@ Example terraform configs related to the resource : https://github.com/oracle/te
 
 Creates a new Protected Database.
 
+When a Protected Database is created using a protection policy that has cross-region replication enabled,
+Recovery Service allocates the Protected Database in the source region and automatically creates a replica
+in the target region. Replication begins automatically.
+
+If replica creation in the target region fails, the create operation fails.
+
 
 ## Example Usage
 
@@ -36,7 +42,7 @@ resource "oci_recovery_protected_database" "test_protected_database" {
 	database_size = var.protected_database_database_size
 	defined_tags = {"foo-namespace.bar-key"= "value"}
 	deletion_schedule = "DELETE_AFTER_72_HOURS"
-	freeform_tags = {"bar-key"= "value"}
+	freeform_tags = {"Department"= "Finance"}
 	is_redo_logs_shipped = var.protected_database_is_redo_logs_shipped
 	subscription_id = oci_onesubscription_subscription.test_subscription.id
 }
@@ -55,7 +61,7 @@ The following arguments are supported:
 	* The default schedule is DELETE_AFTER_72_HOURS, so that the delete operation can occur 72 hours (3 days) after the source database is terminated.
 	* The alternate schedule is DELETE_AFTER_RETENTION_PERIOD. Specify this option if you want to delete a protected database only after the policy-defined backup retention period expires.
 * `display_name` - (Required) (Updatable) The protected database name. You can change the displayName. Avoid entering confidential information.
-* `freeform_tags` - (Optional) (Updatable) Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only. Example: `{"bar-key": "value"}` 
+* `freeform_tags` - (Optional) (Updatable) Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm). Example: `{"Department": "Finance"}` 
 * `is_redo_logs_shipped` - (Optional) (Updatable) The value TRUE indicates that the protected database is configured to use Real-time data protection, and redo-data is sent from the protected database to Recovery Service. Real-time data protection substantially reduces the window of potential data loss that exists between successive archived redo log backups. 
 * `password` - (Required) (Updatable) Password credential which can be used to connect to Protected Database. It must contain at least 2 uppercase, 2 lowercase, 2 numeric and 2 special characters. The special characters must be underscore (_), number sign (https://docs.cloud.oracle.com/iaas/api/#) or hyphen (-). The password must not contain the username "admin", regardless of casing. 
 * `protection_policy_id` - (Required) (Updatable) The OCID of the protection policy associated with the protected database.
@@ -77,7 +83,7 @@ The following attributes are exported:
 * `db_unique_name` - The dbUniqueName for the protected database in Recovery Service. You cannot change the unique name.
 * `defined_tags` - Defined tags for this resource. Each key is predefined and scoped to a namespace. Example: `{"foo-namespace.bar-key": "value"}`. For more information, see [Resource Tags](https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm) 
 * `display_name` - The protected database name. You can change the displayName. Avoid entering confidential information.
-* `freeform_tags` - Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only. Example: `{"bar-key": "value"}` 
+* `freeform_tags` - Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm). Example: `{"Department": "Finance"}` 
 * `health` - Indicates the protection status of the database.
 
 	A 'PROTECTED' status indicates that Recovery Service can ensure database recovery to any point in time within the entire recovery window. The potential data loss exposure since the last backup is:

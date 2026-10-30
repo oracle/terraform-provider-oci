@@ -7,6 +7,7 @@ import "github.com/oracle/terraform-provider-oci/internal/tfresource"
 
 func RegisterDatasource() {
 	tfresource.RegisterDatasource("oci_recovery_protected_database", RecoveryProtectedDatabaseDataSource())
+	tfresource.RegisterDatasource("oci_recovery_protected_database_analytics", RecoveryProtectedDatabaseAnalyticsDataSource())
 	tfresource.RegisterDatasource("oci_recovery_protected_database_fetch_configuration", RecoveryProtectedDatabaseFetchConfigurationDataSource())
 	tfresource.RegisterDatasource("oci_recovery_protected_databases", RecoveryProtectedDatabasesDataSource())
 	tfresource.RegisterDatasource("oci_recovery_protection_policies", RecoveryProtectionPoliciesDataSource())
