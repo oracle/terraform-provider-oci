@@ -12,6 +12,7 @@ func RegisterResource() {
 	tfresource.RegisterResource("oci_load_balancer_hostname", LoadBalancerHostnameResource())
 	tfresource.RegisterResource("oci_load_balancer_listener", LoadBalancerListenerResource())
 	tfresource.RegisterResource("oci_load_balancer_load_balancer", LoadBalancerLoadBalancerResource())
+	tfresource.RegisterResource("oci_load_balancer_load_balancer_icmp_config", LoadBalancerLoadBalancerIcmpConfigResource())
 	tfresource.RegisterResource("oci_load_balancer_load_balancer_routing_policy", LoadBalancerLoadBalancerRoutingPolicyResource())
 	tfresource.RegisterResource("oci_load_balancer_path_route_set", LoadBalancerPathRouteSetResource())
 	tfresource.RegisterResource("oci_load_balancer_rule_set", LoadBalancerRuleSetResource())

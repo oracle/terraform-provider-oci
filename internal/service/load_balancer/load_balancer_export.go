@@ -22,6 +22,7 @@ func init() {
 	exportLoadBalancerLoadBalancerRoutingPolicyHints.GetIdFn = getLoadBalancerLoadBalancerRoutingPolicyId
 	exportLoadBalancerRuleSetHints.GetIdFn = getLoadBalancerRuleSetId
 	exportLoadBalancerSslCipherSuiteHints.GetIdFn = getLoadBalancerSslCipherSuiteId
+	exportLoadBalancerLoadBalancerIcmpConfigHints.GetIdFn = getLoadBalancerLoadBalancerIcmpConfigId
 	exportLoadBalancerBackendHints.ProcessDiscoveredResourcesFn = processLoadBalancerBackends
 	exportLoadBalancerBackendSetHints.ProcessDiscoveredResourcesFn = processLoadBalancerBackendSets
 	exportLoadBalancerCertificateHints.ProcessDiscoveredResourcesFn = processLoadBalancerCertificates
@@ -353,6 +354,12 @@ func getLoadBalancerSslCipherSuiteId(resource *tf_export.OCIResource) (string, e
 	return getSslCipherSuiteCompositeId(loadBalancerId, name), nil
 }
 
+func getLoadBalancerLoadBalancerIcmpConfigId(resource *tf_export.OCIResource) (string, error) {
+
+	loadBalancerId := resource.Parent.Id
+	return GetLoadBalancerIcmpConfigCompositeId(loadBalancerId), nil
+}
+
 // Hints for discovering and exporting this resource to configuration and state files
 var exportLoadBalancerBackendHints = &tf_export.TerraformResourceHints{
 	ResourceClass:        "oci_load_balancer_backend",
@@ -425,6 +432,12 @@ var exportLoadBalancerSslCipherSuiteHints = &tf_export.TerraformResourceHints{
 	ResourceAbbreviation: "ssl_cipher_suite",
 }
 
+var exportLoadBalancerLoadBalancerIcmpConfigHints = &tf_export.TerraformResourceHints{
+	ResourceClass:        "oci_load_balancer_load_balancer_icmp_config",
+	DatasourceClass:      "oci_load_balancer_load_balancer_icmp_config",
+	ResourceAbbreviation: "load_balancer_icmp_config",
+}
+
 var loadBalancerResourceGraph = tf_export.TerraformResourceGraph{
 	"oci_identity_compartment": {
 		{TerraformResourceHints: exportLoadBalancerLoadBalancerHints},
@@ -457,6 +470,12 @@ var loadBalancerResourceGraph = tf_export.TerraformResourceGraph{
 		},
 		{
 			TerraformResourceHints: exportLoadBalancerHostnameHints,
+			DatasourceQueryParams: map[string]string{
+				"load_balancer_id": "id",
+			},
+		},
+		{
+			TerraformResourceHints: exportLoadBalancerLoadBalancerIcmpConfigHints,
 			DatasourceQueryParams: map[string]string{
 				"load_balancer_id": "id",
 			},

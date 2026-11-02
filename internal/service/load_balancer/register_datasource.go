@@ -14,6 +14,7 @@ func RegisterDatasource() {
 	tfresource.RegisterDatasource("oci_load_balancer_hostnames", LoadBalancerHostnamesDataSource())
 	tfresource.RegisterDatasource("oci_load_balancer_listener_rules", LoadBalancerListenerRulesDataSource())
 	tfresource.RegisterDatasource("oci_load_balancer_health", LoadBalancerLoadBalancerHealthDataSource())
+	tfresource.RegisterDatasource("oci_load_balancer_load_balancer_icmp_config", LoadBalancerLoadBalancerIcmpConfigDataSource())
 	tfresource.RegisterDatasource("oci_load_balancer_policies", LoadBalancerLoadBalancerPoliciesDataSource())
 	tfresource.RegisterDatasource("oci_load_balancer_protocols", LoadBalancerLoadBalancerProtocolsDataSource())
 	tfresource.RegisterDatasource("oci_load_balancer_load_balancer_routing_policies", LoadBalancerLoadBalancerRoutingPoliciesDataSource())
