@@ -27,11 +27,12 @@ func QueueQueueResource() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
-		Timeouts: tfresource.DefaultTimeout,
-		Create:   createQueueQueue,
-		Read:     readQueueQueue,
-		Update:   updateQueueQueue,
-		Delete:   deleteQueueQueue,
+		Timeouts:      tfresource.DefaultTimeout,
+		Create:        createQueueQueue,
+		Read:          readQueueQueue,
+		Update:        updateQueueQueue,
+		Delete:        deleteQueueQueue,
+		CustomizeDiff: queueQueueCustomizeDiff,
 		Schema: map[string]*schema.Schema{
 			// Required
 			"compartment_id": {
@@ -110,11 +111,51 @@ func QueueQueueResource() *schema.Resource {
 				DiffSuppressFunc: tfresource.DefinedTagsDiffSuppressFunction,
 				Elem:             schema.TypeString,
 			},
+			"fifo_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+				MaxItems: 1,
+				MinItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"deduplication_window_seconds": {
+							Type:         schema.TypeInt,
+							Optional:     true,
+							Computed:     true,
+							ForceNew:     true,
+							ValidateFunc: validation.IntBetween(60, 86400),
+						},
+						"is_content_based_dedup_enabled": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							Computed:     true,
+							ForceNew:     true,
+							ValidateFunc: validation.StringInSlice(oci_queue.GetFifoQueueConfigIsContentBasedDedupEnabledEnumStringValues(), false),
+						},
+						"max_inflight_per_channel": {
+							Type:         schema.TypeInt,
+							Optional:     true,
+							Computed:     true,
+							ForceNew:     true,
+							ValidateFunc: validation.IntInSlice([]int{1}),
+						},
+					},
+				},
+			},
 			"freeform_tags": {
 				Type:     schema.TypeMap,
 				Optional: true,
 				Computed: true,
 				Elem:     schema.TypeString,
+			},
+			"queue_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.StringInSlice(oci_queue.GetQueueTypeEnumStringValues(), false),
 			},
 			"retention_in_seconds": {
 				Type:     schema.TypeInt,
@@ -170,6 +211,70 @@ func QueueQueueResource() *schema.Resource {
 			},
 		},
 	}
+}
+
+func queueQueueCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	config := d.GetRawConfig()
+	if config.IsNull() || !config.IsKnown() {
+		return nil
+	}
+	if d.Id() != "" {
+		// Older state has no FIFO attributes. An omitted computed field
+		// becoming known after refresh must not replace an existing queue.
+		for _, name := range []string{"queue_type", "fifo_config"} {
+			if config.GetAttr(name).IsNull() && !d.NewValueKnown(name) {
+				if err := d.Clear(name); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	configuredType := config.GetAttr("queue_type")
+	if !configuredType.IsKnown() {
+		return nil
+	}
+
+	queueType := string(oci_queue.QueueTypeStandard)
+	if !configuredType.IsNull() {
+		queueType = configuredType.AsString()
+	} else if d.Id() != "" {
+		// Omission preserves a refreshed queue's existing type. A new queue,
+		// including the second diff for replacement, defaults to STANDARD.
+		if !d.NewValueKnown("queue_type") {
+			return nil
+		}
+		value, ok := d.GetOk("queue_type")
+		if !ok {
+			return nil
+		}
+		queueType = value.(string)
+	}
+
+	// Use configured blocks rather than Optional+Computed values inherited
+	// from the old queue, which may still be present during replacement.
+	if queueType == string(oci_queue.QueueTypeStandard) {
+		fifoConfig := config.GetAttr("fifo_config")
+		if fifoConfig.IsKnown() && !fifoConfig.IsNull() && fifoConfig.LengthInt() > 0 {
+			return fmt.Errorf("fifo_config requires queue_type to be FIFO; set queue_type = \"FIFO\" or remove fifo_config")
+		}
+	}
+	if queueType == string(oci_queue.QueueTypeFifo) {
+		capabilities := config.GetAttr("capabilities")
+		if capabilities.IsNull() || !capabilities.IsKnown() {
+			return nil
+		}
+		for it := capabilities.ElementIterator(); it.Next(); {
+			_, capability := it.Element()
+			if capability.IsNull() || !capability.IsKnown() {
+				continue
+			}
+			capabilityType := capability.GetAttr("type")
+			if capabilityType.IsKnown() && !capabilityType.IsNull() && strings.EqualFold(capabilityType.AsString(), "CONSUMER_GROUPS") {
+				return fmt.Errorf("capabilities cannot include CONSUMER_GROUPS for a FIFO queue")
+			}
+		}
+	}
+	return nil
 }
 
 func createQueueQueue(d *schema.ResourceData, m interface{}) error {
@@ -327,8 +432,23 @@ func (s *QueueQueueResourceCrud) Create() error {
 		request.DisplayName = &tmp
 	}
 
+	if fifoConfig, ok := s.D.GetOkExists("fifo_config"); ok {
+		if tmpList := fifoConfig.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "fifo_config", 0)
+			tmp, err := s.mapToFifoQueueConfig(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.FifoConfig = &tmp
+		}
+	}
+
 	if freeformTags, ok := s.D.GetOkExists("freeform_tags"); ok {
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
+	}
+
+	if queueType, ok := s.D.GetOkExists("queue_type"); ok {
+		request.QueueType = oci_queue.QueueTypeEnum(queueType.(string))
 	}
 
 	if retentionInSeconds, ok := s.D.GetOkExists("retention_in_seconds"); ok {
@@ -563,12 +683,27 @@ func (s *QueueQueueResourceCrud) Update() error {
 		request.DisplayName = &tmp
 	}
 
+	if fifoConfig, ok := s.D.GetOkExists("fifo_config"); ok {
+		if tmpList := fifoConfig.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "fifo_config", 0)
+			tmp, err := s.mapToFifoQueueConfig(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.FifoConfig = &tmp
+		}
+	}
+
 	if freeformTags, ok := s.D.GetOkExists("freeform_tags"); ok {
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
 	tmp := s.D.Id()
 	request.QueueId = &tmp
+
+	if queueType, ok := s.D.GetOkExists("queue_type"); ok {
+		request.QueueType = oci_queue.QueueTypeEnum(queueType.(string))
+	}
 
 	if timeoutInSeconds, ok := s.D.GetOkExists("timeout_in_seconds"); ok {
 		tmp := timeoutInSeconds.(int)
@@ -642,6 +777,12 @@ func (s *QueueQueueResourceCrud) SetData() error {
 		s.D.Set("display_name", *s.Res.DisplayName)
 	}
 
+	if s.Res.FifoConfig != nil {
+		s.D.Set("fifo_config", []interface{}{FifoQueueConfigToMap(s.Res.FifoConfig)})
+	} else {
+		s.D.Set("fifo_config", nil)
+	}
+
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
 	if s.Res.LifecycleDetails != nil {
@@ -651,6 +792,8 @@ func (s *QueueQueueResourceCrud) SetData() error {
 	if s.Res.MessagesEndpoint != nil {
 		s.D.Set("messages_endpoint", *s.Res.MessagesEndpoint)
 	}
+
+	s.D.Set("queue_type", s.Res.QueueType)
 
 	if s.Res.RetentionInSeconds != nil {
 		s.D.Set("retention_in_seconds", *s.Res.RetentionInSeconds)
@@ -802,6 +945,42 @@ func CapabilityDetailsToMap(obj oci_queue.CapabilityDetails) map[string]interfac
 	return result
 }
 
+func (s *QueueQueueResourceCrud) mapToFifoQueueConfig(fieldKeyFormat string) (oci_queue.FifoQueueConfig, error) {
+	result := oci_queue.FifoQueueConfig{}
+
+	if deduplicationWindowSeconds, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "deduplication_window_seconds")); ok {
+		tmp := deduplicationWindowSeconds.(int)
+		result.DeduplicationWindowSeconds = &tmp
+	}
+
+	if isContentBasedDedupEnabled, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "is_content_based_dedup_enabled")); ok {
+		result.IsContentBasedDedupEnabled = oci_queue.FifoQueueConfigIsContentBasedDedupEnabledEnum(isContentBasedDedupEnabled.(string))
+	}
+
+	if maxInflightPerChannel, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "max_inflight_per_channel")); ok {
+		tmp := maxInflightPerChannel.(int)
+		result.MaxInflightPerChannel = &tmp
+	}
+
+	return result, nil
+}
+
+func FifoQueueConfigToMap(obj *oci_queue.FifoQueueConfig) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.DeduplicationWindowSeconds != nil {
+		result["deduplication_window_seconds"] = int(*obj.DeduplicationWindowSeconds)
+	}
+
+	result["is_content_based_dedup_enabled"] = string(obj.IsContentBasedDedupEnabled)
+
+	if obj.MaxInflightPerChannel != nil {
+		result["max_inflight_per_channel"] = int(*obj.MaxInflightPerChannel)
+	}
+
+	return result
+}
+
 func QueueSummaryToMap(obj oci_queue.QueueSummary) map[string]interface{} {
 	result := map[string]interface{}{}
 
@@ -819,6 +998,10 @@ func QueueSummaryToMap(obj oci_queue.QueueSummary) map[string]interface{} {
 		result["display_name"] = string(*obj.DisplayName)
 	}
 
+	if obj.FifoConfig != nil {
+		result["fifo_config"] = []interface{}{FifoQueueConfigToMap(obj.FifoConfig)}
+	}
+
 	result["freeform_tags"] = obj.FreeformTags
 
 	if obj.Id != nil {
@@ -832,6 +1015,8 @@ func QueueSummaryToMap(obj oci_queue.QueueSummary) map[string]interface{} {
 	if obj.MessagesEndpoint != nil {
 		result["messages_endpoint"] = string(*obj.MessagesEndpoint)
 	}
+
+	result["queue_type"] = string(obj.QueueType)
 
 	result["state"] = string(obj.LifecycleState)
 
