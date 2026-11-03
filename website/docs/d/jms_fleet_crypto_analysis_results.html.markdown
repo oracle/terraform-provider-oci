@@ -15,6 +15,12 @@ Lists the results of a Crypto event analysis.
 ## Example Usage
 
 ```hcl
+variable "crypto_analysis_work_request_id" {
+	type = string
+	default = null
+	description = "The JMS work-request OCID returned when starting the crypto analysis."
+}
+
 data "oci_jms_fleet_crypto_analysis_results" "test_fleet_crypto_analysis_results" {
 	#Required
 	fleet_id = oci_jms_fleet.test_fleet.id
@@ -29,6 +35,7 @@ data "oci_jms_fleet_crypto_analysis_results" "test_fleet_crypto_analysis_results
 	non_compliant_finding_count_greater_than = var.fleet_crypto_analysis_result_non_compliant_finding_count_greater_than
 	time_end = var.fleet_crypto_analysis_result_time_end
 	time_start = var.fleet_crypto_analysis_result_time_start
+	work_request_id = var.crypto_analysis_work_request_id
 }
 ```
 
@@ -46,6 +53,7 @@ The following arguments are supported:
 * `non_compliant_finding_count_greater_than` - (Optional) Non Compliant Finding Count of CryptoAnalysis Report.
 * `time_end` - (Optional) The end of the time period during which resources are searched (formatted according to [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339)).
 * `time_start` - (Optional) The start of the time period during which resources are searched (formatted according to [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339)).
+* `work_request_id` - (Optional) Filter results by the [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the JMS work request that started the crypto analysis.
 
 
 ## Attributes Reference
@@ -77,4 +85,3 @@ The following attributes are exported:
 * `time_started` - The time the JFR recording has started.
 * `total_event_count` - Total number of events in the analysis.
 * `work_request_id` - The OCID of the work request to start the analysis.
-

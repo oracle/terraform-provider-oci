@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/url"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -21,7 +22,7 @@ import (
 func JmsTaskScheduleResource() *schema.Resource {
 	return &schema.Resource{
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			State: importJmsTaskSchedule,
 		},
 		Timeouts: tfresource.DefaultTimeout,
 		Create:   createJmsTaskSchedule,
@@ -53,6 +54,7 @@ func JmsTaskScheduleResource() *schema.Resource {
 								"ADD_INSTALLATION_SITE",
 								"CRYPTO",
 								"DEPLOYED_APPLICATION_MIGRATION",
+								"EXPORT_DATA",
 								"JAVA_MIGRATION",
 								"JFR",
 								"PERFORMANCE_TUNING",
@@ -226,6 +228,161 @@ func JmsTaskScheduleResource() *schema.Resource {
 												},
 											},
 										},
+									},
+								},
+							},
+						},
+						"export_data_task_request": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							MaxItems: 1,
+							MinItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"display_name": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Computed: true,
+									},
+									"export_data_filters": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Computed: true,
+										MaxItems: 1,
+										MinItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"application_labels": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"application_name_contains": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"application_name_equal_to": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"cvss_score_greater_than": {
+													Type:     schema.TypeFloat,
+													Optional: true,
+													Computed: true,
+												},
+												"cvss_score_less_than": {
+													Type:     schema.TypeFloat,
+													Optional: true,
+													Computed: true,
+												},
+												"java_major_versions": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"java_vendors": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"java_versions": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"library_name_contains": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"library_name_equal_to": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"security_statuses": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"vulnerability_key_contains": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"vulnerability_key_equal_to": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+											},
+										},
+									},
+									"export_duration": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Computed: true,
+									},
+									"export_resources": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Computed: true,
+									},
+									"is_cross_region_acknowledged": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Computed: true,
+									},
+									"target_bucket_name": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Computed: true,
+									},
+									"target_bucket_namespace": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Computed: true,
+									},
+									"target_bucket_region": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Computed: true,
 									},
 								},
 							},
@@ -528,6 +685,30 @@ func JmsTaskScheduleResource() *schema.Resource {
 			},
 		},
 	}
+}
+
+func importJmsTaskSchedule(d *schema.ResourceData, m interface{}) ([]*schema.ResourceData, error) {
+	// Preserve support for schedule IDs on endpoints that allow unscoped reads.
+	if !strings.Contains(d.Id(), "/") {
+		return schema.ImportStatePassthrough(d, m)
+	}
+	parts := strings.Split(d.Id(), "/")
+	if len(parts) != 4 || parts[0] != "fleets" || parts[2] != "taskSchedules" || parts[1] == "" || parts[3] == "" {
+		return nil, fmt.Errorf("invalid task schedule import ID %q: expected fleets/<fleetId>/taskSchedules/<taskScheduleId>", d.Id())
+	}
+	fleetID, err := url.PathUnescape(parts[1])
+	if err != nil {
+		return nil, fmt.Errorf("invalid fleet ID in task schedule import: %w", err)
+	}
+	scheduleID, err := url.PathUnescape(parts[3])
+	if err != nil {
+		return nil, fmt.Errorf("invalid schedule ID in task schedule import: %w", err)
+	}
+	if err := d.Set("fleet_id", fleetID); err != nil {
+		return nil, err
+	}
+	d.SetId(scheduleID)
+	return []*schema.ResourceData{d}, nil
 }
 
 func createJmsTaskSchedule(d *schema.ResourceData, m interface{}) error {
@@ -908,6 +1089,249 @@ func ExistingInstallationSiteIdToMap(obj oci_jms.ExistingInstallationSiteId) map
 	}
 
 	return result
+}
+
+func (s *JmsTaskScheduleResourceCrud) mapToExportDataDetails(fieldKeyFormat string) (oci_jms.ExportDataDetails, error) {
+	result := oci_jms.ExportDataDetails{}
+
+	if displayName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "display_name")); ok {
+		tmp := displayName.(string)
+		result.DisplayName = &tmp
+	}
+
+	if exportDataFilters, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "export_data_filters")); ok {
+		if tmpList := exportDataFilters.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "export_data_filters"), 0)
+			tmp, err := s.mapToExportDataFilters(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, fmt.Errorf("unable to convert export_data_filters, encountered error: %v", err)
+			}
+			result.ExportDataFilters = &tmp
+		}
+	}
+
+	if exportDuration, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "export_duration")); ok {
+		result.ExportDuration = oci_jms.ExportDurationEnum(exportDuration.(string))
+	}
+
+	if exportResources, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "export_resources")); ok {
+		result.ExportResources = oci_jms.ExportResourcesEnum(exportResources.(string))
+	}
+
+	if isCrossRegionAcknowledged, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "is_cross_region_acknowledged")); ok {
+		tmp := isCrossRegionAcknowledged.(bool)
+		result.IsCrossRegionAcknowledged = &tmp
+	}
+
+	if targetBucketName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "target_bucket_name")); ok {
+		tmp := targetBucketName.(string)
+		result.TargetBucketName = &tmp
+	}
+
+	if targetBucketNamespace, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "target_bucket_namespace")); ok {
+		tmp := targetBucketNamespace.(string)
+		result.TargetBucketNamespace = &tmp
+	}
+
+	if targetBucketRegion, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "target_bucket_region")); ok {
+		tmp := targetBucketRegion.(string)
+		result.TargetBucketRegion = &tmp
+	}
+
+	return result, nil
+}
+
+func ExportDataDetailsToMap(obj *oci_jms.ExportDataDetails) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.DisplayName != nil {
+		result["display_name"] = string(*obj.DisplayName)
+	}
+
+	if obj.ExportDataFilters != nil {
+		result["export_data_filters"] = []interface{}{ExportDataFiltersToMap(obj.ExportDataFilters)}
+	}
+
+	result["export_duration"] = string(obj.ExportDuration)
+
+	result["export_resources"] = string(obj.ExportResources)
+
+	if obj.IsCrossRegionAcknowledged != nil {
+		result["is_cross_region_acknowledged"] = bool(*obj.IsCrossRegionAcknowledged)
+	}
+
+	if obj.TargetBucketName != nil {
+		result["target_bucket_name"] = string(*obj.TargetBucketName)
+	}
+
+	if obj.TargetBucketNamespace != nil {
+		result["target_bucket_namespace"] = string(*obj.TargetBucketNamespace)
+	}
+
+	if obj.TargetBucketRegion != nil {
+		result["target_bucket_region"] = string(*obj.TargetBucketRegion)
+	}
+
+	return result
+}
+
+func (s *JmsTaskScheduleResourceCrud) mapToExportDataFilters(fieldKeyFormat string) (oci_jms.ExportDataFilters, error) {
+	result := oci_jms.ExportDataFilters{}
+
+	if applicationLabels, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "application_labels")); ok {
+		interfaces := applicationLabels.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "application_labels")) {
+			result.ApplicationLabels = tmp
+		}
+	}
+
+	if applicationNameContains, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "application_name_contains")); ok {
+		interfaces := applicationNameContains.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "application_name_contains")) {
+			result.ApplicationNameContains = tmp
+		}
+	}
+
+	if applicationNameEqualTo, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "application_name_equal_to")); ok {
+		interfaces := applicationNameEqualTo.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "application_name_equal_to")) {
+			result.ApplicationNameEqualTo = tmp
+		}
+	}
+
+	if cvssScoreGreaterThan, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "cvss_score_greater_than")); ok {
+		tmp := float32(cvssScoreGreaterThan.(float64))
+		result.CvssScoreGreaterThan = &tmp
+	}
+
+	if cvssScoreLessThan, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "cvss_score_less_than")); ok {
+		tmp := float32(cvssScoreLessThan.(float64))
+		result.CvssScoreLessThan = &tmp
+	}
+
+	if javaMajorVersions, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "java_major_versions")); ok {
+		interfaces := javaMajorVersions.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "java_major_versions")) {
+			result.JavaMajorVersions = tmp
+		}
+	}
+
+	if javaVendors, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "java_vendors")); ok {
+		interfaces := javaVendors.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "java_vendors")) {
+			result.JavaVendors = tmp
+		}
+	}
+
+	if javaVersions, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "java_versions")); ok {
+		interfaces := javaVersions.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "java_versions")) {
+			result.JavaVersions = tmp
+		}
+	}
+
+	if libraryNameContains, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "library_name_contains")); ok {
+		interfaces := libraryNameContains.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "library_name_contains")) {
+			result.LibraryNameContains = tmp
+		}
+	}
+
+	if libraryNameEqualTo, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "library_name_equal_to")); ok {
+		interfaces := libraryNameEqualTo.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "library_name_equal_to")) {
+			result.LibraryNameEqualTo = tmp
+		}
+	}
+
+	if securityStatuses, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "security_statuses")); ok {
+		interfaces := securityStatuses.([]interface{})
+		tmp := make([]oci_jms.JreSecurityStatusEnum, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = oci_jms.JreSecurityStatusEnum(interfaces[i].(string))
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "security_statuses")) {
+			result.SecurityStatuses = tmp
+		}
+	}
+
+	if vulnerabilityKeyContains, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "vulnerability_key_contains")); ok {
+		interfaces := vulnerabilityKeyContains.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "vulnerability_key_contains")) {
+			result.VulnerabilityKeyContains = tmp
+		}
+	}
+
+	if vulnerabilityKeyEqualTo, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "vulnerability_key_equal_to")); ok {
+		interfaces := vulnerabilityKeyEqualTo.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "vulnerability_key_equal_to")) {
+			result.VulnerabilityKeyEqualTo = tmp
+		}
+	}
+
+	return result, nil
 }
 
 func (s *JmsTaskScheduleResourceCrud) mapToJavaMigrationAnalysisTarget(fieldKeyFormat string) (oci_jms.JavaMigrationAnalysisTarget, error) {
@@ -1530,6 +1954,19 @@ func (s *JmsTaskScheduleResourceCrud) mapToTaskDetails(fieldKeyFormat string) (o
 			}
 		}
 		baseObject = details
+	case strings.ToLower("EXPORT_DATA"):
+		details := oci_jms.ExportDataTaskDetails{}
+		if exportDataTaskRequest, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "export_data_task_request")); ok {
+			if tmpList := exportDataTaskRequest.([]interface{}); len(tmpList) > 0 {
+				fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "export_data_task_request"), 0)
+				tmp, err := s.mapToExportDataDetails(fieldKeyFormatNextLevel)
+				if err != nil {
+					return details, fmt.Errorf("unable to convert export_data_task_request, encountered error: %v", err)
+				}
+				details.ExportDataTaskRequest = &tmp
+			}
+		}
+		baseObject = details
 	case strings.ToLower("JAVA_MIGRATION"):
 		details := oci_jms.JavaMigrationTaskDetails{}
 		if javaMigrationTaskRequest, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "java_migration_task_request")); ok {
@@ -1634,6 +2071,12 @@ func TaskDetailsToMap(obj *oci_jms.TaskDetails) map[string]interface{} {
 
 		if v.DeployedApplicationMigrationTaskRequest != nil {
 			result["deployed_application_migration_task_request"] = []interface{}{RequestDeployedApplicationMigrationAnalysesDetailsToMap(v.DeployedApplicationMigrationTaskRequest)}
+		}
+	case oci_jms.ExportDataTaskDetails:
+		result["task_type"] = "EXPORT_DATA"
+
+		if v.ExportDataTaskRequest != nil {
+			result["export_data_task_request"] = []interface{}{ExportDataDetailsToMap(v.ExportDataTaskRequest)}
 		}
 	case oci_jms.JavaMigrationTaskDetails:
 		result["task_type"] = "JAVA_MIGRATION"

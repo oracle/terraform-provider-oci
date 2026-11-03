@@ -70,6 +70,24 @@ resource "oci_jms_task_schedule" "test_task_schedule" {
       }
     }
 
+    # Required for task_type="EXPORT_DATA"
+    export_data_task_request {
+      display_name                 = "Weekly fleet export"
+      export_duration              = "LAST_30_DAYS"
+      export_resources             = "MANAGED_INSTANCE_JAVA_RUNTIME_APPLICATION_LIBRARY"
+      is_cross_region_acknowledged = false
+      target_bucket_name           = var.export_bucket_name
+      target_bucket_namespace      = var.export_bucket_namespace
+      target_bucket_region         = var.region
+
+      export_data_filters {
+        application_labels         = ["production"]
+        library_name_contains      = ["logging"]
+        cvss_score_greater_than     = 7.0
+        vulnerability_key_contains = ["CVE-"]
+      }
+    }
+
     # Required for task_type="JAVA_MIGRATION"
     java_migration_task_request {
       #Optional
@@ -179,6 +197,28 @@ The following arguments are supported:
 			* `managed_instance_id` - (Required when task_type=DEPLOYED_APPLICATION_MIGRATION) (Updatable) The OCID of the managed instance that hosts the application for which the Java migration analyses was performed.
 			* `source_jdk_version` - (Required when task_type=DEPLOYED_APPLICATION_MIGRATION) (Updatable) The JDK version the application is currently running on.
 			* `target_jdk_version` - (Required when task_type=DEPLOYED_APPLICATION_MIGRATION) (Updatable) The JDK version against which the migration analyses was performed to identify effort required to move from source JDK.
+	* `export_data_task_request` - (Applicable when task_type=EXPORT_DATA) (Updatable) Details of the request to start data export. 
+		* `display_name` - (Required when task_type=EXPORT_DATA) (Updatable) The name of the scheduled data export.
+		* `export_data_filters` - (Applicable when task_type=EXPORT_DATA) (Updatable) Filters applied when exporting data 
+			* `application_labels` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of application labels to filter by exact match 
+			* `application_name_contains` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of application names to filter by partial match 
+			* `application_name_equal_to` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of application names to filter by exact match 
+			* `cvss_score_greater_than` - (Applicable when task_type=EXPORT_DATA) (Updatable) Common Vulnerability Scoring System (CVSS) Score reported by the analysis for each vulnerability per library. 
+			* `cvss_score_less_than` - (Applicable when task_type=EXPORT_DATA) (Updatable) Common Vulnerability Scoring System (CVSS) Score reported by the analysis for each vulnerability per library. 
+			* `java_major_versions` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of Java major versions to filter by 
+			* `java_vendors` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of Java vendors to filter by 
+			* `java_versions` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of Java versions to filter by 
+			* `library_name_contains` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of library names to filter by partial match 
+			* `library_name_equal_to` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of library names to filter by exact match 
+			* `security_statuses` - (Applicable when task_type=EXPORT_DATA) (Updatable) The security statuses of the Java Runtime
+			* `vulnerability_key_contains` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of vulnerability keys to filter by partial match 
+			* `vulnerability_key_equal_to` - (Applicable when task_type=EXPORT_DATA) (Updatable) List of vulnerability keys to filter by exact match 
+		* `export_duration` - (Required when task_type=EXPORT_DATA) (Updatable) The duration of data to be exported for fleets. For report type Unhealthy Managed Instances, it indicates the last seen duration. 
+		* `export_resources` - (Required when task_type=EXPORT_DATA) (Updatable) Resource to export data associated from the fleets. 
+		* `is_cross_region_acknowledged` - (Required when task_type=EXPORT_DATA) (Updatable) Acknowledgement for cross region target bucket configuration. 
+		* `target_bucket_name` - (Required when task_type=EXPORT_DATA) (Updatable) The name of the bucket where data will be exported. 
+		* `target_bucket_namespace` - (Required when task_type=EXPORT_DATA) (Updatable) The namespace of the bucket where data will be exported. 
+		* `target_bucket_region` - (Required when task_type=EXPORT_DATA) (Updatable) The id of the region of the target bucket. 
 	* `java_migration_task_request` - (Applicable when task_type=JAVA_MIGRATION) (Updatable) Details of the request to start a Java migration analysis. The analysis requires the managed instance OCID, application installation key, source JDK version, and target JDK version of each selected application. 
 		* `targets` - (Required when task_type=JAVA_MIGRATION) (Updatable) An array of migration analysis requests.
 			* `application_installation_key` - (Required when task_type=JAVA_MIGRATION) (Updatable) The unique key that identifies the application's installation path that is to be used for the Java migration analysis.
@@ -262,6 +302,28 @@ The following attributes are exported:
 			* `managed_instance_id` - The OCID of the managed instance that hosts the application for which the Java migration analyses was performed.
 			* `source_jdk_version` - The JDK version the application is currently running on.
 			* `target_jdk_version` - The JDK version against which the migration analyses was performed to identify effort required to move from source JDK.
+	* `export_data_task_request` - Details of the request to start data export. 
+		* `display_name` - The name of the scheduled data export.
+		* `export_data_filters` - Filters applied when exporting data 
+			* `application_labels` - List of application labels to filter by exact match 
+			* `application_name_contains` - List of application names to filter by partial match 
+			* `application_name_equal_to` - List of application names to filter by exact match 
+			* `cvss_score_greater_than` - Common Vulnerability Scoring System (CVSS) Score reported by the analysis for each vulnerability per library. 
+			* `cvss_score_less_than` - Common Vulnerability Scoring System (CVSS) Score reported by the analysis for each vulnerability per library. 
+			* `java_major_versions` - List of Java major versions to filter by 
+			* `java_vendors` - List of Java vendors to filter by 
+			* `java_versions` - List of Java versions to filter by 
+			* `library_name_contains` - List of library names to filter by partial match 
+			* `library_name_equal_to` - List of library names to filter by exact match 
+			* `security_statuses` - The security statuses of the Java Runtime
+			* `vulnerability_key_contains` - List of vulnerability keys to filter by partial match 
+			* `vulnerability_key_equal_to` - List of vulnerability keys to filter by exact match 
+		* `export_duration` - The duration of data to be exported for fleets. For report type Unhealthy Managed Instances, it indicates the last seen duration. 
+		* `export_resources` - Resource to export data associated from the fleets. 
+		* `is_cross_region_acknowledged` - Acknowledgement for cross region target bucket configuration. 
+		* `target_bucket_name` - The name of the bucket where data will be exported. 
+		* `target_bucket_namespace` - The namespace of the bucket where data will be exported. 
+		* `target_bucket_region` - The id of the region of the target bucket. 
 	* `java_migration_task_request` - Details of the request to start a Java migration analysis. The analysis requires the managed instance OCID, application installation key, source JDK version, and target JDK version of each selected application. 
 		* `targets` - An array of migration analysis requests.
 			* `application_installation_key` - The unique key that identifies the application's installation path that is to be used for the Java migration analysis.
@@ -318,9 +380,10 @@ The `timeouts` block allows you to specify [timeouts](https://registry.terraform
 
 ## Import
 
-TaskSchedules can be imported using the `id`, e.g.
+TaskSchedules can be imported using the fleet ID and task schedule ID, e.g.
 
 ```
-$ terraform import oci_jms_task_schedule.test_task_schedule "id"
+$ terraform import oci_jms_task_schedule.test_task_schedule "fleets/<fleetId>/taskSchedules/<taskScheduleId>"
 ```
 
+The importer also accepts a task schedule ID alone for endpoints that support reads without a fleet ID.

@@ -26,17 +26,17 @@ variable "fleet_freeform_tags" {
 }
 
 variable "fleet_defined_tags" {
-  default  = { "example-tag-namespace-all.example-tag" = "value" }
+  default = { "example-tag-namespace-all.example-tag" = "value" }
 }
 
 variable "managed_instance_ocid" {
-  default="example-managed-instance-id"
+  default = "example-managed-instance-id"
 }
 
 variable "host_id" {}
 
 variable "host_name" {
-  default="example-host-name"
+  default = "example-host-name"
 }
 
 variable "application_id" {
@@ -65,4 +65,22 @@ variable "analytic_bucket_name" {
 
 variable "crypto_event_log_ocid" {
   default = "example-crypto-event-log-id"
+}
+
+variable "crypto_analysis_work_request_id" {
+  type        = string
+  default     = null
+  description = "Optional JMS work-request OCID returned when starting the crypto analysis."
+}
+
+variable "java_migration_analysis_work_request_id" {
+  type        = string
+  default     = null
+  description = "Optional JMS work-request OCID returned when starting the Java migration analysis."
+}
+
+variable "performance_tuning_analysis_work_request_id" {
+  type        = string
+  default     = null
+  description = "Optional JMS work-request OCID returned when starting the performance tuning analysis."
 }

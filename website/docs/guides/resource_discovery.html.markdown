@@ -1114,6 +1114,7 @@ jms
 * oci\_jms\_jms\_plugin
 * oci\_jms\_task\_schedule
 * oci\_jms\_fleet\_agent\_configuration
+* oci\_jms\_fleet\_label
 
 jms_utils
 
