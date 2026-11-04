@@ -161,6 +161,14 @@ resource "oci_database_autonomous_database" "test_autonomous_database" {
     }
 	use_latest_available_backup_time_stamp = var.autonomous_database_use_latest_available_backup_time_stamp
 	vault_id = oci_kms_vault.test_vault.id
+	vector_user_config {
+
+		#Optional
+		# password = var.autonomous_database_vector_user_config_password # cannot be used in conjunction with secret_id or secret_version_number
+		secret_id = oci_vault_secret.test_secret.id
+		secret_version_number = var.autonomous_database_vector_user_config_secret_version_number
+		username = var.autonomous_database_vector_user_config_username
+	}
 	whitelisted_ips = var.autonomous_database_whitelisted_ips
 }
 ```
@@ -230,12 +238,15 @@ The following arguments are supported:
 	* OLTP - indicates an Autonomous AI Transaction Processing database
 	* DW - indicates an Autonomous AI Lakehouse database
 	* AJD - indicates an Autonomous AI JSON Database
-	* APEX - indicates an Autonomous AI Database with the Oracle APEX AI Application Development workload type.
+	* APEX - indicates an Autonomous AI Database with the Oracle APEX Application Development workload type.
 	* LH - indicates an Oracle Autonomous AI Lakehouse database
+	* VEC - indicates an Autonomous AI Vector Database
 
 	**Note** Starting December 2026, DW will not be supported as a valid value for this parameter. When creating an Autonomous AI Database, if this parameter is not specified, the default value is `OLTP`.
 
-	 This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier. *Note: `db_workload` can only be updated from AJD to OLTP or from a free OLTP to AJD.
+	 This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier.
+
+	**Note:** `db_workload` can only be updated from AJD to OLTP, from a free OLTP database to AJD, or from VEC to OLTP. A Developer Tier or Always Free VEC database can be upgraded to a paid VEC database, or upgraded and converted to a paid OLTP database in one update. Paid VEC databases require the `LICENSE_INCLUDED` license model; `BRING_YOUR_OWN_LICENSE` is not supported.
 * `defined_tags` - (Optional) (Updatable) Defined tags for this resource. Each key is predefined and scoped to a namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm). 
 * `disaster_recovery_type` - (Required when source=CROSS_TENANCY_DISASTER_RECOVERY) Indicates the disaster recovery (DR) type of the standby Autonomous AI Database Serverless instance. Autonomous Data Guard (ADG) DR type provides business critical DR with a faster recovery time objective (RTO) during failover or switchover. Backup-based DR type provides lower cost DR with a slower RTO during failover or switchover. 
 * `display_name` - (Optional) (Updatable) The user-friendly name for the Autonomous AI Database. The name does not have to be unique.
@@ -353,6 +364,11 @@ The following arguments are supported:
     * `tts_bundle_url` - (Required) URL for Oracle Cloud Infrastructure Storage location for a Transportable Tablespace (TTS) bundle.
 * `use_latest_available_backup_time_stamp` - (Applicable when source=BACKUP_FROM_TIMESTAMP) Clone from latest available backup timestamp. 
 * `vault_id` - (Optional) The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the Oracle Cloud Infrastructure [vault](https://docs.cloud.oracle.com/iaas/Content/KeyManagement/Concepts/keyoverview.htm#concepts). This parameter and `secretId` are required for Customer Managed Keys.
+* `vector_user_config` - (Applicable when `source = "NONE"` and `db_workload = "VEC"`) Details for the Autonomous AI Vector Database user. `username` and exactly one of `password` or `secret_id` are required.
+	* `password` - The password for the vector user. It must be 12–30 characters long and include at least one uppercase letter, lowercase letter, and number. It cannot contain a double quote (`"`) or the username `admin` in any casing. Do not set this with `secret_id` or `secret_version_number`.
+	* `secret_id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the Oracle Cloud Infrastructure Vault secret that contains the vector-user password. Do not set this with `password`.
+	* `secret_version_number` - (Optional) The version of `secret_id` to use. If omitted, the latest version is used. Do not set this with `password`.
+	* `username` - The vector-user name.
 * `whitelisted_ips` - (Optional) (Updatable) The client IP access control list (ACL). This feature is available for [Autonomous AI Database Serverless] (https://docs.oracle.com/en/cloud/paas/autonomous-database/index.html) and on Exadata Cloud@Customer. Only clients connecting from an IP address included in the ACL may access the Autonomous AI Database instance. If `arePrimaryWhitelistedIpsUsed` is 'TRUE' then Autonomous AI Database uses this primary's IP access control list (ACL) for the disaster recovery peer called `standbywhitelistedips`.
 
 	For Autonomous AI Database Serverless, this is an array of CIDR (classless inter-domain routing) notations for a subnet or VCN OCID (virtual cloud network Oracle Cloud ID). Multiple IPs and VCN OCIDs should be separate strings separated by commas, but if it’s other configurations that need multiple pieces of information then its each piece is connected with semicolon (;) as a delimiter. Example: `["1.1.1.1","1.1.1.0/24","ocid1.vcn.oc1.sea.<unique_id>","ocid1.vcn.oc1.sea.<unique_id1>;1.1.1.1","ocid1.vcn.oc1.sea.<unique_id2>;1.1.0.0/16"]` For Exadata Cloud@Customer, this is an array of IP addresses or CIDR notations. Example: `["1.1.1.1","1.1.1.0/24","1.1.2.25"]`
@@ -469,12 +485,13 @@ The following attributes are exported:
 	* OLTP - indicates an Autonomous AI Transaction Processing database
 	* DW - indicates an Autonomous AI Lakehouse database
 	* AJD - indicates an Autonomous AI JSON Database
-	* APEX - indicates an Autonomous AI Database with the Oracle APEX AI Application Development workload type.
+	* APEX - indicates an Autonomous AI Database with the Oracle APEX Application Development workload type.
 	* LH - indicates an Oracle Autonomous AI Lakehouse database
+	* VEC - indicates an Autonomous AI Vector Database
 
 	**Note** Starting December 2026, DW will not be supported as a valid value for this parameter. When creating an Autonomous AI Database, if this parameter is not specified, the default value is `OLTP`.
 
-	 This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier. 
+	 This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier.
 * `defined_tags` - Defined tags for this resource. Each key is predefined and scoped to a namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm). 
 * `disaster_recovery_region_type` - **Deprecated.** The disaster recovery (DR) region type of the Autonomous AI Database. For Autonomous AI Database Serverless instances, DR associations have designated primary and standby regions. These region types do not change when the database changes roles. The standby region in DR associations can be the same region as the primary region, or they can be in a remote regions. Some database administration operations may be available only in the primary region of the DR association, and cannot be performed when the database using the primary role is operating in a remote region. 
 * `display_name` - The user-friendly name for the Autonomous AI Database. The name does not have to be unique.
