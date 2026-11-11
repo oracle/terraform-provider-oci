@@ -205,6 +205,10 @@ func MeteringComputationUsageResource() *schema.Resource {
 							Type:     schema.TypeFloat,
 							Computed: true,
 						},
+						"invoice_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"is_forecast": {
 							Type:     schema.TypeBool,
 							Computed: true,
@@ -564,6 +568,10 @@ func UsageSummaryToMap(obj oci_metering_computation.UsageSummary) map[string]int
 
 	if obj.Discount != nil {
 		result["discount"] = float32(*obj.Discount)
+	}
+
+	if obj.InvoiceId != nil {
+		result["invoice_id"] = string(*obj.InvoiceId)
 	}
 
 	if obj.IsForecast != nil {

@@ -81,17 +81,29 @@ func (s *MeteringComputationScheduleDataSourceCrud) SetData() error {
 
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
+	if s.Res.InvoiceId != nil {
+		s.D.Set("invoice_id", *s.Res.InvoiceId)
+	}
+
 	if s.Res.Name != nil {
 		s.D.Set("name", *s.Res.Name)
 	}
 
 	s.D.Set("output_file_format", s.Res.OutputFileFormat)
 
+	if s.Res.OutputOptions != nil {
+		s.D.Set("output_options", []interface{}{OutputOptionsToMap(s.Res.OutputOptions)})
+	} else {
+		s.D.Set("output_options", nil)
+	}
+
 	if s.Res.QueryProperties != nil {
 		s.D.Set("query_properties", []interface{}{QueryPropertiesToMap(s.Res.QueryProperties)})
 	} else {
 		s.D.Set("query_properties", nil)
 	}
+
+	s.D.Set("report_type", s.Res.ReportType)
 
 	if s.Res.ResultLocation != nil {
 		resultLocationArray := []interface{}{}
@@ -123,6 +135,10 @@ func (s *MeteringComputationScheduleDataSourceCrud) SetData() error {
 
 	if s.Res.TimeNextRun != nil {
 		s.D.Set("time_next_run", s.Res.TimeNextRun.String())
+	}
+
+	if s.Res.TimeScheduleEnded != nil {
+		s.D.Set("time_schedule_ended", s.Res.TimeScheduleEnded.Format(time.RFC3339Nano))
 	}
 
 	if s.Res.TimeScheduled != nil {

@@ -40,6 +40,26 @@ func MeteringComputationScheduledRunsDataSource() *schema.Resource {
 										Type:     schema.TypeString,
 										Computed: true,
 									},
+									"report_metadata": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"target_report_id": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"time_range_end": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"time_range_start": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+											},
+										},
+									},
 									"schedule_id": {
 										Type:     schema.TypeString,
 										Computed: true,
@@ -143,6 +163,24 @@ func (s *MeteringComputationScheduledRunsDataSourceCrud) SetData() error {
 	return nil
 }
 
+func ReportGenerationSummaryToMap(obj oci_metering_computation.ReportGenerationSummary) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.TargetReportId != nil {
+		result["target_report_id"] = string(*obj.TargetReportId)
+	}
+
+	if obj.TimeRangeEnd != nil {
+		result["time_range_end"] = obj.TimeRangeEnd.String()
+	}
+
+	if obj.TimeRangeStart != nil {
+		result["time_range_start"] = obj.TimeRangeStart.String()
+	}
+
+	return result
+}
+
 func ScheduledRunSummaryToMap(obj oci_metering_computation.ScheduledRunSummary) map[string]interface{} {
 	result := map[string]interface{}{}
 
@@ -153,6 +191,12 @@ func ScheduledRunSummaryToMap(obj oci_metering_computation.ScheduledRunSummary) 
 	if obj.LifecycleDetails != nil {
 		result["lifecycle_details"] = string(*obj.LifecycleDetails)
 	}
+
+	reportMetadata := []interface{}{}
+	for _, item := range obj.ReportMetadata {
+		reportMetadata = append(reportMetadata, ReportGenerationSummaryToMap(item))
+	}
+	result["report_metadata"] = reportMetadata
 
 	if obj.ScheduleId != nil {
 		result["schedule_id"] = string(*obj.ScheduleId)
