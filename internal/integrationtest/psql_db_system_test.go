@@ -121,6 +121,7 @@ var (
 		"display_name": acctest.Representation{RepType: acctest.Optional, Create: `dbsystem-instance`},
 	}
 	PsqlDbSystemManagementPolicyRepresentation = map[string]interface{}{
+		"autoscaling_policy":       acctest.RepresentationGroup{RepType: acctest.Optional, Group: PsqlDbSystemManagementPolicyAutoscalingPolicyRepresentation},
 		"backup_policy":            acctest.RepresentationGroup{RepType: acctest.Optional, Group: PsqlDbSystemManagementPolicyBackupPolicyRepresentation},
 		"maintenance_window_start": acctest.Representation{RepType: acctest.Optional, Create: `SUN 12:00`},
 		"pitr_policy":              acctest.RepresentationGroup{RepType: acctest.Optional, Group: PsqlDbSystemManagementPolicyPitrPolicyRepresentation},
@@ -137,6 +138,10 @@ var (
 		"password_type": acctest.Representation{RepType: acctest.Required, Create: `PLAIN_TEXT`, Update: `PLAIN_TEXT`},
 		"password":      acctest.Representation{RepType: acctest.Required, Create: `BEstrO0ng_#11`, Update: `BEstrO0ng_#12`},
 	}
+	PsqlDbSystemManagementPolicyAutoscalingPolicyRepresentation = map[string]interface{}{
+		"is_enabled": acctest.Representation{RepType: acctest.Required, Create: `false`, Update: `true`},
+		"targets":    acctest.RepresentationGroup{RepType: acctest.Required, Group: PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsRepresentation},
+	}
 	PsqlDbSystemManagementPolicyBackupPolicyRepresentation = map[string]interface{}{
 		"backup_start":     acctest.Representation{RepType: acctest.Optional, Create: `02:00`, Update: `03:00`},
 		"copy_policy":      acctest.RepresentationGroup{RepType: acctest.Optional, Group: PsqlDbSystemManagementPolicyBackupPolicyCopyPolicyRepresentation},
@@ -148,11 +153,56 @@ var (
 		"kind":         acctest.Representation{RepType: acctest.Required, Create: `STANDARD`},
 		"restore_days": acctest.Representation{RepType: acctest.Required, Create: `7`},
 	}
+	PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsRepresentation = map[string]interface{}{
+		"capacity": acctest.RepresentationGroup{RepType: acctest.Required, Group: PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsCapacityRepresentation},
+		"policies": []acctest.RepresentationGroup{
+			{RepType: acctest.Optional, Group: PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsThresholdPolicyRepresentation},
+			{RepType: acctest.Optional, Group: PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsScheduledPolicyRepresentation},
+		},
+		"scaling_target": acctest.Representation{RepType: acctest.Required, Create: `READ_REPLICAS`},
+	}
 	PsqlDbSystemManagementPolicyBackupPolicyCopyPolicyRepresentation = map[string]interface{}{
 		"compartment_id":   acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
 		"regions":          acctest.Representation{RepType: acctest.Optional, Create: []string{`us-ashburn-1`}, Update: []string{`eu-paris-1`}},
 		"retention_period": acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
 	}
+	PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsCapacityRepresentation = map[string]interface{}{
+		"maximum_count": acctest.Representation{RepType: acctest.Required, Create: `2`, Update: `3`},
+		"minimum_count": acctest.Representation{RepType: acctest.Required, Create: `0`},
+	}
+	// Keep evaluation disabled in both configurations: the parent is disabled on
+	// create, and individual policies are disabled when the parent is enabled on update.
+	PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsThresholdPolicyRepresentation = map[string]interface{}{
+		"policy_type":  acctest.Representation{RepType: acctest.Required, Create: `THRESHOLD`},
+		"display_name": acctest.Representation{RepType: acctest.Required, Create: `cpu-readers`, Update: `cpu-readers-updated`},
+		"is_enabled":   acctest.Representation{RepType: acctest.Required, Create: `true`, Update: `false`},
+		"metric":       acctest.RepresentationGroup{RepType: acctest.Required, Group: PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsPoliciesMetricRepresentation},
+		"rules":        acctest.RepresentationGroup{RepType: acctest.Required, Group: PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsPoliciesRulesRepresentation},
+	}
+	PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsScheduledPolicyRepresentation = map[string]interface{}{
+		"policy_type":        acctest.Representation{RepType: acctest.Required, Create: `SCHEDULED`},
+		"display_name":       acctest.Representation{RepType: acctest.Required, Create: `weekday-readers`, Update: `weekday-readers-updated`},
+		"is_enabled":         acctest.Representation{RepType: acctest.Required, Create: `true`, Update: `false`},
+		"execution_schedule": acctest.RepresentationGroup{RepType: acctest.Required, Group: PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsPoliciesExecutionScheduleRepresentation},
+		"target_capacity":    acctest.Representation{RepType: acctest.Required, Create: `1`, Update: `2`},
+	}
+	PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsPoliciesExecutionScheduleRepresentation = map[string]interface{}{
+		"expression": acctest.Representation{RepType: acctest.Required, Create: `0 0 14 ? * MON-FRI *`, Update: `0 0 15 ? * MON-FRI *`},
+		"timezone":   acctest.Representation{RepType: acctest.Optional, Create: `UTC`, Update: `America/Los_Angeles`},
+	}
+	PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsPoliciesMetricRepresentation = map[string]interface{}{
+		"name":   acctest.Representation{RepType: acctest.Required, Create: `CPU_UTILIZATION`},
+		"source": acctest.Representation{RepType: acctest.Required, Create: `PREDEFINED`},
+	}
+	PsqlDbSystemManagementPolicyAutoscalingPolicyTargetsPoliciesRulesRepresentation = map[string]interface{}{
+		"adjustment_count":             acctest.Representation{RepType: acctest.Required, Create: `1`},
+		"cool_down_in_seconds":         acctest.Representation{RepType: acctest.Optional, Create: `300`, Update: `600`},
+		"direction":                    acctest.Representation{RepType: acctest.Required, Create: `SCALE_OUT`},
+		"evaluation_window_in_seconds": acctest.Representation{RepType: acctest.Optional, Create: `300`, Update: `600`},
+		"operator":                     acctest.Representation{RepType: acctest.Required, Create: `GTE`},
+		"threshold":                    acctest.Representation{RepType: acctest.Required, Create: `80`, Update: `90`},
+	}
+
 	// Test with Vault Secret, Backup Source and Monthly backup, in a AD
 	PsqlDbSystemRepresentationMonthlyBackupVault = map[string]interface{}{
 		"compartment_id":              acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
@@ -233,6 +283,56 @@ var (
 )
 
 // issue-routing-tag: psql/default
+func psqlDbSystemAutoscalingCheck(resourceName string, mode acctest.RepresentationMode) resource.TestCheckFunc {
+	parentEnabled, policyEnabled := "false", "true"
+	maximum, threshold, duration, targetCapacity := "2", "80", "300", "1"
+	thresholdName, scheduledName := "cpu-readers", "weekday-readers"
+	expression, timezone := "0 0 14 ? * MON-FRI *", "UTC"
+	if mode == acctest.Update {
+		parentEnabled, policyEnabled = "true", "false"
+		maximum, threshold, duration, targetCapacity = "3", "90", "600", "2"
+		thresholdName, scheduledName = "cpu-readers-updated", "weekday-readers-updated"
+		expression, timezone = "0 0 15 ? * MON-FRI *", "America/Los_Angeles"
+	}
+	attributes := map[string]string{
+		"is_enabled":                                                parentEnabled,
+		"targets.#":                                                 "1",
+		"targets.0.scaling_target":                                  "READ_REPLICAS",
+		"targets.0.capacity.#":                                      "1",
+		"targets.0.capacity.0.maximum_count":                        maximum,
+		"targets.0.capacity.0.minimum_count":                        "0",
+		"targets.0.policies.#":                                      "2",
+		"targets.0.policies.0.policy_type":                          "THRESHOLD",
+		"targets.0.policies.0.display_name":                         thresholdName,
+		"targets.0.policies.0.is_enabled":                           policyEnabled,
+		"targets.0.policies.0.execution_schedule.#":                 "0",
+		"targets.0.policies.0.metric.#":                             "1",
+		"targets.0.policies.0.metric.0.name":                        "CPU_UTILIZATION",
+		"targets.0.policies.0.metric.0.source":                      "PREDEFINED",
+		"targets.0.policies.0.rules.#":                              "1",
+		"targets.0.policies.0.rules.0.direction":                    "SCALE_OUT",
+		"targets.0.policies.0.rules.0.operator":                     "GTE",
+		"targets.0.policies.0.rules.0.threshold":                    threshold,
+		"targets.0.policies.0.rules.0.adjustment_count":             "1",
+		"targets.0.policies.0.rules.0.cool_down_in_seconds":         duration,
+		"targets.0.policies.0.rules.0.evaluation_window_in_seconds": duration,
+		"targets.0.policies.1.policy_type":                          "SCHEDULED",
+		"targets.0.policies.1.display_name":                         scheduledName,
+		"targets.0.policies.1.is_enabled":                           policyEnabled,
+		"targets.0.policies.1.execution_schedule.#":                 "1",
+		"targets.0.policies.1.execution_schedule.0.expression":      expression,
+		"targets.0.policies.1.execution_schedule.0.timezone":        timezone,
+		"targets.0.policies.1.target_capacity":                      targetCapacity,
+		"targets.0.policies.1.metric.#":                             "0",
+		"targets.0.policies.1.rules.#":                              "0",
+	}
+	checks := []resource.TestCheckFunc{resource.TestCheckResourceAttr(resourceName, "management_policy.0.autoscaling_policy.#", "1")}
+	for attribute, expected := range attributes {
+		checks = append(checks, resource.TestCheckResourceAttr(resourceName, "management_policy.0.autoscaling_policy.0."+attribute, expected))
+	}
+	return acctest.ComposeAggregateTestCheckFuncWrapper(checks...)
+}
+
 func TestPsqlDbSystemResource_basic(t *testing.T) {
 	httpreplay.SetScenario("TestPsqlDbSystemResource_basic")
 	defer httpreplay.SaveScenario()
@@ -444,6 +544,7 @@ func TestPsqlDbSystemResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "instances_details.0.display_name", "dbsystem-instance"),
 				resource.TestCheckResourceAttr(resourceName, "storage_details.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.#", "1"),
+				psqlDbSystemAutoscalingCheck(resourceName, acctest.Create),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.0.backup_start", "02:00"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.0.copy_policy.#", "1"),
@@ -513,6 +614,7 @@ func TestPsqlDbSystemResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "instances_details.0.description", "Terraform federated test dbSystem"),
 				resource.TestCheckResourceAttr(resourceName, "instances_details.0.display_name", "dbsystem-instance"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.#", "1"),
+				psqlDbSystemAutoscalingCheck(resourceName, acctest.Create),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.0.backup_start", "02:00"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.0.copy_policy.#", "1"),
@@ -576,6 +678,7 @@ func TestPsqlDbSystemResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "instances_details.0.description", "Terraform federated test dbSystem"),
 				resource.TestCheckResourceAttr(resourceName, "instances_details.0.display_name", "dbsystem-instance"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.#", "1"),
+				psqlDbSystemAutoscalingCheck(resourceName, acctest.Update),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.0.backup_start", "03:00"),
 				resource.TestCheckResourceAttr(resourceName, "management_policy.0.backup_policy.0.copy_policy.#", "1"),
@@ -665,6 +768,7 @@ func TestPsqlDbSystemResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(singularDatasourceName, "instance_ocpu_count", "2"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "instances.#", "1"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "management_policy.#", "1"),
+				psqlDbSystemAutoscalingCheck(singularDatasourceName, acctest.Update),
 				resource.TestCheckResourceAttr(singularDatasourceName, "management_policy.0.backup_policy.#", "1"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "management_policy.0.backup_policy.0.backup_start", "03:00"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "management_policy.0.backup_policy.0.copy_policy.#", "1"),
@@ -697,6 +801,7 @@ func TestPsqlDbSystemResource_basic(t *testing.T) {
 			ImportState:       true,
 			ImportStateVerify: true,
 			ImportStateVerifyIgnore: []string{
+				"allow_major_version_upgrade",
 				"credentials",
 				"instances_details",
 				"patch_operations",
