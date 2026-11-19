@@ -79,6 +79,12 @@ func (s *DifStackDataSourceCrud) SetData() error {
 	}
 	s.D.Set("aidataplatform", aidataplatform)
 
+	cache := []interface{}{}
+	for _, item := range s.Res.Cache {
+		cache = append(cache, CacheServiceDetailToMap(item, true))
+	}
+	s.D.Set("cache", cache)
+
 	if s.Res.CompartmentId != nil {
 		s.D.Set("compartment_id", *s.Res.CompartmentId)
 	}
@@ -89,6 +95,12 @@ func (s *DifStackDataSourceCrud) SetData() error {
 	}
 	s.D.Set("dataflow", dataflow)
 
+	dataintegration := []interface{}{}
+	for _, item := range s.Res.Dataintegration {
+		dataintegration = append(dataintegration, DataIntegrationDetailToMap(item))
+	}
+	s.D.Set("dataintegration", dataintegration)
+
 	if s.Res.DefinedTags != nil {
 		s.D.Set("defined_tags", tfresource.DefinedTagsToMap(s.Res.DefinedTags))
 	}
@@ -96,6 +108,12 @@ func (s *DifStackDataSourceCrud) SetData() error {
 	if s.Res.DisplayName != nil {
 		s.D.Set("display_name", *s.Res.DisplayName)
 	}
+
+	enterpriseai := []interface{}{}
+	for _, item := range s.Res.Enterpriseai {
+		enterpriseai = append(enterpriseai, EnterpriseAiDetailToMap(item))
+	}
+	s.D.Set("enterpriseai", enterpriseai)
 
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
@@ -114,6 +132,12 @@ func (s *DifStackDataSourceCrud) SetData() error {
 	if s.Res.LifecycleDetails != nil {
 		s.D.Set("lifecycle_details", *s.Res.LifecycleDetails)
 	}
+
+	managedkafka := []interface{}{}
+	for _, item := range s.Res.Managedkafka {
+		managedkafka = append(managedkafka, ManagedKafkaDetailToMap(item))
+	}
+	s.D.Set("managedkafka", managedkafka)
 
 	if s.Res.NotificationEmail != nil {
 		s.D.Set("notification_email", *s.Res.NotificationEmail)
@@ -136,6 +160,18 @@ func (s *DifStackDataSourceCrud) SetData() error {
 		omk = append(omk, OmkDetailToMap(item))
 	}
 	s.D.Set("omk", omk)
+
+	opensearch := []interface{}{}
+	for _, item := range s.Res.Opensearch {
+		opensearch = append(opensearch, OpenSearchDetailToMap(item))
+	}
+	s.D.Set("opensearch", opensearch)
+
+	postgresql := []interface{}{}
+	for _, item := range s.Res.Postgresql {
+		postgresql = append(postgresql, PostgreSqlDbSystemDetailToMap(item))
+	}
+	s.D.Set("postgresql", postgresql)
 
 	serviceDetails := []interface{}{}
 	for _, item := range s.Res.ServiceDetails {
