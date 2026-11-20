@@ -248,6 +248,40 @@ func OpensearchOpensearchClusterResource() *schema.Resource {
 					},
 				},
 			},
+			"logging_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				MaxItems: 1,
+				MinItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						// Required
+
+						// Optional
+						"open_search_logging_config": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									// Required
+									"log_retention_days": {
+										Type:     schema.TypeInt,
+										Required: true,
+									},
+
+									// Optional
+
+									// Computed
+								},
+							},
+						},
+
+						// Computed
+					},
+				},
+			},
 			"maintenance_details": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -949,6 +983,17 @@ func (s *OpensearchOpensearchClusterResourceCrud) CreateWithContext(ctx context.
 		}
 	}
 
+	if loggingConfig, ok := s.D.GetOkExists("logging_config"); ok {
+		if tmpList := loggingConfig.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "logging_config", 0)
+			tmp, err := s.mapToLoggingConfig(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.LoggingConfig = &tmp
+		}
+	}
+
 	if maintenanceDetails, ok := s.D.GetOkExists("maintenance_details"); ok {
 		if tmpList := maintenanceDetails.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "maintenance_details", 0)
@@ -1421,6 +1466,7 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateConditionMet() (result b
 		"display_name",
 		"freeform_tags",
 		"load_balancer_config",
+		"logging_config",
 		"maintenance_details",
 		"nsg_id",
 		"outbound_cluster_config",
@@ -1487,8 +1533,15 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 	}
 
 	request := oci_opensearch.UpdateOpensearchClusterRequest{}
+	loggingConfig, hasLoggingConfig := s.D.GetOkExists("logging_config")
+	updatingLogging := hasLoggingConfig && len(loggingConfig.([]interface{})) > 0 && s.D.HasChange("logging_config")
+	// OpenSearch rejects logging requests that also change another update type.
+	// Keep required displayName and actual changes, and omit unchanged optional settings.
+	includeOptionalField := func(field string) bool {
+		return !updatingLogging || s.D.HasChange(field)
+	}
 
-	if certificateConfig, ok := s.D.GetOkExists("certificate_config"); ok {
+	if certificateConfig, ok := s.D.GetOkExists("certificate_config"); ok && includeOptionalField("certificate_config") {
 		if tmpList := certificateConfig.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "certificate_config", 0)
 			tmp, err := s.mapToCertificateConfig(fieldKeyFormat)
@@ -1501,7 +1554,7 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 		request.CertificateConfig = nil
 	}
 
-	if definedTags, ok := s.D.GetOkExists("defined_tags"); ok {
+	if definedTags, ok := s.D.GetOkExists("defined_tags"); ok && s.D.HasChange("defined_tags") {
 		convertedDefinedTags, err := tfresource.MapToDefinedTags(definedTags.(map[string]interface{}))
 		if err != nil {
 			return err
@@ -1514,11 +1567,11 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 		request.DisplayName = &tmp
 	}
 
-	if freeformTags, ok := s.D.GetOkExists("freeform_tags"); ok {
+	if freeformTags, ok := s.D.GetOkExists("freeform_tags"); ok && s.D.HasChange("freeform_tags") {
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
-	if loadBalancerConfig, ok := s.D.GetOkExists("load_balancer_config"); ok {
+	if loadBalancerConfig, ok := s.D.GetOkExists("load_balancer_config"); ok && includeOptionalField("load_balancer_config") {
 		if tmpList := loadBalancerConfig.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "load_balancer_config", 0)
 			tmp, err := s.mapToLoadBalancerConfig(fieldKeyFormat)
@@ -1529,7 +1582,15 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 		}
 	}
 
-	if maintenanceDetails, ok := s.D.GetOkExists("maintenance_details"); ok {
+	if updatingLogging {
+		tmp, err := s.mapToLoggingConfig("logging_config.0.%s")
+		if err != nil {
+			return err
+		}
+		request.LoggingConfig = &tmp
+	}
+
+	if maintenanceDetails, ok := s.D.GetOkExists("maintenance_details"); ok && includeOptionalField("maintenance_details") {
 		if tmpList := maintenanceDetails.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "maintenance_details", 0)
 			tmp, err := s.mapToUpdateMaintenanceDetails(fieldKeyFormat)
@@ -1554,7 +1615,7 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 		request.NsgId = &tmp
 	}
 
-	if outboundClusterConfig, ok := s.D.GetOkExists("outbound_cluster_config"); ok {
+	if outboundClusterConfig, ok := s.D.GetOkExists("outbound_cluster_config"); ok && includeOptionalField("outbound_cluster_config") {
 		if tmpList := outboundClusterConfig.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "outbound_cluster_config", 0)
 			tmp, err := s.mapToOutboundClusterConfig(fieldKeyFormat)
@@ -1576,7 +1637,7 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 		}
 	}
 
-	if reverseConnectionEndpointCustomerIps, ok := s.D.GetOkExists("reverse_connection_endpoint_customer_ips"); ok {
+	if reverseConnectionEndpointCustomerIps, ok := s.D.GetOkExists("reverse_connection_endpoint_customer_ips"); ok && includeOptionalField("reverse_connection_endpoint_customer_ips") {
 		interfaces := reverseConnectionEndpointCustomerIps.([]interface{})
 		tmp := make([]string, len(interfaces))
 		for i := range interfaces {
@@ -1589,14 +1650,14 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 		}
 	}
 
-	if securityAttributes, ok := s.D.GetOkExists("security_attributes"); ok {
+	if securityAttributes, ok := s.D.GetOkExists("security_attributes"); ok && includeOptionalField("security_attributes") {
 		request.SecurityAttributes = tfresource.MapToSecurityAttributes(securityAttributes.(map[string]interface{}))
 	} else {
 		request.SecurityAttributes = nil
 	}
 
 	hasSecurityMasterUserAuthDetails := false
-	if securityMasterUserAuthDetails, ok := s.D.GetOkExists("security_master_user_auth_details"); ok {
+	if securityMasterUserAuthDetails, ok := s.D.GetOkExists("security_master_user_auth_details"); ok && includeOptionalField("security_master_user_auth_details") {
 		if tmpList := securityMasterUserAuthDetails.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "security_master_user_auth_details", 0)
 			tmp, err := s.mapToSecurityUserAuthenticationDetails(fieldKeyFormat)
@@ -1609,18 +1670,18 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 	}
 
 	if !hasSecurityMasterUserAuthDetails {
-		if securityMasterUserName, ok := s.D.GetOkExists("security_master_user_name"); ok {
+		if securityMasterUserName, ok := s.D.GetOkExists("security_master_user_name"); ok && includeOptionalField("security_master_user_name") {
 			tmp := securityMasterUserName.(string)
 			request.SecurityMasterUserName = &tmp
 		}
 
-		if securityMasterUserPasswordHash, ok := s.D.GetOkExists("security_master_user_password_hash"); ok {
+		if securityMasterUserPasswordHash, ok := s.D.GetOkExists("security_master_user_password_hash"); ok && includeOptionalField("security_master_user_password_hash") {
 			tmp := securityMasterUserPasswordHash.(string)
 			request.SecurityMasterUserPasswordHash = &tmp
 		}
 	}
 
-	if securitySamlConfig, ok := s.D.GetOkExists("security_saml_config"); ok {
+	if securitySamlConfig, ok := s.D.GetOkExists("security_saml_config"); ok && includeOptionalField("security_saml_config") {
 		if tmpList := securitySamlConfig.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "security_saml_config", 0)
 			tmp, err := s.mapToSecuritySamlConfig(fieldKeyFormat)
@@ -1631,11 +1692,11 @@ func (s *OpensearchOpensearchClusterResourceCrud) UpdateWithContext(ctx context.
 		}
 	}
 
-	if securityMode, ok := s.D.GetOkExists("security_mode"); ok {
+	if securityMode, ok := s.D.GetOkExists("security_mode"); ok && includeOptionalField("security_mode") {
 		request.SecurityMode = oci_opensearch.SecurityModeEnum(securityMode.(string))
 	}
 
-	if softwareVersion, ok := s.D.GetOkExists("software_version"); ok {
+	if softwareVersion, ok := s.D.GetOkExists("software_version"); ok && includeOptionalField("software_version") {
 		tmp := softwareVersion.(string)
 		request.SoftwareVersion = &tmp
 	}
@@ -1754,6 +1815,12 @@ func (s *OpensearchOpensearchClusterResourceCrud) SetData() error {
 		s.D.Set("load_balancer_config", []interface{}{LoadBalancerConfigToMap(s.Res.LoadBalancerConfig)})
 	} else {
 		s.D.Set("load_balancer_config", nil)
+	}
+
+	if s.Res.LoggingConfig != nil {
+		s.D.Set("logging_config", []interface{}{OpensearchClusterLoggingConfigToMap(s.Res.LoggingConfig)})
+	} else {
+		s.D.Set("logging_config", nil)
 	}
 
 	if s.Res.MaintenanceDetails != nil {
@@ -2347,6 +2414,62 @@ func LoadBalancerConfigToMap(obj *oci_opensearch.LoadBalancerConfig) map[string]
 	return result
 }
 
+func (s *OpensearchOpensearchClusterResourceCrud) mapToLoggingConfig(fieldKeyFormat string) (oci_opensearch.LoggingConfig, error) {
+	result := oci_opensearch.LoggingConfig{}
+
+	if openSearchLoggingConfig, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "open_search_logging_config")); ok {
+		interfaces := openSearchLoggingConfig.([]interface{})
+		tmp := make([]oci_opensearch.OpenSearchLoggingConfig, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "open_search_logging_config"), stateDataIndex)
+			converted, err := s.mapToOpenSearchLoggingConfig(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "open_search_logging_config")) {
+			result.OpenSearchLoggingConfig = tmp
+		}
+	}
+
+	return result, nil
+}
+
+func OpensearchClusterLoggingConfigToMap(obj *oci_opensearch.LoggingConfig) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	openSearchLoggingConfig := []interface{}{}
+	for _, item := range obj.OpenSearchLoggingConfig {
+		openSearchLoggingConfig = append(openSearchLoggingConfig, OpensearchClusterOpenSearchLoggingConfigToMap(item))
+	}
+	result["open_search_logging_config"] = openSearchLoggingConfig
+
+	return result
+}
+
+func (s *OpensearchOpensearchClusterResourceCrud) mapToOpenSearchLoggingConfig(fieldKeyFormat string) (oci_opensearch.OpenSearchLoggingConfig, error) {
+	result := oci_opensearch.OpenSearchLoggingConfig{}
+
+	if logRetentionDays, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "log_retention_days")); ok {
+		tmp := logRetentionDays.(int)
+		result.LogRetentionDays = &tmp
+	}
+
+	return result, nil
+}
+
+func OpensearchClusterOpenSearchLoggingConfigToMap(obj oci_opensearch.OpenSearchLoggingConfig) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.LogRetentionDays != nil {
+		result["log_retention_days"] = int(*obj.LogRetentionDays)
+	}
+
+	return result
+}
+
 func OpensearchClusterSummaryToMap(obj oci_opensearch.OpensearchClusterSummary) map[string]interface{} {
 	result := map[string]interface{}{}
 
@@ -2376,6 +2499,10 @@ func OpensearchClusterSummaryToMap(obj oci_opensearch.OpensearchClusterSummary) 
 
 	if obj.LoadBalancerConfig != nil {
 		result["load_balancer_config"] = []interface{}{LoadBalancerConfigToMap(obj.LoadBalancerConfig)}
+	}
+
+	if obj.LoggingConfig != nil {
+		result["logging_config"] = []interface{}{OpensearchClusterLoggingConfigToMap(obj.LoggingConfig)}
 	}
 
 	if obj.OutboundClusterConfig != nil {

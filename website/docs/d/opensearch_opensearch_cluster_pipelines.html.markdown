@@ -55,6 +55,9 @@ The following attributes are exported:
 * `display_name` - The name of the pipeline. Avoid entering confidential information.
 * `freeform_tags` - Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only. Example: `{"bar-key": "value"}` 
 * `id` - The OCID of the cluster pipeline.
+* `logging_config` - Specifies logging configuration for the given cluster or pipeline
+	* `open_search_logging_config` - Specifies configured sink clusters for logs
+		* `log_retention_days` - the age of an index after which the index will get deleted by ISM policy
 * `memory_gb` - The amount of memory in GB, for each pipeline node.
 * `node_count` - The number of nodes configured for the pipeline.
 * `node_shape` - The pipeline node shape.

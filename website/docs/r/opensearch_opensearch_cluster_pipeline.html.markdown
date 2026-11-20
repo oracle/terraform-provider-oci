@@ -32,6 +32,14 @@ resource "oci_opensearch_opensearch_cluster_pipeline" "test_opensearch_cluster_p
 	#Optional
 	defined_tags = {"foo-namespace.bar-key"= "value"}
 	freeform_tags = {"bar-key"= "value"}
+	logging_config {
+
+		#Optional
+		open_search_logging_config {
+			#Required
+			log_retention_days = var.opensearch_cluster_pipeline_logging_config_open_search_logging_config_log_retention_days
+		}
+	}
 	node_shape = var.opensearch_cluster_pipeline_node_shape
 	nsg_id = oci_opensearch_nsg.test_nsg.id
 	opc_dry_run = var.opensearch_cluster_pipeline_opc_dry_run
@@ -56,6 +64,9 @@ The following arguments are supported:
 * `defined_tags` - (Optional) (Updatable) Defined tags for this resource. Each key is predefined and scoped to a namespace. Example: `{"foo-namespace.bar-key": "value"}` 
 * `display_name` - (Required) (Updatable) The name of the cluster pipeline. Avoid entering confidential information.
 * `freeform_tags` - (Optional) (Updatable) Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only. Example: `{"bar-key": "value"}` 
+* `logging_config` - (Optional) (Updatable) Specifies logging configuration for the given cluster or pipeline
+	* `open_search_logging_config` - (Optional) (Updatable) Specifies configured sink clusters for logs
+		* `log_retention_days` - (Required) (Updatable) the age of an index after which the index will get deleted by ISM policy
 * `memory_gb` - (Required) (Updatable) The amount of memory in GB, for each pipeline node.
 * `node_count` - (Required) (Updatable) The number of nodes configured for the pipeline.
 * `node_shape` - (Optional) (Updatable) The pipeline node shape.
@@ -85,6 +96,9 @@ The following attributes are exported:
 * `display_name` - The name of the pipeline. Avoid entering confidential information.
 * `freeform_tags` - Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only. Example: `{"bar-key": "value"}` 
 * `id` - The OCID of the cluster pipeline.
+* `logging_config` - Specifies logging configuration for the given cluster or pipeline
+	* `open_search_logging_config` - Specifies configured sink clusters for logs
+		* `log_retention_days` - the age of an index after which the index will get deleted by ISM policy
 * `memory_gb` - The amount of memory in GB, for each pipeline node.
 * `node_count` - The number of nodes configured for the pipeline.
 * `node_shape` - The pipeline node shape.

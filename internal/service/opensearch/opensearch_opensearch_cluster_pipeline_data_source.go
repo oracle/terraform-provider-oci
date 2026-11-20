@@ -84,6 +84,12 @@ func (s *OpensearchOpensearchClusterPipelineDataSourceCrud) SetData() error {
 
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
+	if s.Res.LoggingConfig != nil {
+		s.D.Set("logging_config", []interface{}{OpensearchClusterPipelineLoggingConfigToMap(s.Res.LoggingConfig)})
+	} else {
+		s.D.Set("logging_config", nil)
+	}
+
 	if s.Res.MemoryGB != nil {
 		s.D.Set("memory_gb", *s.Res.MemoryGB)
 	}
