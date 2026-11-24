@@ -46,7 +46,7 @@ func RedisOciCacheConfigSetResource() *schema.Resource {
 					Schema: map[string]*schema.Schema{
 						// Required
 						"items": {
-							Type:     schema.TypeList,
+							Type:     schema.TypeSet,
 							Required: true,
 							ForceNew: true,
 							Elem: &schema.Resource{
@@ -538,10 +538,11 @@ func (s *RedisOciCacheConfigSetResourceCrud) mapToConfigurationDetails(fieldKeyF
 	result := oci_redis.ConfigurationDetails{}
 
 	if items, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "items")); ok {
-		interfaces := items.([]interface{})
+		set := items.(*schema.Set)
+		interfaces := set.List()
 		tmp := make([]oci_redis.ConfigurationInfo, len(interfaces))
 		for i := range interfaces {
-			stateDataIndex := i
+			stateDataIndex := set.F(interfaces[i])
 			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "items"), stateDataIndex)
 			converted, err := s.mapToConfigurationInfo(fieldKeyFormatNextLevel)
 			if err != nil {
