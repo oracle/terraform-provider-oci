@@ -36,12 +36,12 @@ func DataSafeSecurityPolicyDeploymentManagementResource() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
-			"target_type": {
+			"target_id": {
 				Type:     schema.TypeString,
 				Required: true,
 				ForceNew: true,
 			},
-			"target_id": {
+			"target_type": {
 				Type:     schema.TypeString,
 				Required: true,
 				ForceNew: true,
@@ -68,6 +68,14 @@ func DataSafeSecurityPolicyDeploymentManagementResource() *schema.Resource {
 				Optional: true,
 				Computed: true,
 				Elem:     schema.TypeString,
+			},
+			"override_policy_conditions": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"deploy_trigger": {
 				Type:     schema.TypeInt,
@@ -285,6 +293,19 @@ func (s *DataSafeSecurityPolicyDeploymentManagementResourceCrud) CreateWithConte
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
+	if overridePolicyConditions, ok := s.D.GetOkExists("override_policy_conditions"); ok {
+		interfaces := overridePolicyConditions.([]interface{})
+		tmp := make([]oci_data_safe.SecurityPolicyDeploymentOverridePolicyConditionEnum, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = oci_data_safe.SecurityPolicyDeploymentOverridePolicyConditionEnum(interfaces[i].(string))
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange("override_policy_conditions") {
+			request.OverridePolicyConditions = tmp
+		}
+	}
+
 	if securityPolicyId, ok := s.D.GetOkExists("security_policy_id"); ok {
 		tmp := securityPolicyId.(string)
 		request.SecurityPolicyId = &tmp
@@ -435,6 +456,19 @@ func (s *DataSafeSecurityPolicyDeploymentManagementResourceCrud) UpdateWithConte
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
+	if overridePolicyConditions, ok := s.D.GetOkExists("override_policy_conditions"); ok {
+		interfaces := overridePolicyConditions.([]interface{})
+		tmp := make([]oci_data_safe.SecurityPolicyDeploymentOverridePolicyConditionEnum, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = oci_data_safe.SecurityPolicyDeploymentOverridePolicyConditionEnum(interfaces[i].(string))
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange("override_policy_conditions") {
+			request.OverridePolicyConditions = tmp
+		}
+	}
+
 	tmp := s.D.Id()
 	request.SecurityPolicyDeploymentId = &tmp
 
@@ -491,6 +525,8 @@ func (s *DataSafeSecurityPolicyDeploymentManagementResourceCrud) SetData() error
 	if s.Res.LifecycleDetails != nil {
 		s.D.Set("lifecycle_details", *s.Res.LifecycleDetails)
 	}
+
+	s.D.Set("override_policy_conditions", s.Res.OverridePolicyConditions)
 
 	if s.Res.SecurityPolicyId != nil {
 		s.D.Set("security_policy_id", *s.Res.SecurityPolicyId)
@@ -599,6 +635,8 @@ func SecurityPolicyDeploymentSummaryToMap(obj oci_data_safe.SecurityPolicyDeploy
 	if obj.LifecycleDetails != nil {
 		result["lifecycle_details"] = string(*obj.LifecycleDetails)
 	}
+
+	result["override_policy_conditions"] = obj.OverridePolicyConditions
 
 	if obj.SecurityPolicyId != nil {
 		result["security_policy_id"] = string(*obj.SecurityPolicyId)

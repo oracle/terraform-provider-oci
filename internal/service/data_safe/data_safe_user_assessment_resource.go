@@ -511,6 +511,11 @@ func (s *DataSafeUserAssessmentResourceCrud) UpdateWithContext(ctx context.Conte
 func (s *DataSafeUserAssessmentResourceCrud) DeleteWithContext(ctx context.Context) error {
 	request := oci_data_safe.DeleteUserAssessmentRequest{}
 
+	if compartmentId, ok := s.D.GetOkExists("compartment_id"); ok {
+		tmp := compartmentId.(string)
+		request.CompartmentId = &tmp
+	}
+
 	tmp := s.D.Id()
 	request.UserAssessmentId = &tmp
 

@@ -50,7 +50,8 @@ The following attributes are exported:
 * `state` - The current state of the audit trail.
 * `status` - The current sub-state of the audit trail.
 * `system_tags` - System tags for this resource. Each key is predefined and scoped to a namespace. For more information, see Resource Tags. Example: `{"orcl-cloud.free-tier-retained": "true"}` 
-* `target_id` - The OCID of the Data Safe target for which the audit trail is created.
+* `target_id` - The OCID of the target database or target database group for which the audit trail is created.
+* `target_type` - The resource type that is represented by the audit trail.
 * `time_created` - The date and time the audit trail was created, in the format defined by RFC3339.
 * `time_last_collected` - The date and time until when the audit events were collected from the target database by the Data Safe audit trail  collection process, in the format defined by RFC3339. 
 * `time_updated` - The date and time the audit trail was updated, in the format defined by RFC3339.

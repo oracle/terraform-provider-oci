@@ -134,6 +134,10 @@ func DataSafeAuditTrailResource() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"target_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"time_created": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -643,6 +647,8 @@ func (s *DataSafeAuditTrailResourceCrud) SetData() error {
 		s.D.Set("target_id", *s.Res.TargetId)
 	}
 
+	s.D.Set("target_type", s.Res.TargetType)
+
 	if s.Res.TimeCreated != nil {
 		s.D.Set("time_created", s.Res.TimeCreated.String())
 	}
@@ -794,6 +800,8 @@ func AuditTrailSummaryToMap(obj oci_data_safe.AuditTrailSummary) map[string]inte
 	if obj.TargetId != nil {
 		result["target_id"] = string(*obj.TargetId)
 	}
+
+	result["target_type"] = string(obj.TargetType)
 
 	if obj.TimeCreated != nil {
 		result["time_created"] = obj.TimeCreated.String()

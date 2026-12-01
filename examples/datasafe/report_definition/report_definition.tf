@@ -18,7 +18,8 @@ variable "report_definition_category" {
 }
 
 variable "report_definition_column_filters_expressions" {
-  default = ["expressions"]
+  type    = list(string)
+  default = ["ocid"]
 }
 
 variable "report_definition_column_filters_field_name" {
@@ -58,7 +59,7 @@ variable "report_definition_column_info_is_hidden" {
 }
 
 variable "report_definition_column_sortings_field_name" {
-  default = "targetName"
+  default = "targetId"
 }
 
 variable "report_definition_column_sortings_is_ascending" {

@@ -96,6 +96,10 @@ func (s *DataSafeAuditProfileDataSourceCrud) SetData() error {
 
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
+	if s.Res.IsAuditTrailCollectionContinuedAfterMemberRemoval != nil {
+		s.D.Set("is_audit_trail_collection_continued_after_member_removal", *s.Res.IsAuditTrailCollectionContinuedAfterMemberRemoval)
+	}
+
 	if s.Res.IsOverrideGlobalPaidUsage != nil {
 		s.D.Set("is_override_global_paid_usage", *s.Res.IsOverrideGlobalPaidUsage)
 	}

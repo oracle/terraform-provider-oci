@@ -32,6 +32,7 @@ func RegisterDatasource() {
 	tfresource.RegisterDatasource("oci_data_safe_audit_profile_target_overrides", DataSafeAuditProfileTargetOverridesDataSource())
 	tfresource.RegisterDatasource("oci_data_safe_audit_profiles", DataSafeAuditProfilesDataSource())
 	tfresource.RegisterDatasource("oci_data_safe_audit_trail", DataSafeAuditTrailDataSource())
+	tfresource.RegisterDatasource("oci_data_safe_audit_trail_trail_deviations", DataSafeAuditTrailTrailDeviationsDataSource())
 	tfresource.RegisterDatasource("oci_data_safe_audit_trail_analytic", DataSafeAuditTrailAnalyticDataSource())
 	tfresource.RegisterDatasource("oci_data_safe_audit_trails", DataSafeAuditTrailsDataSource())
 	tfresource.RegisterDatasource("oci_data_safe_compatible_formats_for_data_type", DataSafeCompatibleFormatsForDataTypeDataSource())

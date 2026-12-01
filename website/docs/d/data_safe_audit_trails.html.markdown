@@ -42,6 +42,7 @@ data "oci_data_safe_audit_trails" "test_audit_trails" {
 	status = var.audit_trail_status
 	target_database_group_id = oci_data_safe_target_database_group.test_target_database_group.id
 	target_id = oci_cloud_guard_target.test_target.id
+	target_type = var.audit_trail_target_type
 }
 ```
 
@@ -58,6 +59,7 @@ The following arguments are supported:
 * `status` - (Optional) A optional filter to return only resources that match the specified sub-state of audit trail.
 * `target_database_group_id` - (Optional) A filter to return the target database group that matches the specified OCID.
 * `target_id` - (Optional) A filter to return only items related to a specific target OCID.
+* `target_type` - (Optional) An optional filter to return audit trails for the specified target type.
 
 
 ## Attributes Reference
@@ -88,7 +90,8 @@ The following attributes are exported:
 * `state` - The current state of the audit trail.
 * `status` - The current sub-state of the audit trail.
 * `system_tags` - System tags for this resource. Each key is predefined and scoped to a namespace. For more information, see Resource Tags. Example: `{"orcl-cloud.free-tier-retained": "true"}` 
-* `target_id` - The OCID of the Data Safe target for which the audit trail is created.
+* `target_id` - The OCID of the target database or target database group for which the audit trail is created.
+* `target_type` - The resource type that is represented by the audit trail.
 * `time_created` - The date and time the audit trail was created, in the format defined by RFC3339.
 * `time_last_collected` - The date and time until when the audit events were collected from the target database by the Data Safe audit trail  collection process, in the format defined by RFC3339. 
 * `time_updated` - The date and time the audit trail was updated, in the format defined by RFC3339.
