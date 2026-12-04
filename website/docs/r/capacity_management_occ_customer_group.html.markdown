@@ -24,6 +24,7 @@ resource "oci_capacity_management_occ_customer_group" "test_occ_customer_group" 
 	display_name = var.occ_customer_group_display_name
 
 	#Optional
+	config = var.occ_customer_group_config
 	customers_list {
 		#Required
 		display_name = var.occ_customer_group_customers_list_display_name
@@ -46,6 +47,7 @@ resource "oci_capacity_management_occ_customer_group" "test_occ_customer_group" 
 The following arguments are supported:
 
 * `compartment_id` - (Required) Since all resources are at tenancy level hence this will be the ocid of the tenancy where operation is to be performed.
+* `config` - (Optional) (Updatable) Configuration values associated with the customer group. Each map value is a JSON-encoded object; use `jsonencode` when setting values.
 * `customers_list` - (Optional) A list containing all the customers that belong to this customer group.
 	* `description` - (Optional) The description about the customer group.
 	* `display_name` - (Required) The display name for the customer.
@@ -67,6 +69,7 @@ Any change to a property that does not support update will force the destruction
 The following attributes are exported:
 
 * `compartment_id` - The OCID of the tenancy containing the customer group.
+* `config` - Configuration values associated with the customer group. Each map value is a JSON-encoded object; use `jsonencode` when setting values.
 * `customers_list` - A list containing all the customers that belong to this customer group
 	* `description` - The description about the customer group.
 	* `display_name` - The display name for the customer

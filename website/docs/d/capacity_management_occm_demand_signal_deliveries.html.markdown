@@ -56,7 +56,7 @@ The following attributes are exported:
 	* `justification` - This field could be used by Oracle Cloud Infrastructure to communicate the reason for accepting or declining the request. 
 	* `lifecycle_details` - The enum values corresponding to the various states associated with the delivery resource.
 
-		ACCEPTED -> Oracle Cloud Infrastructure has accepted your resource request and will deliver the quantity as specified by acceptance quantity of this resource. DECLINED -> Oracle Cloud Infrastructure has declined you resource request. DELIVERED -> Oracle Cloud Infrastructure has delivered the accepted quantity to the customers.
+		ACCEPTED -> Oracle Cloud Infrastructure has accepted your resource request and will deliver the quantity as specified by acceptance quantity of this resource. IN_REVIEW -> The operators are waiting on approvals from different teams/folks in this state. DECLINED -> Oracle Cloud Infrastructure has declined you resource request. DELIVERED -> Oracle Cloud Infrastructure has delivered the accepted quantity to the customers.
 
 		Note: Under extreme rare scenarios the delivery state can toggle between ACCEPTED and DECLINED states 
 	* `state` - The current lifecycle state of the resource. 

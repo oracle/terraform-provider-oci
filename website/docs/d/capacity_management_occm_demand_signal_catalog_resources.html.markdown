@@ -66,7 +66,7 @@ The following attributes are exported:
 			* `property_unit` - Unit for demand signal resource's property. 
 			* `property_value` - Default value of demand signal resource's property. 
 	* `resource_property_constraints` - A list containing detailed information about a resource's property constraints.
-		* `items` - An array of items containing detailed information about a resource's property dependecies. 
+		* `items` - An array of items containing detailed information about a resource's property dependencies. 
 			* `constraint_name` - The name of demand signal resource's property constraint. 
 			* `constraint_value` - The value of demand signal resource's property constraint. 
 	* `state` - The current lifecycles state of the demand signal catalog resource. 
