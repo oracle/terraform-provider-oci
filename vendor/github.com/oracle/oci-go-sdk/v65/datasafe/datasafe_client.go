@@ -20874,6 +20874,64 @@ func (client DataSafeClient) listTemplateAssociationAnalytics(ctx context.Contex
 	return response, err
 }
 
+// ListTrailDeviations Gets differences between the target database group audit trail intent and target-level audit trail state or configuration.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/datasafe/ListTrailDeviations.go.html to see an example of how to use ListTrailDeviations API.
+// A default retry strategy applies to this operation ListTrailDeviations()
+func (client DataSafeClient) ListTrailDeviations(ctx context.Context, request ListTrailDeviationsRequest) (response ListTrailDeviationsResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.DefaultRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+	ociResponse, err = common.Retry(ctx, request, client.listTrailDeviations, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = ListTrailDeviationsResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = ListTrailDeviationsResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(ListTrailDeviationsResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into ListTrailDeviationsResponse")
+	}
+	return
+}
+
+// listTrailDeviations implements the OCIOperation interface (enables retrying operations)
+func (client DataSafeClient) listTrailDeviations(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodGet, "/auditTrails/{auditTrailId}/trailDeviations", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response ListTrailDeviationsResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "dataSafe", "ListTrailDeviations")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/data-safe/20181201/AuditTrail/ListTrailDeviations"
+		err = common.PostProcessServiceError(err, "DataSafe", "ListTrailDeviations", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
 // ListUnifiedAuditPolicies Retrieves a list of all Unified Audit policies.
 // The ListUnifiedAuditPolicies operation returns only the Unified Audit policies in the specified `compartmentId`.
 // The parameter `accessLevel` specifies whether to return only those compartments for which the

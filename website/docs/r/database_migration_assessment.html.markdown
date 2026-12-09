@@ -101,7 +101,7 @@ The following arguments are supported:
 	* `owner` - (Required when database_combination=ORACLE) Owner of the object (regular expression is allowed)
 	* `schema` - (Required when database_combination=MYSQL) Schema of the object (regular expression is allowed)
 	* `type` - (Optional) Type of object to exclude. If not specified, matching owners and object names of type TABLE would be excluded. 
-* `migration_scope` - (Optional) (Updatable) Assessment migration scope. Defaults to `SCHEMA`.
+* `migration_scope` - (Required) (Updatable) Assessment migration scope.
 * `network_speed_megabit_per_second` - (Required) (Updatable) A network speed in Megabits per second.
 * `source_database_connection` - (Required) (Updatable) Source Assessment Connection object
 	* `id` - (Required) (Updatable) The OCID of the resource being referenced.
@@ -164,3 +164,4 @@ Assessments can be imported using the `id`, e.g.
 ```
 $ terraform import oci_database_migration_assessment.test_assessment "id"
 ```
+

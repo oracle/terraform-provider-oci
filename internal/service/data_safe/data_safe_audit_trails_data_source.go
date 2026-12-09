@@ -55,6 +55,10 @@ func DataSafeAuditTrailsDataSource() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"target_type": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"audit_trail_collection": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -134,6 +138,10 @@ func (s *DataSafeAuditTrailsDataSourceCrud) GetWithContext(ctx context.Context) 
 	if targetId, ok := s.D.GetOkExists("target_id"); ok {
 		tmp := targetId.(string)
 		request.TargetId = &tmp
+	}
+
+	if targetType, ok := s.D.GetOkExists("target_type"); ok {
+		request.TargetType = oci_data_safe.AuditTrailTargetTypeEnum(targetType.(string))
 	}
 
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(false, "data_safe")

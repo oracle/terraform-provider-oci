@@ -58,6 +58,21 @@ type CreateLoadBalancerDetails struct {
 	// Example: `true`
 	IsDeleteProtectionEnabled *bool `mandatory:"false" json:"isDeleteProtectionEnabled"`
 
+	// The list of backend set names that determine whether the load balancer responds to
+	// ICMP echo (ping) requests. Ping requests are commonly used to verify that a network
+	// endpoint is reachable.
+	// The current API supports specifying at most one backend set name.
+	// If this field is omitted, null, or empty, ICMP backend set monitoring is not configured,
+	// and the load balancer uses its default ping response behavior.
+	// If this field contains a backend set name, the backend set must be included in the same
+	// create request and must be reachable through at least one listener's effective data path.
+	// The effective data path includes a listener's default backend set, path route set, or
+	// routing policy.
+	// After the configuration is accepted, the Load Balancer service evaluates backend health
+	// at runtime to determine whether to respond to ping requests.
+	// Example: `["example_backend_set"]`
+	IcmpBackendSetNames []string `mandatory:"false" json:"icmpBackendSetNames"`
+
 	// Whether the load balancer has an IPv4 or IPv6 IP address.
 	// If "IPV4", the service assigns an IPv4 address and the load balancer supports IPv4 traffic.
 	// If "IPV6", the service assigns an IPv6 address and the load balancer supports IPv6 traffic.

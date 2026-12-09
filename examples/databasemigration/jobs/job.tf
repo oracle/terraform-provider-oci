@@ -6,7 +6,6 @@ variable "user_ocid" {}
 variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
-
 variable "job_defined_tags_value" {
   default = "value"
 }

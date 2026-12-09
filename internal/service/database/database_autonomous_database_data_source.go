@@ -23,7 +23,10 @@ func DatabaseAutonomousDatabaseDataSource() *schema.Resource {
 		Type:     schema.TypeString,
 		Required: true,
 	}
-	return tfresource.GetSingularDataSourceItemSchemaWithContext(DatabaseAutonomousDatabaseResource(), fieldMap, readSingularDatabaseAutonomousDatabaseWithContext)
+	dataSourceSchema := tfresource.GetSingularDataSourceItemSchemaWithContext(DatabaseAutonomousDatabaseResource(), fieldMap, readSingularDatabaseAutonomousDatabaseWithContext)
+	// The API accepts vector credentials on creation but never returns them.
+	delete(dataSourceSchema.Schema, "vector_user_config")
+	return dataSourceSchema
 }
 
 func readSingularDatabaseAutonomousDatabaseWithContext(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {

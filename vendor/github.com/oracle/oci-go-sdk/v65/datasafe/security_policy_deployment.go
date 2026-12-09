@@ -48,6 +48,9 @@ type SecurityPolicyDeployment struct {
 	// The last date and time the security policy was deployed, in the format defined by RFC3339.
 	TimeDeployed *common.SDKTime `mandatory:"false" json:"timeDeployed"`
 
+	// Specifies the policy conditions that can be overridden on the target during deployment.
+	OverridePolicyConditions []SecurityPolicyDeploymentOverridePolicyConditionEnum `mandatory:"false" json:"overridePolicyConditions,omitempty"`
+
 	// The last date and time the security policy deployment was updated, in the format defined by RFC3339.
 	TimeUpdated *common.SDKTime `mandatory:"false" json:"timeUpdated"`
 
@@ -83,6 +86,12 @@ func (m SecurityPolicyDeployment) ValidateEnumValue() (bool, error) {
 	if _, ok := GetMappingSecurityPolicyDeploymentTargetTypeEnum(string(m.TargetType)); !ok && m.TargetType != "" {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for TargetType: %s. Supported values are: %s.", m.TargetType, strings.Join(GetSecurityPolicyDeploymentTargetTypeEnumStringValues(), ",")))
 	}
+	for _, val := range m.OverridePolicyConditions {
+		if _, ok := GetMappingSecurityPolicyDeploymentOverridePolicyConditionEnum(string(val)); !ok && val != "" {
+			errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for OverridePolicyConditions: %s. Supported values are: %s.", val, strings.Join(GetSecurityPolicyDeploymentOverridePolicyConditionEnumStringValues(), ",")))
+		}
+	}
+
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}

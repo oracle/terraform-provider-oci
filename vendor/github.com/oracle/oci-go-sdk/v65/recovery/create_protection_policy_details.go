@@ -27,11 +27,10 @@ type CreateProtectionPolicyDetails struct {
 	// Compartment Identifier
 	CompartmentId *string `mandatory:"true" json:"compartmentId"`
 
-	// Indicates whether the protection policy enforces Recovery Service to retain backups in the same cloud service environment where your Oracle Database is provisioned.
-	// This parameter is applicable if your Oracle Database runs in a different cloud service environment, such as Microsoft Azure.
-	// If you set the mustEnforceCloudLocality parameter to TRUE, then Recovery Service stores the database backups locally in the same cloud service environment where the database resides. For example, if your Oracle Database is provisioned on Microsoft Azure, then Recovery Service stores the database backups in Azure.
-	// Note:
-	// You cannot change the mustEnforceCloudLocality setting for a protection policy after you create it.
+	// In a multicloud environment, this parameter indicates whether backups must be stored in the same cloud location where the database is provisioned.
+	// The `mustEnforceCloudLocality` defaults to `FALSE` which indicates that Recovery Service stores backups in Oracle Cloud by default.
+	// If you want Recovery Service to store the protected database backups in the same cloud location as the database, then set `mustEnforceCloudLocality` to `TRUE`, particularly for protection policies linked to Oracle Multicloud Databases. For example, for Oracle Database@Azure, Recovery Service stores the protected database backups in Microsoft Azure if you have set `mustEnforceCloudLocality` to `TRUE` in the chosen protection policy.
+	// In Oracle-defined protection policies for multicloud databases, the `mustEnforceCloudLocality` value defaults to `TRUE`. In Oracle-defined standard protection policies, the `mustEnforceCloudLocality` value defaults to `FALSE`. Oracle-defined protection policies cannot be modified.
 	MustEnforceCloudLocality *bool `mandatory:"false" json:"mustEnforceCloudLocality"`
 
 	// An RFC3339 formatted datetime string that specifies the exact date and time for the retention lock to take effect and permanently lock the retention period defined in the policy.
@@ -43,8 +42,8 @@ type CreateProtectionPolicyDetails struct {
 	// * You cannot change the value of policyLockedDateTime if the retention lock is already in effect.
 	PolicyLockedDateTime *string `mandatory:"false" json:"policyLockedDateTime"`
 
-	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
-	// Example: `{"bar-key": "value"}`
+	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm).
+	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
 
 	// Defined tags for this resource. Each key is predefined and scoped to a namespace.

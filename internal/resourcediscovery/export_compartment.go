@@ -82,19 +82,37 @@ var (
 	}
 	tfProviderBuildConfigureClientFn  = tf_provider.BuildConfigureClientFn
 	createSDKClientsVar               = tf_client.CreateSDKClients
-	identityClientListCompartmentsVar = func(clients *tf_client.OracleClients, req oci_identity.ListCompartmentsRequest) (oci_identity.ListCompartmentsResponse, error) {
-		return clients.IdentityClient().ListCompartments(context.Background(), req)
-	}
-	identityClientGetCompartmentVar = func(clients *tf_client.OracleClients, getCompartmentRequest oci_identity.GetCompartmentRequest) (oci_identity.GetCompartmentResponse, error) {
-		return clients.IdentityClient().GetCompartment(context.Background(), getCompartmentRequest)
-	}
-	identityClientGetTenancyVar = func(clients *tf_client.OracleClients, getTenancyRequest oci_identity.GetTenancyRequest) (oci_identity.GetTenancyResponse, error) {
-		return clients.IdentityClient().GetTenancy(context.Background(), getTenancyRequest)
-	}
-	ctxTerraformImportVar = func(ctx *tf_export.ResourceDiscoveryContext, ctxBackground context.Context, address, id string, importArgs ...tfexec.ImportOption) error {
+	identityClientListCompartmentsVar = listCompartments
+	identityClientGetCompartmentVar   = getCompartment
+	identityClientGetTenancyVar       = getTenancy
+	ctxTerraformImportVar             = func(ctx *tf_export.ResourceDiscoveryContext, ctxBackground context.Context, address, id string, importArgs ...tfexec.ImportOption) error {
 		return ctx.Terraform.Import(ctxBackground, address, id, importArgs...)
 	}
 )
+
+func listCompartments(clients *tf_client.OracleClients, req oci_identity.ListCompartmentsRequest) (oci_identity.ListCompartmentsResponse, error) {
+	value, err := clients.GetClientWithError("oci_identity.IdentityClient")
+	if err != nil {
+		return oci_identity.ListCompartmentsResponse{}, err
+	}
+	return value.(*oci_identity.IdentityClient).ListCompartments(context.Background(), req)
+}
+
+func getCompartment(clients *tf_client.OracleClients, req oci_identity.GetCompartmentRequest) (oci_identity.GetCompartmentResponse, error) {
+	value, err := clients.GetClientWithError("oci_identity.IdentityClient")
+	if err != nil {
+		return oci_identity.GetCompartmentResponse{}, err
+	}
+	return value.(*oci_identity.IdentityClient).GetCompartment(context.Background(), req)
+}
+
+func getTenancy(clients *tf_client.OracleClients, req oci_identity.GetTenancyRequest) (oci_identity.GetTenancyResponse, error) {
+	value, err := clients.GetClientWithError("oci_identity.IdentityClient")
+	if err != nil {
+		return oci_identity.GetTenancyResponse{}, err
+	}
+	return value.(*oci_identity.IdentityClient).GetTenancy(context.Background(), req)
+}
 
 func elapsed(what string, step *resourceDiscoveryBaseStep, stage ResourceDiscoveryStage) func() {
 	start := time.Now()
@@ -170,8 +188,7 @@ func printResourceGraphResources(resourceGraphs map[string]tf_export.TerraformRe
 }
 
 func RunListExportableResourcesCommand() error {
-	tf_export.ResourcesMap = tf_provider.ResourcesMap()
-	tf_export.DatasourcesMap = tf_provider.DataSourcesMap()
+	refreshProviderSchemaMaps()
 
 	utils.Logln("List of Discoverable Oracle Cloud Infrastructure Resources")
 
@@ -239,8 +256,7 @@ func RunExportCommand(args *tf_export.ExportCommandArgs) (err error, status Stat
 			status = StatusFail
 		}
 	}()
-	tf_export.ResourcesMap = tf_provider.ResourcesMap()
-	tf_export.DatasourcesMap = tf_provider.DataSourcesMap()
+	refreshProviderSchemaMaps()
 
 	if err := args.Validate(); err != nil {
 		return err, StatusFail
@@ -347,6 +363,27 @@ func RunExportCommand(args *tf_export.ExportCommandArgs) (err error, status Stat
 	return nil, StatusSuccess
 }
 
+// refreshProviderSchemaMaps rebuilds the provider's generated schemas while
+// preserving entries registered only by Resource Discovery. Provider-generated
+// entries from an earlier refresh must not replace the fresh schema instances.
+func refreshProviderSchemaMaps() {
+	resources := tf_provider.ResourcesMap()
+	preserveDiscoveryOnlySchemas(resources, tf_export.ResourcesMap)
+	tf_export.ResourcesMap = resources
+
+	datasources := tf_provider.DataSourcesMap()
+	preserveDiscoveryOnlySchemas(datasources, tf_export.DatasourcesMap)
+	tf_export.DatasourcesMap = datasources
+}
+
+func preserveDiscoveryOnlySchemas(providerSchemas, existingSchemas map[string]*schema.Resource) {
+	for name, resourceSchema := range existingSchemas {
+		if _, providerOwned := providerSchemas[name]; !providerOwned {
+			providerSchemas[name] = resourceSchema
+		}
+	}
+}
+
 func getListOfNotDiscoveredResources(ctx *tf_export.ResourceDiscoveryContext) (error, Status) {
 	notDiscoveredParentResources, notDiscoveredChildResources := ctx.PrintErrors()
 	var notDiscoveredResources []string
@@ -383,7 +420,8 @@ func getExportConfig(d *schema.ResourceData) (interface{}, error) {
 		return nil, fmt.Errorf("unable to configure resource discovery using auth=%s. Note: Resource Discovery reads authentication settings from environment variables and OCI configuration profiles; it does not read provider.tf. See https://registry.terraform.io/providers/oracle/oci/latest/docs/guides/resource_discovery#authentication: %w", auth, err)
 	}
 
-	// beware: global variable `configureClient` set here--used elsewhere outside this execution path
+	// Build a Resource Discovery-specific callback. CreateSDKClients retains it
+	// on this OracleClients instance for clients created later in the workflow.
 	configureClientLocal, err := tfProviderBuildConfigureClientFn(sdkConfigProvider, httpClient)
 	if err != nil {
 		return nil, err
@@ -396,8 +434,6 @@ func getExportConfig(d *schema.ResourceData) (interface{}, error) {
 		client.UserAgent = userAgentString
 		return nil
 	}
-	// beware: global variable `configureClient` set here--used elsewhere outside this execution path
-	tf_client.ConfigureClientVar = configureClientWithUserAgent
 	err = createSDKClientsVar(clients, sdkConfigProvider, configureClientWithUserAgent)
 	if err != nil {
 		return nil, err

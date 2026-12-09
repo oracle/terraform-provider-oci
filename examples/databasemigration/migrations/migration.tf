@@ -7,7 +7,6 @@ variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
 variable "compartment_id" {}
-
 variable "migration_advanced_parameters_data_type" {
   default = "STRING"
 }
@@ -30,6 +29,14 @@ variable "migration_advisor_settings_is_skip_advisor" {
 
 variable "migration_bulk_include_exclude_data" {
   default = "bulkIncludeExcludeData"
+}
+
+variable "migration_data_transfer_medium_details_bucket" {
+  default = "bucket"
+}
+
+variable "migration_data_transfer_medium_details_container_name" {
+  default = "containerName"
 }
 
 variable "migration_data_transfer_medium_details_name" {
@@ -62,6 +69,10 @@ variable "migration_data_transfer_medium_details_source_oci_home" {
 
 variable "migration_data_transfer_medium_details_source_wallet_location" {
   default = "walletLocation"
+}
+
+variable "migration_data_transfer_medium_details_storage_account_name" {
+  default = "storageAccountName"
 }
 
 variable "migration_data_transfer_medium_details_target_kind" {
@@ -337,8 +348,10 @@ resource "oci_database_migration_migration" "test_migration" {
     type = var.migration_data_transfer_medium_details_type
 
     #Optional
-    access_key_id = oci_kms_key.test_key.id
-    name          = var.migration_data_transfer_medium_details_name
+    access_key_id  = oci_kms_key.test_key.id
+    bucket         = var.migration_data_transfer_medium_details_bucket
+    container_name = var.migration_data_transfer_medium_details_container_name
+    name           = var.migration_data_transfer_medium_details_name
     object_storage_bucket {
 
       #Optional
@@ -347,6 +360,7 @@ resource "oci_database_migration_migration" "test_migration" {
     }
     region                         = var.migration_data_transfer_medium_details_region
     secret_access_key              = var.migration_data_transfer_medium_details_secret_access_key
+    secret_access_key_secret_id    = oci_vault_secret.test_secret.id
     shared_storage_mount_target_id = oci_file_storage_mount_target.test_mount_target.id
     source {
       #Required
@@ -356,6 +370,8 @@ resource "oci_database_migration_migration" "test_migration" {
       oci_home        = var.migration_data_transfer_medium_details_source_oci_home
       wallet_location = var.migration_data_transfer_medium_details_source_wallet_location
     }
+    storage_account_key_secret_id = oci_vault_secret.test_secret.id
+    storage_account_name          = var.migration_data_transfer_medium_details_storage_account_name
     target {
       #Required
       kind = var.migration_data_transfer_medium_details_target_kind

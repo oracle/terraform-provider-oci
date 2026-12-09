@@ -28,6 +28,9 @@ type UpdateNodeReplaceConfigurationDetails struct {
 
 	// This value is the pending duration time to wait for metric emission before triggering node replacement. The value is in minutes.
 	DurationInMinutes *int `mandatory:"false" json:"durationInMinutes"`
+
+	// Shape to be used for node replacement
+	Shape *string `mandatory:"false" json:"shape"`
 }
 
 func (m UpdateNodeReplaceConfigurationDetails) String() string {
@@ -56,6 +59,7 @@ func (m *UpdateNodeReplaceConfigurationDetails) UnmarshalJSON(data []byte) (e er
 		DisplayName       *string                                `json:"displayName"`
 		MetricType        NodeReplaceConfigurationMetricTypeEnum `json:"metricType"`
 		DurationInMinutes *int                                   `json:"durationInMinutes"`
+		Shape             *string                                `json:"shape"`
 	}{}
 
 	e = json.Unmarshal(data, &model)
@@ -78,6 +82,8 @@ func (m *UpdateNodeReplaceConfigurationDetails) UnmarshalJSON(data []byte) (e er
 	m.MetricType = model.MetricType
 
 	m.DurationInMinutes = model.DurationInMinutes
+
+	m.Shape = model.Shape
 
 	return
 }

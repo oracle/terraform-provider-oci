@@ -6,6 +6,7 @@ package integrationtest
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/oracle/terraform-provider-oci/httpreplay"
 	"github.com/oracle/terraform-provider-oci/internal/acctest"
 	tf_client "github.com/oracle/terraform-provider-oci/internal/client"
+	"github.com/oracle/terraform-provider-oci/internal/resourcediscovery"
 	"github.com/oracle/terraform-provider-oci/internal/tfresource"
 	"github.com/oracle/terraform-provider-oci/internal/utils"
 )
@@ -57,14 +59,15 @@ var (
 	}
 
 	DataSafeSecurityPolicyDeploymentRepresentation = map[string]interface{}{
-		"compartment_id":     acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
-		"security_policy_id": acctest.Representation{RepType: acctest.Required, Create: `${var.security_policy_id}`},
-		"target_id":          acctest.Representation{RepType: acctest.Required, Create: `${var.target_id}`},
-		"target_type":        acctest.Representation{RepType: acctest.Required, Create: `TARGET_DATABASE`},
-		"description":        acctest.Representation{RepType: acctest.Optional, Create: `description`, Update: `description2`},
-		"display_name":       acctest.Representation{RepType: acctest.Optional, Create: `displayName`, Update: `displayName2`},
-		"freeform_tags":      acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
-		"lifecycle":          acctest.RepresentationGroup{RepType: acctest.Required, Group: IgnoreSecurityPolicyDeploymentSystemTagsChangesRep},
+		"compartment_id":             acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
+		"security_policy_id":         acctest.Representation{RepType: acctest.Required, Create: `${var.security_policy_id}`},
+		"target_id":                  acctest.Representation{RepType: acctest.Required, Create: `${var.target_id}`},
+		"target_type":                acctest.Representation{RepType: acctest.Required, Create: `TARGET_DATABASE`},
+		"description":                acctest.Representation{RepType: acctest.Optional, Create: `description`, Update: `description2`},
+		"display_name":               acctest.Representation{RepType: acctest.Optional, Create: `displayName`, Update: `displayName2`},
+		"freeform_tags":              acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
+		"override_policy_conditions": acctest.Representation{RepType: acctest.Optional, Create: []string{`UNIFIED_AUDIT_POLICY`}, Update: []string{`UNIFIED_AUDIT_POLICY`}},
+		"lifecycle":                  acctest.RepresentationGroup{RepType: acctest.Required, Group: IgnoreSecurityPolicyDeploymentSystemTagsChangesRep},
 	}
 
 	IgnoreSecurityPolicyDeploymentSystemTagsChangesRep = map[string]interface{}{
@@ -117,6 +120,11 @@ func TestDataSafeSecurityPolicyDeploymentResource_basic(t *testing.T) {
 
 				func(s *terraform.State) (err error) {
 					resId, err = acctest.FromInstanceState(s, resourceName, "id")
+					if isEnableExportCompartment, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("enable_export_compartment", "false")); isEnableExportCompartment {
+						if errExport := resourcediscovery.TestExportCompartmentWithResourceName(&resId, &compartmentId, resourceName); errExport != nil {
+							return errExport
+						}
+					}
 					return err
 				},
 			),
@@ -134,6 +142,7 @@ func TestDataSafeSecurityPolicyDeploymentResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "description", "description"),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "override_policy_conditions.#", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "security_policy_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "target_id"),
@@ -163,6 +172,7 @@ func TestDataSafeSecurityPolicyDeploymentResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName"),
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "override_policy_conditions.#", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "security_policy_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "target_id"),
@@ -186,6 +196,13 @@ func TestDataSafeSecurityPolicyDeploymentResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(resourceName, "description", "description2"),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName2"),
+				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
+				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "override_policy_conditions.#", "1"),
+				resource.TestCheckResourceAttrSet(resourceName, "security_policy_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "state"),
+				resource.TestCheckResourceAttrSet(resourceName, "target_id"),
+				resource.TestCheckResourceAttr(resourceName, "target_type", "TARGET_DATABASE"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
 
 				func(s *terraform.State) (err error) {
@@ -257,6 +274,11 @@ func TestDataSafeSecurityPolicyDeploymentResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(singularDatasourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(singularDatasourceName, "description", "description2"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "display_name", "displayName2"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "freeform_tags.%", "1"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "id"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "override_policy_conditions.#", "1"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "state"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "target_type", "TARGET_DATABASE"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_created"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_updated"),
 			),

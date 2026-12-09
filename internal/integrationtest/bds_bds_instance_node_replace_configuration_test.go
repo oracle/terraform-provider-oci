@@ -53,13 +53,53 @@ var (
 		"level_type_details":  acctest.RepresentationGroup{RepType: acctest.Required, Group: BdsBdsInstanceNodeReplaceConfigurationLevelTypeDetailsRepresentation},
 		"metric_type":         acctest.Representation{RepType: acctest.Required, Create: `INSTANCE_STATUS`, Update: `INSTANCE_ACCESSIBILITY_STATUS`},
 		"display_name":        acctest.Representation{RepType: acctest.Optional, Create: `displayName`, Update: `displayName2`},
+		"shape":               acctest.Representation{RepType: acctest.Optional, Create: `shape`, Update: `shape2`},
 	}
 	BdsBdsInstanceNodeReplaceConfigurationLevelTypeDetailsRepresentation = map[string]interface{}{
 		"level_type": acctest.Representation{RepType: acctest.Required, Create: `NODE_TYPE_LEVEL`},
 		"node_type":  acctest.Representation{RepType: acctest.Optional, Create: `MASTER`, Update: `UTILITY`},
 	}
 
-	BdsBdsInstanceNodeReplaceConfigurationResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create, bdsInstanceRepresentation)
+	BdsBdsInstanceNodeReplaceConfigurationResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create, acctest.GetMultipleUpdatedRepresenationCopy(
+		[]string{"master_node.subnet_id", "util_node.subnet_id", "worker_node.subnet_id"},
+		[]interface{}{
+			acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+			acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+			acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+		}, bdsInstanceRepresentation)) +
+		acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, CoreVcnRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_backup", "test_node_replace_backup_master_0", acctest.Optional, acctest.Create,
+			acctest.RepresentationCopyWithNewProperties(BdsBdsInstanceNodeBackupRepresentation, map[string]interface{}{
+				"level_type_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+					"level_type":     acctest.Representation{RepType: acctest.Required, Create: `NODE_LEVEL`},
+					"node_host_name": acctest.Representation{RepType: acctest.Required, Create: `${sort([for node in oci_bds_bds_instance.test_bds_instance.nodes : node.hostname if node.node_type == "MASTER"])[0]}`},
+				}},
+			})) +
+		acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_backup", "test_node_replace_backup_master_1", acctest.Optional, acctest.Create,
+			acctest.RepresentationCopyWithNewProperties(BdsBdsInstanceNodeBackupRepresentation, map[string]interface{}{
+				"depends_on": acctest.Representation{RepType: acctest.Required, Create: []string{"oci_bds_bds_instance_node_backup.test_node_replace_backup_master_0"}},
+				"level_type_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+					"level_type":     acctest.Representation{RepType: acctest.Required, Create: `NODE_LEVEL`},
+					"node_host_name": acctest.Representation{RepType: acctest.Required, Create: `${sort([for node in oci_bds_bds_instance.test_bds_instance.nodes : node.hostname if node.node_type == "MASTER"])[1]}`},
+				}},
+			})) +
+		acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_backup", "test_node_replace_backup_utility_0", acctest.Optional, acctest.Create,
+			acctest.RepresentationCopyWithNewProperties(BdsBdsInstanceNodeBackupRepresentation, map[string]interface{}{
+				"depends_on": acctest.Representation{RepType: acctest.Required, Create: []string{"oci_bds_bds_instance_node_backup.test_node_replace_backup_master_1"}},
+				"level_type_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+					"level_type":     acctest.Representation{RepType: acctest.Required, Create: `NODE_LEVEL`},
+					"node_host_name": acctest.Representation{RepType: acctest.Required, Create: `${sort([for node in oci_bds_bds_instance.test_bds_instance.nodes : node.hostname if node.node_type == "UTILITY"])[0]}`},
+				}},
+			})) +
+		acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_backup", "test_node_replace_backup_utility_1", acctest.Optional, acctest.Create,
+			acctest.RepresentationCopyWithNewProperties(BdsBdsInstanceNodeBackupRepresentation, map[string]interface{}{
+				"depends_on": acctest.Representation{RepType: acctest.Required, Create: []string{"oci_bds_bds_instance_node_backup.test_node_replace_backup_utility_0"}},
+				"level_type_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+					"level_type":     acctest.Representation{RepType: acctest.Required, Create: `NODE_LEVEL`},
+					"node_host_name": acctest.Representation{RepType: acctest.Required, Create: `${sort([for node in oci_bds_bds_instance.test_bds_instance.nodes : node.hostname if node.node_type == "UTILITY"])[1]}`},
+				}},
+			}))
 )
 
 // issue-routing-tag: bds/default
@@ -67,21 +107,25 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 	httpreplay.SetScenario("TestBdsBdsInstanceNodeReplaceConfigurationResource_basic")
 	defer httpreplay.SaveScenario()
 
-	config := acctest.ProviderTestConfig()
-
 	compartmentId := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
 	compartmentIdVariableStr := fmt.Sprintf("variable \"compartment_id\" { default = \"%s\" }\n", compartmentId)
+	config := acctest.ProviderTestConfig() + compartmentIdVariableStr + BdsBdsInstanceNodeReplaceConfigurationResourceDependencies
 
-	subnetId := utils.GetEnvSettingWithBlankDefault("subnet_ocid")
-	subnetIdVariableStr := fmt.Sprintf("variable \"subnet_id\" { default = \"%s\" }\n", subnetId)
-
-	bdsInstanceId := utils.GetEnvSettingWithBlankDefault("bds_instance_id")
-	bdsInstanceIdVariableStr := fmt.Sprintf("variable \"bds_instance_id\" { default = \"%s\" }\n", bdsInstanceId)
-
-	secretId := utils.GetEnvSettingWithBlankDefault("secret_id")
-	secretIdVariableStr := fmt.Sprintf("variable \"secret_id\" { default = \"%s\" }\n", secretId)
-
-	config = config + secretIdVariableStr
+	representation := acctest.RepresentationCopyWithNewProperties(
+		acctest.RepresentationCopyWithRemovedProperties(BdsBdsInstanceNodeReplaceConfigurationRepresentation, []string{"secret_id"}),
+		map[string]interface{}{
+			"bds_instance_id":        acctest.Representation{RepType: acctest.Required, Create: `${oci_bds_bds_instance.test_bds_instance.id}`},
+			"cluster_admin_password": acctest.Representation{RepType: acctest.Required, Create: `${oci_bds_bds_instance.test_bds_instance.cluster_admin_password}`},
+			"shape":                  acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.Generic`, Update: `DEFAULT`},
+			"depends_on":             acctest.Representation{RepType: acctest.Required, Create: []string{"oci_bds_bds_instance_node_backup.test_node_replace_backup_utility_1"}},
+		})
+	dataSourceRepresentation := acctest.RepresentationCopyWithNewProperties(BdsBdsInstanceNodeReplaceConfigurationDataSourceRepresentation, map[string]interface{}{
+		"bds_instance_id": representation["bds_instance_id"],
+		"filter":          acctest.RepresentationGroup{RepType: acctest.Optional, Group: BdsBdsInstanceNodeReplaceConfigurationDataSourceFilterRepresentation},
+	})
+	singularDataSourceRepresentation := acctest.RepresentationCopyWithNewProperties(BdsBdsInstanceNodeReplaceConfigurationSingularDataSourceRepresentation, map[string]interface{}{
+		"bds_instance_id": representation["bds_instance_id"],
+	})
 
 	resourceName := "oci_bds_bds_instance_node_replace_configuration.test_bds_instance_node_replace_configuration"
 	datasourceName := "data.oci_bds_bds_instance_node_replace_configurations.test_bds_instance_node_replace_configurations"
@@ -93,8 +137,8 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 	acctest.ResourceTest(t, nil, []resource.TestStep{
 		// verify Create
 		{
-			Config: config + compartmentIdVariableStr + subnetIdVariableStr + bdsInstanceIdVariableStr +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Optional, acctest.Create, BdsBdsInstanceNodeReplaceConfigurationRepresentation),
+			Config: config +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Optional, acctest.Create, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(resourceName, "bds_instance_id"),
 				//resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "T3JhY2xlVGVhbVVTQSExMjM="),
@@ -102,13 +146,16 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttr(resourceName, "level_type_details.0.node_type", "MASTER"),
 				resource.TestCheckResourceAttr(resourceName, "metric_type", "INSTANCE_STATUS"),
-				resource.TestCheckResourceAttrSet(resourceName, "secret_id"),
+				resource.TestCheckResourceAttr(resourceName, "shape", "VM.Standard.Generic"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_updated"),
 
 				func(s *terraform.State) (err error) {
 					resId, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
 					if isEnableExportCompartment, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("enable_export_compartment", "true")); isEnableExportCompartment {
 						if errExport := resourcediscovery.TestExportCompartmentWithResourceName(&resId, &compartmentId, resourceName); errExport != nil {
 							return errExport
@@ -121,8 +168,8 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 
 		// verify updates to updatable parameters
 		{
-			Config: config + compartmentIdVariableStr + subnetIdVariableStr + bdsInstanceIdVariableStr +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Optional, acctest.Update, BdsBdsInstanceNodeReplaceConfigurationRepresentation),
+			Config: config +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(resourceName, "bds_instance_id"),
 				//resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "T3JhY2xlVGVhbVVTQSExMjM="),
@@ -130,13 +177,16 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttr(resourceName, "level_type_details.0.node_type", "UTILITY"),
 				resource.TestCheckResourceAttr(resourceName, "metric_type", "INSTANCE_ACCESSIBILITY_STATUS"),
-				resource.TestCheckResourceAttrSet(resourceName, "secret_id"),
+				resource.TestCheckResourceAttr(resourceName, "shape", "DEFAULT"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_updated"),
 
 				func(s *terraform.State) (err error) {
 					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
 					if resId != resId2 {
 						return fmt.Errorf("Resource recreated when it was supposed to be updated.")
 					}
@@ -148,10 +198,11 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 		// verify datasource
 		{
 			Config: config +
-				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configurations", "test_bds_instance_node_replace_configurations", acctest.Optional, acctest.Update, BdsBdsInstanceNodeReplaceConfigurationDataSourceRepresentation) +
-				compartmentIdVariableStr + subnetIdVariableStr + bdsInstanceIdVariableStr +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Optional, acctest.Update, BdsBdsInstanceNodeReplaceConfigurationRepresentation),
+				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configurations", "test_bds_instance_node_replace_configurations", acctest.Optional, acctest.Update, dataSourceRepresentation) +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(datasourceName, "node_replace_configurations.#", "1"),
+				resource.TestCheckResourceAttrPair(datasourceName, "node_replace_configurations.0.id", resourceName, "id"),
 				resource.TestCheckResourceAttrSet(datasourceName, "bds_instance_id"),
 				resource.TestCheckResourceAttrSet(datasourceName, "node_replace_configurations.0.bds_instance_id"),
 				resource.TestCheckResourceAttr(datasourceName, "node_replace_configurations.0.display_name", "displayName2"),
@@ -159,6 +210,7 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(datasourceName, "node_replace_configurations.0.level_type_details.#", "1"),
 				resource.TestCheckResourceAttr(datasourceName, "node_replace_configurations.0.level_type_details.0.level_type", "NODE_TYPE_LEVEL"),
 				resource.TestCheckResourceAttr(datasourceName, "node_replace_configurations.0.level_type_details.0.node_type", "UTILITY"),
+				resource.TestCheckResourceAttr(datasourceName, "node_replace_configurations.0.shape", "DEFAULT"),
 				resource.TestCheckResourceAttrSet(datasourceName, "node_replace_configurations.0.state"),
 				resource.TestCheckResourceAttrSet(datasourceName, "node_replace_configurations.0.time_created"),
 				resource.TestCheckResourceAttrSet(datasourceName, "node_replace_configurations.0.time_updated"),
@@ -168,10 +220,10 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 		// verify singular datasource
 		{
 			Config: config +
-				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Required, acctest.Create, BdsBdsInstanceNodeReplaceConfigurationSingularDataSourceRepresentation) +
-				compartmentIdVariableStr + subnetIdVariableStr + bdsInstanceIdVariableStr +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Optional, acctest.Update, BdsBdsInstanceNodeReplaceConfigurationRepresentation),
+				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Required, acctest.Create, singularDataSourceRepresentation) +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttrPair(singularDatasourceName, "node_replace_configuration_id", resourceName, "id"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "bds_instance_id"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "node_replace_configuration_id"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "duration_in_minutes", "30"),
@@ -180,18 +232,19 @@ func TestBdsBdsInstanceNodeReplaceConfigurationResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(singularDatasourceName, "level_type_details.0.level_type", "NODE_TYPE_LEVEL"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "level_type_details.0.node_type", "UTILITY"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "metric_type", "INSTANCE_ACCESSIBILITY_STATUS"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "shape", "DEFAULT"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "state"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_created"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_updated"),
 			),
 		},
 		{
-			Config:            config + BdsBdsInstanceNodeReplaceConfigurationRequiredOnlyResource,
+			Config:            config + acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_node_replace_configuration", "test_bds_instance_node_replace_configuration", acctest.Required, acctest.Create, representation),
 			ImportState:       true,
 			ImportStateVerify: true,
 			ImportStateIdFunc: getBdsReplaceConfigCompositeId(resourceName),
 			ImportStateVerifyIgnore: []string{
-				//"cluster_admin_password",
+				"cluster_admin_password",
 				"secret_id",
 			},
 			ResourceName: resourceName,

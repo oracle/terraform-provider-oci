@@ -36,6 +36,7 @@ var (
 		"is_paid_usage_enabled":         acctest.Representation{RepType: acctest.Optional, Create: `false`, Update: `true`},
 		"offline_months":                acctest.Representation{RepType: acctest.Optional, Create: `10`},
 		"online_months":                 acctest.Representation{RepType: acctest.Optional, Create: `10`},
+		"is_audit_trail_collection_continued_after_member_removal": acctest.Representation{RepType: acctest.Optional, Create: `false`, Update: `true`},
 	}
 	DataSafeAuditProfileTargetRepresentation = map[string]interface{}{
 		"compartment_id":                acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
@@ -115,6 +116,7 @@ func TestDataSafeAuditProfileResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttr(resourceName, "is_override_global_paid_usage", "true"),
 				resource.TestCheckResourceAttrSet(resourceName, "is_override_global_retention_setting"),
+				resource.TestCheckResourceAttr(resourceName, "is_audit_trail_collection_continued_after_member_removal", "false"),
 				resource.TestCheckResourceAttr(resourceName, "is_paid_usage_enabled", "false"),
 				resource.TestCheckResourceAttr(resourceName, "offline_months", "10"),
 				resource.TestCheckResourceAttr(resourceName, "online_months", "10"),
@@ -152,6 +154,7 @@ func TestDataSafeAuditProfileResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttr(resourceName, "is_override_global_paid_usage", "true"),
 				resource.TestCheckResourceAttrSet(resourceName, "is_override_global_retention_setting"),
+				resource.TestCheckResourceAttr(resourceName, "is_audit_trail_collection_continued_after_member_removal", "false"),
 				resource.TestCheckResourceAttr(resourceName, "is_paid_usage_enabled", "false"),
 				resource.TestCheckResourceAttr(resourceName, "offline_months", "10"),
 				resource.TestCheckResourceAttr(resourceName, "online_months", "10"),
@@ -182,6 +185,7 @@ func TestDataSafeAuditProfileResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName2"),
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "is_audit_trail_collection_continued_after_member_removal", "true"),
 				resource.TestCheckResourceAttr(resourceName, "is_override_global_paid_usage", "true"),
 				resource.TestCheckResourceAttrSet(resourceName, "is_override_global_retention_setting"),
 				resource.TestCheckResourceAttr(resourceName, "is_paid_usage_enabled", "true"),

@@ -6,6 +6,7 @@ package load_balancer
 import (
 	"context"
 	"fmt"
+	"log"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/customdiff"
@@ -65,6 +66,13 @@ func LoadBalancerLoadBalancerResource() *schema.Resource {
 				Optional: true,
 				Computed: true,
 				Elem:     schema.TypeString,
+			},
+			"icmp_backend_set_names": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"ip_mode": {
 				Type:     schema.TypeString,
@@ -155,6 +163,30 @@ func LoadBalancerLoadBalancerResource() *schema.Resource {
 			},
 
 			// Computed
+			"icmp_config": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						// Required
+
+						// Optional
+
+						// Computed
+						"icmp_backend_set_names": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"icmp_response_based_on": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+					},
+				},
+			},
 			"ip_address_details": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -189,6 +221,23 @@ func LoadBalancerLoadBalancerResource() *schema.Resource {
 									},
 								},
 							},
+						},
+					},
+				},
+			},
+			"reserved_ip_addresses": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						// Required
+
+						// Optional
+
+						// Computed
+						"id": {
+							Type:     schema.TypeString,
+							Computed: true,
 						},
 					},
 				},
@@ -744,6 +793,14 @@ func (s *LoadBalancerLoadBalancerResourceCrud) SetData() error {
 
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
+	if s.Res.IcmpConfig != nil {
+		s.D.Set("icmp_backend_set_names", s.Res.IcmpConfig.IcmpBackendSetNames)
+		s.D.Set("icmp_config", []interface{}{IcmpConfigToMap(s.Res.IcmpConfig)})
+	} else {
+		s.D.Set("icmp_backend_set_names", []string{})
+		s.D.Set("icmp_config", nil)
+	}
+
 	ipAddresses := []string{}
 	ipMode := "IPV4"
 	for _, ad := range s.Res.IpAddresses {
@@ -788,7 +845,17 @@ func (s *LoadBalancerLoadBalancerResourceCrud) SetData() error {
 		s.D.Set("request_id_header", *s.Res.RequestIdHeader)
 	}
 
-	s.D.Set("security_attributes", tfresource.SecurityAttributesToMap(s.Res.SecurityAttributes))
+	reservedIpAddresses := []interface{}{}
+	for _, item := range s.Res.ReservedIpAddresses {
+		reservedIpAddresses = append(reservedIpAddresses, ReservedIPToMap(item))
+	}
+	s.D.Set("reserved_ip_addresses", reservedIpAddresses)
+
+	if s.Res.SecurityAttributes != nil {
+		s.D.Set("security_attributes", tfresource.SecurityAttributesToMap(s.Res.SecurityAttributes))
+	} else {
+		s.D.Set("security_attributes", map[string]interface{}{})
+	}
 
 	if s.Res.ShapeName != nil {
 		s.D.Set("shape", *s.Res.ShapeName)
@@ -813,6 +880,33 @@ func (s *LoadBalancerLoadBalancerResourceCrud) SetData() error {
 	}
 
 	return nil
+}
+
+func ActionToMap(obj oci_load_balancer.Action) map[string]interface{} {
+	result := map[string]interface{}{}
+	switch v := (obj).(type) {
+	case oci_load_balancer.ForwardToBackendSet:
+		result["name"] = "FORWARD_TO_BACKENDSET"
+
+		if v.BackendSetName != nil {
+			result["backend_set_name"] = string(*v.BackendSetName)
+		}
+	default:
+		log.Printf("[WARN] Received 'name' of unknown type %v", obj)
+		return nil
+	}
+
+	return result
+}
+
+func IcmpConfigToMap(obj *oci_load_balancer.IcmpConfig) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	result["icmp_backend_set_names"] = obj.IcmpBackendSetNames
+
+	result["icmp_response_based_on"] = string(obj.IcmpResponseBasedOn)
+
+	return result
 }
 
 func IpAddressToMap(obj oci_load_balancer.IpAddress) map[string]interface{} {

@@ -36,6 +36,9 @@ type CreateSecurityPolicyDeploymentDetails struct {
 	// The description of the security policy.
 	Description *string `mandatory:"false" json:"description"`
 
+	// Specifies the policy conditions that can be overridden on the target during deployment.
+	OverridePolicyConditions []SecurityPolicyDeploymentOverridePolicyConditionEnum `mandatory:"false" json:"overridePolicyConditions,omitempty"`
+
 	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)
 	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
@@ -56,6 +59,12 @@ func (m CreateSecurityPolicyDeploymentDetails) ValidateEnumValue() (bool, error)
 	errMessage := []string{}
 	if _, ok := GetMappingSecurityPolicyDeploymentTargetTypeEnum(string(m.TargetType)); !ok && m.TargetType != "" {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for TargetType: %s. Supported values are: %s.", m.TargetType, strings.Join(GetSecurityPolicyDeploymentTargetTypeEnumStringValues(), ",")))
+	}
+
+	for _, val := range m.OverridePolicyConditions {
+		if _, ok := GetMappingSecurityPolicyDeploymentOverridePolicyConditionEnum(string(val)); !ok && val != "" {
+			errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for OverridePolicyConditions: %s. Supported values are: %s.", val, strings.Join(GetSecurityPolicyDeploymentOverridePolicyConditionEnumStringValues(), ",")))
+		}
 	}
 
 	if len(errMessage) > 0 {

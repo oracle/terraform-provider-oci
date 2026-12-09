@@ -143,7 +143,7 @@ func getBdsBdsInstanceNodeBackupConfigurationId(resource *tf_export.OCIResource)
 
 func getBdsBdsInstanceBdsCertificateConfigurationId(resource *tf_export.OCIResource) (string, error) {
 
-	bdsCertificateConfigurationId, ok := resource.SourceAttributes["bds_certificate_configuration_id"].(string)
+	bdsCertificateConfigurationId, ok := resource.SourceAttributes["id"].(string)
 	if !ok {
 		return "", fmt.Errorf("[ERROR] unable to find bdsCertificateConfigurationId for Bds BdsInstanceBdsCertificateConfiguration")
 	}
@@ -153,7 +153,7 @@ func getBdsBdsInstanceBdsCertificateConfigurationId(resource *tf_export.OCIResou
 
 func getBdsBdsInstanceBdsCapacityReservationConfigurationId(resource *tf_export.OCIResource) (string, error) {
 
-	bdsCapacityReservationConfigurationId, ok := resource.SourceAttributes["bds_capacity_reservation_configuration_id"].(string)
+	bdsCapacityReservationConfigurationId, ok := resource.SourceAttributes["id"].(string)
 	if !ok {
 		return "", fmt.Errorf("[ERROR] unable to find bdsCapacityReservationConfigurationId for Bds BdsInstanceBdsCapacityReservationConfiguration")
 	}

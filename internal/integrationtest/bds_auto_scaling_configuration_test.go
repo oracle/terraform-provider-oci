@@ -58,6 +58,25 @@ var (
 		"action": acctest.Representation{RepType: acctest.Required, Create: `CHANGE_SHAPE_SCALE_UP`, Update: `CHANGE_SHAPE_SCALE_UP`},
 		"metric": acctest.RepresentationGroup{RepType: acctest.Required, Group: BdsautoScalingConfigurationPolicyScaleUpRulesMetricRepresentation},
 	}
+	BdsautoScalingConfigurationPolicyDetailsRepresentation = map[string]interface{}{
+		"policy_type":       acctest.Representation{RepType: acctest.Required, Create: `METRIC_BASED_VERTICAL_SCALING_POLICY`},
+		"scale_up_config":   acctest.RepresentationGroup{RepType: acctest.Required, Group: BdsautoScalingConfigurationScaleUpConfigRepresentation},
+		"scale_down_config": acctest.RepresentationGroup{RepType: acctest.Required, Group: BdsautoScalingConfigurationScaleDownConfigRepresentation},
+	}
+	BdsautoScalingConfigurationScaleUpConfigRepresentation = map[string]interface{}{
+		"max_ocpus_per_node":  acctest.Representation{RepType: acctest.Required, Create: `6`},
+		"max_memory_per_node": acctest.Representation{RepType: acctest.Required, Create: `32`},
+		"ocpu_step_size":      acctest.Representation{RepType: acctest.Required, Create: `2`},
+		"memory_step_size":    acctest.Representation{RepType: acctest.Required, Create: `2`},
+		"metric":              acctest.RepresentationGroup{RepType: acctest.Required, Group: BdsautoScalingConfigurationPolicyScaleUpRulesMetricRepresentation},
+	}
+	BdsautoScalingConfigurationScaleDownConfigRepresentation = map[string]interface{}{
+		"min_ocpus_per_node":  acctest.Representation{RepType: acctest.Required, Create: `1`},
+		"min_memory_per_node": acctest.Representation{RepType: acctest.Required, Create: `16`},
+		"ocpu_step_size":      acctest.Representation{RepType: acctest.Required, Create: `2`},
+		"memory_step_size":    acctest.Representation{RepType: acctest.Required, Create: `2`},
+		"metric":              acctest.RepresentationGroup{RepType: acctest.Required, Group: BdsautoScalingConfigurationPolicyScaleDownRulesMetricRepresentation},
+	}
 	BdsautoScalingConfigurationPolicyScaleUpRulesMetricRepresentation = map[string]interface{}{
 		"metric_type": acctest.Representation{RepType: acctest.Required, Create: `CPU_UTILIZATION`, Update: `CPU_UTILIZATION`},
 		"threshold":   acctest.RepresentationGroup{RepType: acctest.Required, Group: BdsautoScalingConfigurationPolicyScaleUpRulesMetricThresholdRepresentation},
@@ -81,7 +100,13 @@ var (
 		"value":               acctest.Representation{RepType: acctest.Required, Create: `15`, Update: `20`},
 	}
 
-	BdsautoScalingConfigurationResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create, BdsbdsInstanceRepresentation) +
+	BdsautoScalingConfigurationResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create, acctest.GetMultipleUpdatedRepresenationCopy(
+		[]string{"master_node.subnet_id", "util_node.subnet_id", "worker_node.subnet_id"},
+		[]interface{}{
+			acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+			acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+			acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+		}, bdsInstanceRepresentation)) +
 		acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
 		acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, CoreVcnRepresentation)
 )
@@ -89,13 +114,21 @@ var (
 // issue-routing-tag: bds/default
 func TestBdsAutoScalingConfigurationResource_basic(t *testing.T) {
 	httpreplay.SetScenario("TestBdsAutoScalingConfigurationResource_basic")
-	t.Skip("Run manual with an older cluster with patch available")
 	defer httpreplay.SaveScenario()
 
 	config := acctest.ProviderTestConfig()
 
 	compartmentId := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
 	compartmentIdVariableStr := fmt.Sprintf("variable \"compartment_id\" { default = \"%s\" }\n", compartmentId)
+
+	representation := acctest.RepresentationCopyWithNewProperties(
+		acctest.RepresentationCopyWithRemovedProperties(BdsautoScalingConfigurationRepresentation, []string{"policy"}),
+		map[string]interface{}{
+			"cluster_admin_password": acctest.Representation{RepType: acctest.Required, Create: `${oci_bds_bds_instance.test_bds_instance.cluster_admin_password}`},
+			"display_name":           acctest.Representation{RepType: acctest.Required, Create: `displayName`, Update: `displayName2`},
+			"policy_details":         acctest.RepresentationGroup{RepType: acctest.Required, Group: BdsautoScalingConfigurationPolicyDetailsRepresentation},
+			"shape":                  acctest.Representation{RepType: acctest.Optional, Create: `DEFAULT`, Update: `VM.Standard.Generic`},
+		})
 
 	resourceName := "oci_bds_auto_scaling_configuration.test_auto_scaling_configuration"
 	datasourceName := "data.oci_bds_auto_scaling_configurations.test_auto_scaling_configuration"
@@ -104,41 +137,28 @@ func TestBdsAutoScalingConfigurationResource_basic(t *testing.T) {
 	var resId, resId2 string
 	// Save TF content to Create resource with optional properties. This has to be exactly the same as the config part in the "Create with optionals" step in the test.
 	acctest.SaveConfigContent(config+compartmentIdVariableStr+BdsautoScalingConfigurationResourceDependencies+
-		acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Create, BdsautoScalingConfigurationRepresentation), "bds", "autoScalingConfiguration", t)
+		acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Create, representation), "bds", "autoScalingConfiguration", t)
 
 	acctest.ResourceTest(t, nil, []resource.TestStep{
 		// verify Create
 		{
 			Config: config + compartmentIdVariableStr + BdsautoScalingConfigurationResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Required, acctest.Create, BdsautoScalingConfigurationRepresentation),
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Required, acctest.Create, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(resourceName, "bds_instance_id"),
-				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "V2VsY29tZTE="),
+				resource.TestCheckResourceAttrPair(resourceName, "cluster_admin_password", "oci_bds_bds_instance.test_bds_instance", "cluster_admin_password"),
 				resource.TestCheckResourceAttr(resourceName, "is_enabled", "true"),
 				resource.TestCheckResourceAttr(resourceName, "node_type", "WORKER"),
-				resource.TestCheckResourceAttr(resourceName, "policy.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "policy.0.policy_type", "THRESHOLD_BASED"),
-				resource.TestCheckResourceAttr(resourceName, "policy.0.rules.#", "2"),
-				acctest.CheckResourceSetContainsElementWithProperties(resourceName, "policy.0.rules", map[string]string{
-					"action":               "CHANGE_SHAPE_SCALE_UP",
-					"metric.#":             "1",
-					"metric.0.metric_type": "CPU_UTILIZATION",
-					"metric.0.threshold.#": "1",
-					"metric.0.threshold.0.duration_in_minutes": "25",
-					"metric.0.threshold.0.operator":            "GT",
-					"metric.0.threshold.0.value":               "80",
-				},
-					[]string{}),
-				acctest.CheckResourceSetContainsElementWithProperties(resourceName, "policy.0.rules", map[string]string{
-					"action":               "CHANGE_SHAPE_SCALE_DOWN",
-					"metric.#":             "1",
-					"metric.0.metric_type": "CPU_UTILIZATION",
-					"metric.0.threshold.#": "1",
-					"metric.0.threshold.0.duration_in_minutes": "25",
-					"metric.0.threshold.0.operator":            "LT",
-					"metric.0.threshold.0.value":               "15",
-				},
-					[]string{}),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.policy_type", "METRIC_BASED_VERTICAL_SCALING_POLICY"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.metric_type", "CPU_UTILIZATION"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.duration_in_minutes", "25"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.operator", "GT"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.value", "80"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.metric_type", "CPU_UTILIZATION"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.duration_in_minutes", "25"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.operator", "LT"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.value", "15"),
 
 				func(s *terraform.State) (err error) {
 					resId, err = acctest.FromInstanceState(s, resourceName, "id")
@@ -154,44 +174,32 @@ func TestBdsAutoScalingConfigurationResource_basic(t *testing.T) {
 		// verify Create with optionals
 		{
 			Config: config + compartmentIdVariableStr + BdsautoScalingConfigurationResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Create, BdsautoScalingConfigurationRepresentation),
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Create, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(resourceName, "bds_instance_id"),
-				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "V2VsY29tZTE="),
+				resource.TestCheckResourceAttrPair(resourceName, "cluster_admin_password", "oci_bds_bds_instance.test_bds_instance", "cluster_admin_password"),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName"),
+				resource.TestCheckResourceAttr(resourceName, "shape", "DEFAULT"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttr(resourceName, "is_enabled", "true"),
 				resource.TestCheckResourceAttr(resourceName, "node_type", "WORKER"),
-				resource.TestCheckResourceAttr(resourceName, "policy.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "policy.0.policy_type", "THRESHOLD_BASED"),
-				resource.TestCheckResourceAttr(resourceName, "policy.0.rules.#", "2"),
-				acctest.CheckResourceSetContainsElementWithProperties(resourceName, "policy.0.rules", map[string]string{
-					"action":               "CHANGE_SHAPE_SCALE_UP",
-					"metric.#":             "1",
-					"metric.0.metric_type": "CPU_UTILIZATION",
-					"metric.0.threshold.#": "1",
-					"metric.0.threshold.0.duration_in_minutes": "25",
-					"metric.0.threshold.0.operator":            "GT",
-					"metric.0.threshold.0.value":               "80",
-				},
-					[]string{}),
-				acctest.CheckResourceSetContainsElementWithProperties(resourceName, "policy.0.rules", map[string]string{
-					"action":               "CHANGE_SHAPE_SCALE_DOWN",
-					"metric.#":             "1",
-					"metric.0.metric_type": "CPU_UTILIZATION",
-					"metric.0.threshold.#": "1",
-					"metric.0.threshold.0.duration_in_minutes": "25",
-					"metric.0.threshold.0.operator":            "LT",
-					"metric.0.threshold.0.value":               "15",
-				},
-					[]string{}),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.policy_type", "METRIC_BASED_VERTICAL_SCALING_POLICY"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.metric_type", "CPU_UTILIZATION"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.duration_in_minutes", "25"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.operator", "GT"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.value", "80"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.metric_type", "CPU_UTILIZATION"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.duration_in_minutes", "25"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.operator", "LT"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.value", "15"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_updated"),
 
 				func(s *terraform.State) (err error) {
 					resId, err = acctest.FromInstanceState(s, resourceName, "id")
-					if isEnableExportCompartment, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("enable_export_compartment", "false")); isEnableExportCompartment {
+					if isEnableExportCompartment, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("enable_export_compartment", "true")); isEnableExportCompartment {
 						if errExport := resourcediscovery.TestExportCompartmentWithResourceName(&resId, &compartmentId, resourceName); errExport != nil {
 							return errExport
 						}
@@ -204,37 +212,25 @@ func TestBdsAutoScalingConfigurationResource_basic(t *testing.T) {
 		// verify updates to updatable parameters
 		{
 			Config: config + compartmentIdVariableStr + BdsautoScalingConfigurationResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Update, BdsautoScalingConfigurationRepresentation),
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(resourceName, "bds_instance_id"),
-				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "V2VsY29tZTE="),
+				resource.TestCheckResourceAttrPair(resourceName, "cluster_admin_password", "oci_bds_bds_instance.test_bds_instance", "cluster_admin_password"),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName2"),
+				resource.TestCheckResourceAttr(resourceName, "shape", "VM.Standard.Generic"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttr(resourceName, "is_enabled", "true"),
 				resource.TestCheckResourceAttr(resourceName, "node_type", "WORKER"),
-				resource.TestCheckResourceAttr(resourceName, "policy.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "policy.0.policy_type", "THRESHOLD_BASED"),
-				resource.TestCheckResourceAttr(resourceName, "policy.0.rules.#", "2"),
-				acctest.CheckResourceSetContainsElementWithProperties(resourceName, "policy.0.rules", map[string]string{
-					"action":               "CHANGE_SHAPE_SCALE_UP",
-					"metric.#":             "1",
-					"metric.0.metric_type": "CPU_UTILIZATION",
-					"metric.0.threshold.#": "1",
-					"metric.0.threshold.0.duration_in_minutes": "50",
-					"metric.0.threshold.0.operator":            "GT",
-					"metric.0.threshold.0.value":               "90",
-				},
-					[]string{}),
-				acctest.CheckResourceSetContainsElementWithProperties(resourceName, "policy.0.rules", map[string]string{
-					"action":               "CHANGE_SHAPE_SCALE_DOWN",
-					"metric.#":             "1",
-					"metric.0.metric_type": "CPU_UTILIZATION",
-					"metric.0.threshold.#": "1",
-					"metric.0.threshold.0.duration_in_minutes": "50",
-					"metric.0.threshold.0.operator":            "LT",
-					"metric.0.threshold.0.value":               "20",
-				},
-					[]string{}),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.policy_type", "METRIC_BASED_VERTICAL_SCALING_POLICY"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.metric_type", "CPU_UTILIZATION"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.duration_in_minutes", "50"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.operator", "GT"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.value", "90"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.metric_type", "CPU_UTILIZATION"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.duration_in_minutes", "50"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.operator", "LT"),
+				resource.TestCheckResourceAttr(resourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.value", "20"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_updated"),
@@ -253,7 +249,7 @@ func TestBdsAutoScalingConfigurationResource_basic(t *testing.T) {
 			Config: config +
 				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_auto_scaling_configurations", "test_auto_scaling_configuration", acctest.Optional, acctest.Update, BdsBdsautoScalingConfigurationDataSourceRepresentation) +
 				compartmentIdVariableStr + BdsautoScalingConfigurationResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Update, BdsautoScalingConfigurationRepresentation),
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(datasourceName, "display_name", "displayName2"),
 				resource.TestCheckResourceAttr(datasourceName, "state", "ACTIVE"),
@@ -262,7 +258,7 @@ func TestBdsAutoScalingConfigurationResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(datasourceName, "auto_scaling_configurations.0.display_name", "displayName2"),
 				resource.TestCheckResourceAttrSet(datasourceName, "auto_scaling_configurations.0.id"),
 				resource.TestCheckResourceAttr(datasourceName, "auto_scaling_configurations.0.node_type", "WORKER"),
-
+				resource.TestCheckResourceAttr(datasourceName, "auto_scaling_configurations.0.shape", "VM.Standard.Generic"),
 				resource.TestCheckResourceAttrSet(datasourceName, "auto_scaling_configurations.0.state"),
 				resource.TestCheckResourceAttrSet(datasourceName, "auto_scaling_configurations.0.time_created"),
 				resource.TestCheckResourceAttrSet(datasourceName, "auto_scaling_configurations.0.time_updated"),
@@ -272,45 +268,60 @@ func TestBdsAutoScalingConfigurationResource_basic(t *testing.T) {
 		{
 			Config: config +
 				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Required, acctest.Create, BdsBdsautoScalingConfigurationSingularDataSourceRepresentation) +
-				compartmentIdVariableStr + BdsautoScalingConfigurationResourceConfig,
+				compartmentIdVariableStr + BdsautoScalingConfigurationResourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "auto_scaling_configuration_id"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "bds_instance_id"),
 
 				resource.TestCheckResourceAttr(singularDatasourceName, "display_name", "displayName2"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "shape", "VM.Standard.Generic"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "id"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "node_type", "WORKER"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "policy.#", "1"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "policy.0.policy_type", "THRESHOLD_BASED"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "policy.0.rules.#", "2"),
-				acctest.CheckResourceSetContainsElementWithProperties(resourceName, "policy.0.rules", map[string]string{
-					"action":               "CHANGE_SHAPE_SCALE_UP",
-					"metric.#":             "1",
-					"metric.0.metric_type": "CPU_UTILIZATION",
-					"metric.0.threshold.#": "1",
-					"metric.0.threshold.0.duration_in_minutes": "50",
-					"metric.0.threshold.0.operator":            "GT",
-					"metric.0.threshold.0.value":               "90",
-				},
-					[]string{}),
-				acctest.CheckResourceSetContainsElementWithProperties(resourceName, "policy.0.rules", map[string]string{
-					"action":               "CHANGE_SHAPE_SCALE_DOWN",
-					"metric.#":             "1",
-					"metric.0.metric_type": "CPU_UTILIZATION",
-					"metric.0.threshold.#": "1",
-					"metric.0.threshold.0.duration_in_minutes": "50",
-					"metric.0.threshold.0.operator":            "LT",
-					"metric.0.threshold.0.value":               "20",
-				},
-					[]string{}),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.policy_type", "METRIC_BASED_VERTICAL_SCALING_POLICY"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.scale_up_config.0.metric.0.metric_type", "CPU_UTILIZATION"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.duration_in_minutes", "50"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.operator", "GT"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.scale_up_config.0.metric.0.threshold.0.value", "90"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.scale_down_config.0.metric.0.metric_type", "CPU_UTILIZATION"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.duration_in_minutes", "50"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.operator", "LT"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "policy_details.0.scale_down_config.0.metric.0.threshold.0.value", "20"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "state"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_created"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_updated"),
 			),
 		},
+		// verify the shape can return to DEFAULT without recreating the configuration
+		{
+			Config: config + compartmentIdVariableStr + BdsautoScalingConfigurationResourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Optional, acctest.Update,
+					acctest.RepresentationCopyWithNewProperties(representation, map[string]interface{}{
+						"shape": acctest.Representation{RepType: acctest.Optional, Create: "DEFAULT", Update: "DEFAULT"},
+					})) +
+				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_auto_scaling_configurations", "test_auto_scaling_configuration", acctest.Optional, acctest.Update, BdsBdsautoScalingConfigurationDataSourceRepresentation) +
+				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Required, acctest.Create, BdsBdsautoScalingConfigurationSingularDataSourceRepresentation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "shape", "DEFAULT"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "shape", "DEFAULT"),
+				resource.TestCheckResourceAttr(datasourceName, "auto_scaling_configurations.0.shape", "DEFAULT"),
+				func(s *terraform.State) (err error) {
+					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if resId != resId2 {
+						return fmt.Errorf("resource recreated when it was supposed to be updated")
+					}
+					return nil
+				},
+			),
+		},
 		// verify resource import
 		{
-			Config:            config + BdsautoScalingConfigurationRequiredOnlyResource,
+			Config: config + compartmentIdVariableStr + BdsautoScalingConfigurationResourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_auto_scaling_configuration", "test_auto_scaling_configuration", acctest.Required, acctest.Create, representation),
 			ImportState:       true,
 			ImportStateIdFunc: getBdsAutoScalingConfigurationCompositeId(resourceName),
 			ImportStateVerify: true,

@@ -7,7 +7,6 @@ variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
 variable "compartment_id" {}
-
 variable "assessment_acceptable_downtime" {
   default = "LESS_THAN_10_MINUTES"
 }

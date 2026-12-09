@@ -34,6 +34,9 @@ type CreateNodeReplaceConfigurationDetails struct {
 
 	// The secretId for the clusterAdminPassword.
 	SecretId *string `mandatory:"false" json:"secretId"`
+
+	// Shape to be used for node replacement
+	Shape *string `mandatory:"false" json:"shape"`
 }
 
 func (m CreateNodeReplaceConfigurationDetails) String() string {
@@ -61,6 +64,7 @@ func (m *CreateNodeReplaceConfigurationDetails) UnmarshalJSON(data []byte) (e er
 		DisplayName          *string                                `json:"displayName"`
 		ClusterAdminPassword *string                                `json:"clusterAdminPassword"`
 		SecretId             *string                                `json:"secretId"`
+		Shape                *string                                `json:"shape"`
 		LevelTypeDetails     leveltypedetails                       `json:"levelTypeDetails"`
 		MetricType           NodeReplaceConfigurationMetricTypeEnum `json:"metricType"`
 		DurationInMinutes    *int                                   `json:"durationInMinutes"`
@@ -76,6 +80,8 @@ func (m *CreateNodeReplaceConfigurationDetails) UnmarshalJSON(data []byte) (e er
 	m.ClusterAdminPassword = model.ClusterAdminPassword
 
 	m.SecretId = model.SecretId
+
+	m.Shape = model.Shape
 
 	nn, e = model.LevelTypeDetails.UnmarshalPolymorphicJSON(model.LevelTypeDetails.JsonData)
 	if e != nil {

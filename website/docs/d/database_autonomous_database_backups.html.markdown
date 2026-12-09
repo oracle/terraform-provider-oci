@@ -87,7 +87,7 @@ The following attributes are exported:
 * `retention_period_in_days` - Retention period, in days, for long-term backups
 * `size_in_tbs` - The backup size in terrabytes (TB).
 * `source_database_details` - Source Autonomous Database details.
-	* `autonomous_container_database_customer_contacts` - Customer Contacts for the Autonomous Container Database. Setting this to an empty list removes all customer contacts. 
+	* `autonomous_container_database_customer_contacts` - Customer Contacts for the Autonomous Container Database. Setting this to an empty list removes all customer contacts.
 		* `email` - The email address used by Oracle to send notifications regarding databases and infrastructure.
 	* `autonomous_container_database_display_name` - The user-provided name for the Autonomous Container Database.
 	* `autonomous_container_database_dst_file_version` - DST Time-Zone File version of the Autonomous Container Database.
@@ -96,19 +96,20 @@ The following attributes are exported:
 		* `email` - The email address used by Oracle to send notifications regarding databases and infrastructure.
 	* `autonomous_database_name` - Autonomous Database's name.
 	* `autonomous_vm_cluster_display_name` - Autonomous VM cluster's user-friendly name.
-	* `db_workload` - The Autonomous Database workload type. The following values are valid:
-		* OLTP - indicates an Autonomous Transaction Processing database
-		* DW - indicates an Autonomous Data Warehouse database
-		* AJD - indicates an Autonomous JSON Database
-		* APEX - indicates an Autonomous Database with the Oracle APEX Application Development workload type.
+	* `db_workload` - The Autonomous AI Database workload type. The following values are valid:
+		* OLTP - indicates an Autonomous AI Transaction Processing database
+		* DW - indicates an Autonomous AI Lakehouse database
+		* AJD - indicates an Autonomous AI JSON Database
+		* APEX - indicates an Autonomous AI Database with the Oracle APEX Application Development workload type.
+		* LH - indicates an Oracle Autonomous AI Lakehouse database
+		* VEC - indicates an Autonomous AI Vector Database
 
 		**Note** Starting December 2026, DW will not be supported as a valid value for this parameter. When creating an Autonomous AI Database, if this parameter is not specified, the default value is `OLTP`.
 
-		 This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier. 
+		This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier.
 * `state` - The current state of the backup.
 * `time_available_till` - Timestamp until when the backup will be available
 * `time_ended` - The date and time the backup completed.
 * `time_started` - The date and time the backup started.
 * `type` - The type of backup.
 * `vault_id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the Oracle Cloud Infrastructure [vault](https://docs.cloud.oracle.com/iaas/Content/KeyManagement/Concepts/keyoverview.htm#concepts). This parameter and `secretId` are required for Customer Managed Keys.
-

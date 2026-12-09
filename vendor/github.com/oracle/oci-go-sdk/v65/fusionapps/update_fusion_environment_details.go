@@ -22,9 +22,6 @@ type UpdateFusionEnvironmentDetails struct {
 	// FusionEnvironment Identifier, can be renamed
 	DisplayName *string `mandatory:"false" json:"displayName"`
 
-	// byok kms keyId
-	KmsKeyId *string `mandatory:"false" json:"kmsKeyId"`
-
 	MaintenancePolicy *MaintenancePolicy `mandatory:"false" json:"maintenancePolicy"`
 
 	// Language packs
@@ -68,7 +65,6 @@ func (m UpdateFusionEnvironmentDetails) ValidateEnumValue() (bool, error) {
 func (m *UpdateFusionEnvironmentDetails) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
 		DisplayName             *string                           `json:"displayName"`
-		KmsKeyId                *string                           `json:"kmsKeyId"`
 		MaintenancePolicy       *MaintenancePolicy                `json:"maintenancePolicy"`
 		AdditionalLanguagePacks []string                          `json:"additionalLanguagePacks"`
 		IsIPv6DualStackEnabled  *bool                             `json:"isIPv6DualStackEnabled"`
@@ -84,8 +80,6 @@ func (m *UpdateFusionEnvironmentDetails) UnmarshalJSON(data []byte) (e error) {
 	}
 	var nn interface{}
 	m.DisplayName = model.DisplayName
-
-	m.KmsKeyId = model.KmsKeyId
 
 	m.MaintenancePolicy = model.MaintenancePolicy
 

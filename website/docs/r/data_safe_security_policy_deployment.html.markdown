@@ -31,6 +31,7 @@ resource "oci_data_safe_security_policy_deployment" "test_security_policy_deploy
 	description = var.security_policy_deployment_description
 	display_name = var.security_policy_deployment_display_name
 	freeform_tags = {"Department"= "Finance"}
+	override_policy_conditions = var.security_policy_deployment_override_policy_conditions
 }
 ```
 
@@ -43,6 +44,7 @@ The following arguments are supported:
 * `description` - (Optional) (Updatable) The description of the security policy.
 * `display_name` - (Optional) (Updatable) The display name of the security policy deployment. The name does not have to be unique, and it is changeable.
 * `freeform_tags` - (Optional) (Updatable) Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)  Example: `{"Department": "Finance"}` 
+* `override_policy_conditions` - (Optional) (Updatable) Specifies the policy conditions that can be overridden on the target during deployment. 
 * `security_policy_id` - (Required) The OCID of the security policy corresponding to the security policy deployment.
 * `target_id` - (Required) The OCID of the target where the security policy is deployed.
 * `target_type` - (Required) Indicates whether the security policy deployment is for a target database or a target database group.
@@ -64,6 +66,7 @@ The following attributes are exported:
 * `freeform_tags` - Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)  Example: `{"Department": "Finance"}` 
 * `id` - The OCID of the security policy deployment.
 * `lifecycle_details` - Details about the current state of the security policy deployment in Data Safe.
+* `override_policy_conditions` - Specifies the policy conditions that can be overridden on the target during deployment. 
 * `security_policy_id` - The OCID of the security policy corresponding to the security policy deployment.
 * `state` - The current state of the security policy deployment.
 * `system_tags` - System tags for this resource. Each key is predefined and scoped to a namespace. For more information, see Resource Tags. Example: `{"orcl-cloud.free-tier-retained": "true"}` 

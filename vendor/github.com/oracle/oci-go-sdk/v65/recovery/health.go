@@ -21,18 +21,21 @@ const (
 	HealthProtected HealthEnum = "PROTECTED"
 	HealthWarning   HealthEnum = "WARNING"
 	HealthAlert     HealthEnum = "ALERT"
+	HealthUnknown   HealthEnum = "UNKNOWN"
 )
 
 var mappingHealthEnum = map[string]HealthEnum{
 	"PROTECTED": HealthProtected,
 	"WARNING":   HealthWarning,
 	"ALERT":     HealthAlert,
+	"UNKNOWN":   HealthUnknown,
 }
 
 var mappingHealthEnumLowerCase = map[string]HealthEnum{
 	"protected": HealthProtected,
 	"warning":   HealthWarning,
 	"alert":     HealthAlert,
+	"unknown":   HealthUnknown,
 }
 
 // GetHealthEnumValues Enumerates the set of values for HealthEnum
@@ -50,6 +53,7 @@ func GetHealthEnumStringValues() []string {
 		"PROTECTED",
 		"WARNING",
 		"ALERT",
+		"UNKNOWN",
 	}
 }
 

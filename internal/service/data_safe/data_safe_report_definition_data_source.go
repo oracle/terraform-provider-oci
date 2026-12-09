@@ -67,6 +67,12 @@ func (s *DataSafeReportDefinitionDataSourceCrud) SetData() error {
 
 	s.D.SetId(*s.Res.Id)
 
+	attestations := []interface{}{}
+	for _, item := range s.Res.Attestations {
+		attestations = append(attestations, reportDefinitionAttestationToMap(item))
+	}
+	s.D.Set("attestations", attestations)
+
 	s.D.Set("category", s.Res.Category)
 
 	columnFilters := []interface{}{}

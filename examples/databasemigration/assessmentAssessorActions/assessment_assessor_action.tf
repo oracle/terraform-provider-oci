@@ -6,7 +6,6 @@ variable "user_ocid" {}
 variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
-
 variable "assessment_assessor_action_assessor_action" {
   default = "assessorAction"
 }

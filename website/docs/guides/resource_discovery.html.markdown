@@ -1152,6 +1152,7 @@ load_balancer
 * oci\_load\_balancer\_load\_balancer\_routing\_policy
 * oci\_load\_balancer\_rule\_set
 * oci\_load\_balancer\_ssl\_cipher\_suite
+* oci\_load\_balancer\_load\_balancer\_icmp\_config
 
 log_analytics
 

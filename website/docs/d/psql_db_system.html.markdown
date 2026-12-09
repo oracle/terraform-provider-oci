@@ -69,6 +69,31 @@ The following attributes are exported:
 	* `kind` - Specifies the management of Kerberos Authentication for the dbSystem.
 * `lifecycle_details` - A message describing the current state in more detail. For example, can be used to provide actionable information for a resource in Failed state.
 * `management_policy` - PostgreSQL database system management policy.
+	* `autoscaling_policy` - Autoscaling configuration for the database system. Autoscaling evaluates only when this policy and the applicable target policy are enabled. Disabling this policy preserves the configured targets and target policies. The database system reader endpoint must already be enabled or be enabled in the same create or update request before autoscaling can be enabled. When supplied in an update, this object replaces the existing autoscaling configuration. 
+		* `is_enabled` - Specifies whether autoscaling policy evaluation is enabled for the database system.
+		* `targets` - Autoscaling targets configured for the database system. The service supports the READ_REPLICAS scaling target. 
+			* `capacity` - Minimum and maximum read replica capacity for an autoscaling target. All read replicas, including customer-created replicas, count toward these bounds. The minimum count must not exceed the maximum count. 
+				* `maximum_count` - The maximum read replica capacity used for future autoscaling actions. A database system may already have more read replicas than this value; in that case, autoscaling does not add replicas while the current count is at or above the maximum. Scale-in removes only autoscaling-created replicas and never removes customer-created replicas. 
+				* `minimum_count` - The minimum read replica count for this target. Autoscaling does not scale in below this count.
+			* `policies` - Threshold and scheduled policies for this target. Each supported metric (`CPU_UTILIZATION` or `DATABASE_CONNECTIONS`) can have one threshold policy. On update, this list replaces the existing policies. An empty list removes all policies for the target and causes no scaling actions.
+				* `display_name` - A user-friendly name for the autoscaling policy.
+				* `execution_schedule` - (`SCHEDULED` only) The cron schedule for a point-in-time autoscaling action.
+					* `expression` - A Quartz cron expression that defines when the scheduled policy fires. 
+					* `timezone` - The IANA time zone identifier used to evaluate the expression. The default is UTC. 
+				* `is_enabled` - Specifies whether this target policy is evaluated. The policy is effective only when both this value and the parent autoscaling policy's isEnabled value are true. 
+				* `metric` - (`THRESHOLD` only) A service-defined read replica metric evaluated by a threshold autoscaling policy.
+					* `name` - The predefined read replica metric evaluated by the threshold policy.
+					* `source` - The metric source. Currently supports only `PREDEFINED`, meaning a service-defined PostgreSQL metric.
+				* `policy_type` - The type of autoscaling policy: `SCHEDULED` or `THRESHOLD`.
+				* `rules` - (`THRESHOLD` only) Direction-specific threshold rules for this policy. Exactly one SCALE_OUT rule is required and one SCALE_IN rule is optional. Duplicate directions are not allowed. When both rules are present, the SCALE_IN threshold must be strictly less than the SCALE_OUT threshold. Scheduled policies do not use rules.
+					* `adjustment_count` - The number of read replicas to add or remove when this rule fires.
+					* `cool_down_in_seconds` - The direction-specific interval after a successful scaling workflow during which this rule cannot trigger another action. Cooldown in one direction does not block the other direction, and scheduled policies do not use cooldown. 
+					* `direction` - The direction in which read replica capacity changes when this rule fires.
+					* `evaluation_window_in_seconds` - The duration for which the threshold condition must remain true before the rule is eligible to fire. This duration maps to the Oracle Cloud Infrastructure Monitoring alarm pending duration. 
+					* `operator` - The comparison applied between the metric value and threshold.
+					* `threshold` - The metric value at which this rule becomes eligible to fire.
+				* `target_capacity` - (`SCHEDULED` only) The read replica count applied when this policy fires. The value must be within the target's configured minimumCount and maximumCount, inclusive.
+			* `scaling_target` - The database system resource dimension that is autoscaled.
 	* `backup_policy` - PostgreSQL database system backup policy.
 		* `backup_start` - Hour of the day when the backup starts.
 		* `copy_policy` - Backup copy details

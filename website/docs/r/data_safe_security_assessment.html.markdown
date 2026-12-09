@@ -79,6 +79,7 @@ The following attributes are exported:
 		* `cis` - Relevant section from CIS.
 		* `gdpr` - Relevant section from GDPR.
 		* `obp` - Relevant section from OBP.
+		* `orp` - Relevant section from ORP.
 		* `stig` - Relevant section from STIG.
 	* `remarks` - The explanation of the issue in this check. It explains the reason for the rule and, if a risk is reported, it may also explain the recommended actions for remediation.
 	* `suggested_severity` - The severity of the check as suggested by Data Safe security assessment. This will be the default severity in the template baseline security assessment.

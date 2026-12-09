@@ -4,12 +4,18 @@
 package integrationtest
 
 import (
+	"context"
 	"fmt"
+	"net/http"
+	"os"
 	"regexp"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/oracle/oci-go-sdk/v65/common"
 	"github.com/oracle/oci-go-sdk/v65/core"
 
 	"github.com/oracle/terraform-provider-oci/httpreplay"
@@ -3135,4 +3141,291 @@ func TestAccResourceCoreInstance_FlexibleMemory(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestResourceCoreInstance_StartStop(t *testing.T) {
+	httpreplay.SetScenario("TestAccResourceCoreInstance_StartStop")
+	defer httpreplay.SaveScenario()
+
+	instanceName := "t"
+	instanceResourceKey := "oci_core_instance." + instanceName
+
+	subnetConfig := acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet",
+		acctest.Required, acctest.Create, acctest.RepresentationCopyWithNewProperties(CoreSubnetRepresentation,
+			map[string]interface{}{
+				"dns_label": acctest.Representation{RepType: acctest.Required, Create: "dnslabel"},
+			}))
+	vcnConfig := acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn",
+		acctest.Required, acctest.Create, acctest.RepresentationCopyWithNewProperties(CoreVcnRepresentation,
+			map[string]interface{}{
+				"dns_label": acctest.Representation{RepType: acctest.Required, Create: "dnslabel"},
+			}))
+	AvailabilityDomainConfig := AvailabilityDomainConfig
+	imageConfig := utils.OciImageIdsVariable
+
+	instanceRepresentation := CoreInstanceRepresentationWithRequiredInstanceOptions
+
+	instanceCreateConfig := acctest.GenerateResourceFromRepresentationMap("oci_core_instance", instanceName,
+		acctest.Required, acctest.Create, instanceRepresentation)
+
+	instanceStoppedConfig := acctest.GenerateResourceFromRepresentationMap("oci_core_instance", instanceName,
+		acctest.Required, acctest.Create,
+		acctest.RepresentationCopyWithNewProperties(instanceRepresentation, map[string]interface{}{
+			"state": acctest.Representation{RepType: acctest.Required, Create: "STOPPED"},
+		}))
+
+	instanceStoppedTimeoutConfig := acctest.GenerateResourceFromRepresentationMap("oci_core_instance", instanceName,
+		acctest.Required, acctest.Create,
+		acctest.RepresentationCopyWithNewProperties(instanceRepresentation, map[string]interface{}{
+			"state": acctest.Representation{RepType: acctest.Required, Create: "STOPPED"},
+			"timeouts": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+				"update": acctest.Representation{RepType: acctest.Required, Create: "1s"},
+			}},
+		}))
+
+	instanceRunningConfig := acctest.GenerateResourceFromRepresentationMap("oci_core_instance", instanceName,
+		acctest.Required, acctest.Create,
+		acctest.RepresentationCopyWithNewProperties(instanceRepresentation, map[string]interface{}{
+			"state": acctest.Representation{RepType: acctest.Required, Create: "RUNNING"},
+		}))
+
+	config := acctest.LegacyTestProviderConfig() + AvailabilityDomainConfig + imageConfig + subnetConfig + vcnConfig
+
+	var instanceId string
+	resource.Test(t, resource.TestCase{
+		Providers: map[string]*schema.Provider{
+			"oci": acctest.TestAccProvider,
+		},
+		Steps: []resource.TestStep{
+			{ // Create an instance with default behavior (service default)
+				Config: config + instanceCreateConfig,
+				Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+					func(s *terraform.State) (err error) {
+						instanceId, err = acctest.FromInstanceState(s, instanceResourceKey, "id")
+						return err
+					},
+				),
+			},
+			{ // Update to STOPPED (should call InstanceAction("STOP") and wait)
+				Config: config + instanceStoppedConfig,
+				Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+					resource.TestCheckResourceAttr(instanceResourceKey, "state", string(core.InstanceLifecycleStateStopped)),
+					func(ts *terraform.State) (err error) {
+						newId, err := acctest.FromInstanceState(ts, instanceResourceKey, "id")
+						if err != nil {
+							return err
+						}
+						if newId != instanceId {
+							return fmt.Errorf("expected same instance ocid, got different")
+						}
+						return nil
+					},
+				),
+			},
+			{ // Update to RUNNING (should call InstanceAction("START") and wait)
+				Config: config + instanceRunningConfig,
+				Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+					resource.TestCheckResourceAttr(instanceResourceKey, "state", string(core.InstanceLifecycleStateRunning)),
+					func(ts *terraform.State) (err error) {
+						newId, err := acctest.FromInstanceState(ts, instanceResourceKey, "id")
+						if err != nil {
+							return err
+						}
+						if newId != instanceId {
+							return fmt.Errorf("expected same instance ocid, got different")
+						}
+						return nil
+					},
+				),
+			},
+			{ // Force a short update timeout while transitioning to STOPPED; expect the wait to time out.
+				Config:      config + instanceStoppedTimeoutConfig,
+				ExpectError: regexp.MustCompile("(?i)(timed out.*specified condition|timeout|context deadline exceeded)"),
+			},
+		},
+	})
+}
+
+// issue-routing-tag: core/computeSharedOwnershipVmAndBm
+func TestCoreInstanceResource_diagnosticRebootDenseIO(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("TF_ACC must be set for the DenseIO acceptance test")
+	}
+	settings := map[string]string{}
+	for _, name := range []string{"compartment_ocid", "availability_domain"} {
+		settings[name] = utils.GetEnvSettingWithBlankDefault(name)
+		if strings.TrimSpace(settings[name]) == "" {
+			t.Fatalf("TF_VAR_%s must be set", name)
+		}
+	}
+	settings["denseio_shape"] = utils.GetEnvSettingWithDefault("denseio_shape", "VM.DenseIO.E4.Flex")
+	if !strings.HasPrefix(settings["denseio_shape"], "VM.DenseIO.") {
+		t.Fatal("TF_VAR_denseio_shape must name a supported VM.DenseIO shape")
+	}
+	var shapeConfig map[string]interface{}
+	if strings.HasSuffix(settings["denseio_shape"], ".Flex") {
+		values := map[string]int{}
+		for name, defaultValue := range map[string]string{"denseio_ocpus": "8", "denseio_memory_in_gbs": "128"} {
+			value, err := strconv.Atoi(utils.GetEnvSettingWithDefault(name, defaultValue))
+			if err != nil || value <= 0 {
+				t.Fatalf("TF_VAR_%s must be a positive integer for a Flex shape", name)
+			}
+			values[name] = value
+		}
+		shapeConfig = map[string]interface{}{
+			"ocpus":         acctest.Representation{RepType: acctest.Required, Create: strconv.Itoa(values["denseio_ocpus"])},
+			"memory_in_gbs": acctest.Representation{RepType: acctest.Required, Create: strconv.Itoa(values["denseio_memory_in_gbs"])},
+		}
+		if settings["denseio_shape"] == "VM.DenseIO.E4.Flex" {
+			shapeConfig = acctest.RepresentationCopyWithNewProperties(instanceShapeConfigRepresentationForNvmeShape, shapeConfig)
+		}
+	}
+	imageID := utils.GetEnvSettingWithDefault("image_ocid", utils.GetEnvSettingWithBlankDefault("image_id"))
+	imageConfig := ""
+	if imageID == "" {
+		imageConfig = acctest.GenerateDataSourceFromRepresentationMap("oci_core_images", "diagnostic_reboot_test", acctest.Required, acctest.Create, map[string]interface{}{
+			"compartment_id":           acctest.Representation{RepType: acctest.Required, Create: "${var.compartment_id}"},
+			"shape":                    acctest.Representation{RepType: acctest.Required, Create: settings["denseio_shape"]},
+			"operating_system":         acctest.Representation{RepType: acctest.Required, Create: "Oracle Linux"},
+			"operating_system_version": acctest.Representation{RepType: acctest.Required, Create: "8"},
+			"sort_by":                  acctest.Representation{RepType: acctest.Required, Create: "TIMECREATED"},
+			"sort_order":               acctest.Representation{RepType: acctest.Required, Create: "DESC"},
+		})
+		imageID = "${data.oci_core_images.diagnostic_reboot_test.images[0].id}"
+	}
+	httpreplay.SetScenario("TestCoreInstanceResource_diagnosticRebootDenseIO")
+	defer httpreplay.SaveScenario()
+
+	config := acctest.LegacyTestProviderConfig() + imageConfig +
+		acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, CoreVcnRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create,
+			acctest.RepresentationCopyWithNewProperties(CoreSubnetRepresentation, map[string]interface{}{
+				"cidr_block":                 acctest.Representation{RepType: acctest.Required, Create: "10.0.1.0/24"},
+				"prohibit_public_ip_on_vnic": acctest.Representation{RepType: acctest.Required, Create: "true"},
+			}))
+	instanceRepresentation := map[string]interface{}{
+		"availability_domain": acctest.Representation{RepType: acctest.Required, Create: settings["availability_domain"]},
+		"compartment_id":      acctest.Representation{RepType: acctest.Required, Create: "${var.compartment_id}"},
+		"shape":               acctest.Representation{RepType: acctest.Required, Create: settings["denseio_shape"]},
+		"display_name":        acctest.Representation{RepType: acctest.Required, Create: "tf-denseio-diagnostic-reboot-test"},
+		"source_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+			"source_type": acctest.Representation{RepType: acctest.Required, Create: "image"},
+			"source_id":   acctest.Representation{RepType: acctest.Required, Create: imageID},
+		}},
+		"create_vnic_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+			"subnet_id":        acctest.Representation{RepType: acctest.Required, Create: "${oci_core_subnet.test_subnet.id}"},
+			"assign_public_ip": acctest.Representation{RepType: acctest.Required, Create: "false"},
+		}},
+		"instance_options": CoreInstanceRepresentationWithRequiredInstanceOptions["instance_options"],
+	}
+	if shapeConfig != nil {
+		instanceRepresentation["shape_config"] = acctest.RepresentationGroup{RepType: acctest.Required, Group: shapeConfig}
+	}
+	baseConfig := config + acctest.GenerateResourceFromRepresentationMap("oci_core_instance", "diagnostic_reboot_test", acctest.Required, acctest.Create, instanceRepresentation)
+	actionConfig := func(consent string) string {
+		properties := map[string]interface{}{
+			"state": acctest.Representation{RepType: acctest.Required, Create: "DIAGNOSTICREBOOT"},
+		}
+		if consent != "" {
+			properties["is_local_nvme_data_loss_acknowledged"] = acctest.Representation{RepType: acctest.Required, Create: consent}
+		}
+		return config + acctest.GenerateResourceFromRepresentationMap("oci_core_instance", "diagnostic_reboot_test", acctest.Required, acctest.Create,
+			acctest.RepresentationCopyWithNewProperties(instanceRepresentation, properties))
+	}
+	acctest.SaveConfigContent(baseConfig, "core", "instanceDiagnosticReboot", t)
+	const instanceKey = "oci_core_instance.diagnostic_reboot_test"
+	var computeClient *core.ComputeClient
+	var accepted, terminations int32
+	var instanceID string
+	checkInstance := func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[instanceKey]
+		if !ok || rs.Primary.ID == "" {
+			return fmt.Errorf("disposable instance missing from state")
+		}
+		if instanceID == "" {
+			instanceID = rs.Primary.ID
+		} else if instanceID != rs.Primary.ID {
+			return fmt.Errorf("instance replaced: %s -> %s", instanceID, rs.Primary.ID)
+		}
+		response, err := computeClient.GetInstance(context.Background(), core.GetInstanceRequest{InstanceId: common.String(instanceID)})
+		if err != nil {
+			return err
+		}
+		if response.LifecycleState == core.InstanceLifecycleStateTerminated || response.LifecycleState == core.InstanceLifecycleStateTerminating {
+			return fmt.Errorf("disposable instance unexpectedly %s", response.LifecycleState)
+		}
+		if atomic.LoadInt32(&terminations) != 0 {
+			return fmt.Errorf("instance terminated before test teardown")
+		}
+		return nil
+	}
+	checkAccepted := func(want int32) resource.TestCheckFunc {
+		return func(s *terraform.State) error {
+			if got := atomic.LoadInt32(&accepted); got != want {
+				return fmt.Errorf("accepted diagnostic reboot requests = %d; want %d", got, want)
+			}
+			return nil
+		}
+	}
+	rejection := regexp.MustCompile(`(?i)(unable to migrate|cannot.*migrat|acknowledg|local.*nvme)`)
+	withConsent := actionConfig("true")
+	provider := acctest.ProviderTestCopy(func(d *schema.ResourceData) (interface{}, error) {
+		clients := acctest.GetTestClients(d)
+		computeClient = clients.ComputeClient()
+		dispatcher := computeClient.HTTPClient
+		computeClient.HTTPClient = diagnosticRebootAcceptanceTransport(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodDelete && strings.Contains(r.URL.Path, "/instances/") {
+				atomic.AddInt32(&terminations, 1)
+			}
+			response, err := dispatcher.Do(r)
+			if err == nil && response != nil && response.StatusCode >= 200 && response.StatusCode < 300 && r.Method == http.MethodPost && r.URL.Query().Get("action") == "DIAGNOSTICREBOOT" {
+				atomic.AddInt32(&accepted, 1)
+			}
+			return response, err
+		})
+		return clients, nil
+	})
+	resource.Test(t, resource.TestCase{
+		PreCheck:  func() { acctest.TestAccPreCheck(t) },
+		Providers: map[string]*schema.Provider{"oci": provider},
+		CheckDestroy: func(s *terraform.State) error {
+			for _, rs := range s.RootModule().Resources {
+				if rs.Type != "oci_core_instance" || rs.Primary.ID == "" {
+					continue
+				}
+				response, err := computeClient.GetInstance(context.Background(), core.GetInstanceRequest{InstanceId: common.String(rs.Primary.ID)})
+				if err != nil {
+					if serviceError, ok := common.IsServiceError(err); ok && serviceError.GetHTTPStatusCode() == http.StatusNotFound {
+						continue
+					}
+					return err
+				}
+				if response.LifecycleState != core.InstanceLifecycleStateTerminated {
+					return fmt.Errorf("disposable instance not terminated: %s", response.LifecycleState)
+				}
+			}
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{Config: baseConfig, Check: checkInstance},
+			{Config: actionConfig(""), ExpectError: rejection},
+			{Config: baseConfig, Check: acctest.ComposeAggregateTestCheckFuncWrapper(checkInstance, checkAccepted(0))},
+			{Config: actionConfig("false"), ExpectError: rejection},
+			{Config: baseConfig, Check: acctest.ComposeAggregateTestCheckFuncWrapper(checkInstance, checkAccepted(0))},
+			{Config: withConsent, Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				checkInstance, checkAccepted(1),
+				resource.TestCheckResourceAttr(instanceKey, "state", "DIAGNOSTICREBOOT"),
+				resource.TestCheckResourceAttr(instanceKey, "is_local_nvme_data_loss_acknowledged", "true"),
+			)},
+			{Config: withConsent, PlanOnly: true},
+			{Config: withConsent, Check: acctest.ComposeAggregateTestCheckFuncWrapper(checkInstance, checkAccepted(1))},
+			{Config: baseConfig, Check: acctest.ComposeAggregateTestCheckFuncWrapper(checkInstance, checkAccepted(1))},
+		},
+	})
+}
+
+type diagnosticRebootAcceptanceTransport func(*http.Request) (*http.Response, error)
+
+func (f diagnosticRebootAcceptanceTransport) Do(r *http.Request) (*http.Response, error) {
+	return f(r)
 }

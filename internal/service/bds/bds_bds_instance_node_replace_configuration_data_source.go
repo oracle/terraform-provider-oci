@@ -100,6 +100,10 @@ func (s *BdsBdsInstanceNodeReplaceConfigurationDataSourceCrud) SetData() error {
 		s.D.Set("secret_id", *s.Res.SecretId)
 	}
 
+	if s.Res.Shape != nil {
+		s.D.Set("shape", *s.Res.Shape)
+	}
+
 	s.D.Set("state", s.Res.LifecycleState)
 
 	if s.Res.TimeCreated != nil {

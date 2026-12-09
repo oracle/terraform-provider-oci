@@ -22,7 +22,9 @@ data "oci_recovery_protected_databases" "test_protected_databases" {
 	backup_cloud_location = var.protected_database_backup_cloud_location
 	compartment_id = var.compartment_id
 	display_name = var.protected_database_display_name
+	health = var.protected_database_health
 	id = var.protected_database_id
+	is_redo_logs_enabled = var.protected_database_is_redo_logs_enabled
 	protection_policy_id = oci_recovery_protection_policy.test_protection_policy.id
 	recovery_service_subnet_id = oci_recovery_recovery_service_subnet.test_recovery_service_subnet.id
 	state = var.protected_database_state
@@ -36,7 +38,9 @@ The following arguments are supported:
 * `backup_cloud_location` - (Optional) Filter for cloud location of protected database.
 * `compartment_id` - (Optional) The compartment OCID.
 * `display_name` - (Optional) A filter to return only resources that match the entire 'displayname' given.
+* `health` - (Optional) A filter to return only the resources that match the specified health.
 * `id` - (Optional) The protected database OCID.
+* `is_redo_logs_enabled` - (Optional) Optional filter to return only resources whose isRedoLogsEnabled matches the specified value.
 * `protection_policy_id` - (Optional) The protection policy OCID.
 * `recovery_service_subnet_id` - (Optional) The recovery service subnet OCID.
 * `state` - (Optional) A filter to return only the resources that match the specified lifecycle state.
@@ -59,7 +63,7 @@ The following attributes are exported:
 * `db_unique_name` - The dbUniqueName for the protected database in Recovery Service. You cannot change the unique name.
 * `defined_tags` - Defined tags for this resource. Each key is predefined and scoped to a namespace. Example: `{"foo-namespace.bar-key": "value"}`. For more information, see [Resource Tags](https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm) 
 * `display_name` - The protected database name. You can change the displayName. Avoid entering confidential information.
-* `freeform_tags` - Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only. Example: `{"bar-key": "value"}` 
+* `freeform_tags` - Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm). Example: `{"Department": "Finance"}` 
 * `health` - Indicates the protection status of the database.
 
 	A 'PROTECTED' status indicates that Recovery Service can ensure database recovery to any point in time within the entire recovery window. The potential data loss exposure since the last backup is:

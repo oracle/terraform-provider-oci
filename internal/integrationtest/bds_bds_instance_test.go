@@ -67,7 +67,16 @@ var (
 		"network_config": acctest.RepresentationGroup{RepType: acctest.Optional, Group: BdsbdsInstanceNetworkConfigRepresentation},
 	}
 
-	BdsBdsInstanceRepresentation = BdsbdsInstanceRepresentation
+	BdsBdsInstanceRepresentation = acctest.RepresentationCopyWithNewProperties(BdsbdsInstanceRepresentation, map[string]interface{}{
+		"bds_capacity_reservation_configurations":            acctest.RepresentationGroup{RepType: acctest.Optional, Group: BdsBdsInstanceBdsCapacityReservationConfigurationsRepresentation},
+		"move_instances_into_capacity_reservation_trigger":   acctest.Representation{RepType: acctest.Optional, Create: `0`, Update: `1`},
+		"move_instances_out_of_capacity_reservation_trigger": acctest.Representation{RepType: acctest.Optional, Create: `0`, Update: `1`},
+	})
+
+	BdsBdsInstanceBdsCapacityReservationConfigurationsRepresentation = map[string]interface{}{
+		"bds_capacity_reservation_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_bds_bds_capacity_reservation.test_bds_capacity_reservation.id}`},
+		"display_name":                acctest.Representation{RepType: acctest.Required, Create: `displayName`},
+	}
 
 	BdsbdsInstanceNodesCloudSqlRepresentation = map[string]interface{}{
 		"shape":                    acctest.Representation{RepType: acctest.Required, Create: `VM.Standard2.4`, Update: `VM.Standard2.8`},
@@ -115,36 +124,67 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 	httpreplay.SetScenario("TestBdsBdsInstanceResource_basic")
 	defer httpreplay.SaveScenario()
 
-	config := acctest.ProviderTestConfig()
-
+	config := acctest.ProviderTestConfig() + BdsBdsCapacityReservationResourceDependencies
 	compartmentId := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
 	compartmentIdVariableStr := fmt.Sprintf("variable \"compartment_id\" { default = \"%s\" }\n", compartmentId)
 
 	compartmentIdU := utils.GetEnvSettingWithDefault("compartment_id_for_update", compartmentId)
 	compartmentIdUVariableStr := fmt.Sprintf("variable \"compartment_id_for_update\" { default = \"%s\" }\n", compartmentIdU)
 
+	representation := acctest.RepresentationCopyWithNewProperties(
+		acctest.GetMultipleUpdatedRepresenationCopy(
+			[]string{"master_node.number_of_nodes", "util_node.number_of_nodes"},
+			[]interface{}{bdsInstanceNodeGenericShapeRepresentation["number_of_nodes"], bdsInstanceNodeGenericShapeRepresentation["number_of_nodes"]},
+			BdsBdsInstanceRepresentation),
+		map[string]interface{}{
+			"cluster_admin_password": bdsInstanceRepresentation["cluster_admin_password"],
+			"is_high_availability":   bdsInstanceRepresentation["is_high_availability"],
+			"is_secure":              bdsInstanceRepresentation["is_secure"],
+			"lifecycle": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+				"ignore_changes": acctest.Representation{RepType: acctest.Required, Create: []string{"bds_capacity_reservation_configurations"}},
+			}},
+		})
+	dependencies := BdsBdsInstanceResourceDependencies + acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_capacity_reservation",
+		"test_bds_capacity_reservation", acctest.Required, acctest.Create, BdsBdsCapacityReservationRepresentation)
+	afterMovesRepresentation := acctest.RepresentationCopyWithNewProperties(representation, map[string]interface{}{
+		"move_instances_into_capacity_reservation_trigger":   acctest.Representation{RepType: acctest.Optional, Create: "1", Update: "1"},
+		"move_instances_out_of_capacity_reservation_trigger": acctest.Representation{RepType: acctest.Optional, Create: "2", Update: "2"},
+	})
+	afterWorkerAdditionRepresentation := acctest.RepresentationCopyWithNewProperties(afterMovesRepresentation, map[string]interface{}{
+		"worker_node": acctest.RepresentationGroup{RepType: acctest.Required, Group: acctest.RepresentationCopyWithNewProperties(
+			afterMovesRepresentation["worker_node"].(acctest.RepresentationGroup).Group, map[string]interface{}{
+				"number_of_nodes": acctest.Representation{RepType: acctest.Required, Create: "4"},
+			})},
+	})
+	afterWorkerMoveOutRepresentation := acctest.RepresentationCopyWithNewProperties(afterWorkerAdditionRepresentation, map[string]interface{}{
+		"move_instances_out_of_capacity_reservation_trigger": acctest.Representation{RepType: acctest.Optional, Create: "3", Update: "3"},
+	})
+	updateResourceConfig := dependencies + acctest.GenerateResourceFromRepresentationMap(
+		"oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Update, afterWorkerMoveOutRepresentation)
+
 	resourceName := "oci_bds_bds_instance.test_bds_instance"
 	datasourceName := "data.oci_bds_bds_instances.test_bds_instances"
 	singularDatasourceName := "data.oci_bds_bds_instance.test_bds_instance"
 
 	var resId, resId2 string
+	reservationName := "oci_bds_bds_capacity_reservation.test_bds_capacity_reservation"
 	// Save TF content to Create resource with optional properties. This has to be exactly the same as the config part in the "Create with optionals" step in the test.
-	acctest.SaveConfigContent(config+compartmentIdVariableStr+BdsBdsInstanceResourceDependencies+
-		acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create, BdsbdsInstanceRepresentation), "bds", "bdsInstance", t)
+	acctest.SaveConfigContent(config+compartmentIdVariableStr+dependencies+
+		acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create, representation), "bds", "bdsInstance", t)
 
 	acctest.ResourceTest(t, testAccCheckBdsBdsInstanceDestroy, []resource.TestStep{
 		// verify Create
 		{
-			Config: config + compartmentIdVariableStr + BdsBdsInstanceResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create, BdsbdsInstanceRepresentation),
+			Config: config + compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
-				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "QWRtaW5AMTIz"),
+				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "T3JhY2xlVGVhbVVTQSExMjM="),
 				resource.TestCheckResourceAttrSet(resourceName, "cluster_public_key"),
 				resource.TestCheckResourceAttr(resourceName, "cluster_version", "ODH2_0"),
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
-				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "false"),
-				resource.TestCheckResourceAttr(resourceName, "is_secure", "false"),
-				resource.TestCheckResourceAttr(resourceName, "nodes.#", "5"),
+				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "true"),
+				resource.TestCheckResourceAttr(resourceName, "is_secure", "true"),
+				resource.TestCheckResourceAttr(resourceName, "nodes.#", "7"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.node_type"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.shape"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.subnet_id"),
@@ -158,14 +198,14 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 
 		// delete before next Create
 		{
-			Config: config + compartmentIdVariableStr + BdsBdsInstanceResourceDependencies,
+			Config: config + compartmentIdVariableStr + dependencies,
 		},
-		// verify Create with optionals
+		// verify Create with optionals and reserved capacity
 		{
-			Config: config + compartmentIdVariableStr + BdsBdsInstanceResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create, BdsbdsInstanceRepresentation),
+			Config: config + compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
-				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "QWRtaW5AMTIz"),
+				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "T3JhY2xlVGVhbVVTQSExMjM="),
 				resource.TestCheckResourceAttrSet(resourceName, "cluster_public_key"),
 				resource.TestCheckResourceAttr(resourceName, "cluster_version", "ODH2_0"),
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
@@ -173,8 +213,8 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttrSet(resourceName, "is_cloud_sql_configured"),
-				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "false"),
-				resource.TestCheckResourceAttr(resourceName, "is_secure", "false"),
+				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "true"),
+				resource.TestCheckResourceAttr(resourceName, "is_secure", "true"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.0.cidr_block", "111.112.0.0/16"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.0.is_nat_gateway_required", "false"),
@@ -187,11 +227,17 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.state"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.subnet_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.time_created"),
-				resource.TestCheckResourceAttr(resourceName, "number_of_nodes", "5"),
+				resource.TestCheckResourceAttr(resourceName, "number_of_nodes", "7"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 
 				func(s *terraform.State) (err error) {
 					resId, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if err := testAccCheckBdsBdsInstanceCapacityReservationAssignments(s, resourceName, reservationName, 7, true); err != nil {
+						return err
+					}
 					if isEnableExportCompartment, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("enable_export_compartment", "true")); isEnableExportCompartment {
 						if errExport := resourcediscovery.TestExportCompartmentWithResourceName(&resId, &compartmentId, resourceName); errExport != nil {
 							return errExport
@@ -202,15 +248,84 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 			),
 		},
 
+		// Exercise one action per update; keep the other trigger unchanged.
+		{
+			Config: config + compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create,
+					acctest.RepresentationCopyWithNewProperties(representation, map[string]interface{}{
+						"move_instances_into_capacity_reservation_trigger":   acctest.Representation{RepType: acctest.Optional, Create: "0"},
+						"move_instances_out_of_capacity_reservation_trigger": acctest.Representation{RepType: acctest.Optional, Create: "1"},
+					})),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "move_instances_into_capacity_reservation_trigger", "0"),
+				resource.TestCheckResourceAttr(resourceName, "move_instances_out_of_capacity_reservation_trigger", "1"),
+				func(s *terraform.State) (err error) {
+					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if resId != resId2 {
+						return fmt.Errorf("resource recreated when it was supposed to be updated")
+					}
+					return testAccCheckBdsBdsInstanceCapacityReservationAssignments(s, resourceName, reservationName, 7, false)
+				},
+			),
+		},
+		{
+			Config: config + compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create,
+					acctest.RepresentationCopyWithNewProperties(representation, map[string]interface{}{
+						"move_instances_into_capacity_reservation_trigger":   acctest.Representation{RepType: acctest.Optional, Create: "1"},
+						"move_instances_out_of_capacity_reservation_trigger": acctest.Representation{RepType: acctest.Optional, Create: "1"},
+					})),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "move_instances_into_capacity_reservation_trigger", "1"),
+				resource.TestCheckResourceAttr(resourceName, "move_instances_out_of_capacity_reservation_trigger", "1"),
+				func(s *terraform.State) (err error) {
+					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if resId != resId2 {
+						return fmt.Errorf("resource recreated when it was supposed to be updated")
+					}
+					return testAccCheckBdsBdsInstanceCapacityReservationAssignments(s, resourceName, reservationName, 7, true)
+				},
+			),
+		},
+		// Leave the existing nodes on-demand before changing compartments.
+		{
+			Config: config + compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create,
+					acctest.RepresentationCopyWithNewProperties(representation, map[string]interface{}{
+						"move_instances_into_capacity_reservation_trigger":   acctest.Representation{RepType: acctest.Optional, Create: "1"},
+						"move_instances_out_of_capacity_reservation_trigger": acctest.Representation{RepType: acctest.Optional, Create: "2"},
+					})),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "move_instances_into_capacity_reservation_trigger", "1"),
+				resource.TestCheckResourceAttr(resourceName, "move_instances_out_of_capacity_reservation_trigger", "2"),
+				func(s *terraform.State) (err error) {
+					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if resId != resId2 {
+						return fmt.Errorf("resource recreated when it was supposed to be updated")
+					}
+					return testAccCheckBdsBdsInstanceCapacityReservationAssignments(s, resourceName, reservationName, 7, false)
+				},
+			),
+		},
+
 		// verify Update to the compartment (the compartment will be switched back in the next step)
 		{
-			Config: config + compartmentIdVariableStr + compartmentIdUVariableStr + BdsBdsInstanceResourceDependencies +
+			Config: config + compartmentIdVariableStr + compartmentIdUVariableStr + dependencies +
 				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create,
-					acctest.RepresentationCopyWithNewProperties(BdsbdsInstanceRepresentation, map[string]interface{}{
+					acctest.RepresentationCopyWithNewProperties(afterMovesRepresentation, map[string]interface{}{
 						"compartment_id": acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id_for_update}`},
 					})),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
-				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "QWRtaW5AMTIz"),
+				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "T3JhY2xlVGVhbVVTQSExMjM="),
 				resource.TestCheckResourceAttrSet(resourceName, "cluster_public_key"),
 				resource.TestCheckResourceAttr(resourceName, "cluster_version", "ODH2_0"),
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentIdU),
@@ -218,12 +333,12 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttrSet(resourceName, "is_cloud_sql_configured"),
-				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "false"),
-				resource.TestCheckResourceAttr(resourceName, "is_secure", "false"),
+				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "true"),
+				resource.TestCheckResourceAttr(resourceName, "is_secure", "true"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.0.cidr_block", "111.112.0.0/16"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.0.is_nat_gateway_required", "false"),
-				resource.TestCheckResourceAttr(resourceName, "nodes.#", "5"),
+				resource.TestCheckResourceAttr(resourceName, "nodes.#", "7"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.availability_domain"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.display_name"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.fault_domain"),
@@ -233,7 +348,7 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.state"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.subnet_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.time_created"),
-				resource.TestCheckResourceAttr(resourceName, "number_of_nodes", "5"),
+				resource.TestCheckResourceAttr(resourceName, "number_of_nodes", "7"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 
 				func(s *terraform.State) (err error) {
@@ -246,12 +361,63 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 			),
 		},
 
+		// Add the worker at the existing size before moving it out and resizing nodes.
+		{
+			Config: config + compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create, afterWorkerAdditionRepresentation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "state", "ACTIVE"),
+				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "true"),
+				resource.TestCheckResourceAttr(resourceName, "is_secure", "true"),
+				resource.TestCheckResourceAttr(resourceName, "nodes.#", "8"),
+				resource.TestCheckResourceAttr(resourceName, "number_of_nodes", "8"),
+				resource.TestCheckResourceAttr(resourceName, "worker_node.0.number_of_nodes", "4"),
+				resource.TestCheckResourceAttr(resourceName, "worker_node.0.shape", "VM.Standard2.1"),
+				resource.TestCheckResourceAttr(resourceName, "move_instances_into_capacity_reservation_trigger", "1"),
+				resource.TestCheckResourceAttr(resourceName, "move_instances_out_of_capacity_reservation_trigger", "2"),
+				func(s *terraform.State) (err error) {
+					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if resId != resId2 {
+						return fmt.Errorf("resource recreated when it was supposed to be updated")
+					}
+					return nil
+				},
+			),
+		},
+
+		// New nodes use the associated reservation; move them out before resizing.
+		{
+			Config: config + compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Create, afterWorkerMoveOutRepresentation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "state", "ACTIVE"),
+				resource.TestCheckResourceAttr(resourceName, "nodes.#", "8"),
+				resource.TestCheckResourceAttr(resourceName, "worker_node.0.number_of_nodes", "4"),
+				resource.TestCheckResourceAttr(resourceName, "worker_node.0.shape", "VM.Standard2.1"),
+				resource.TestCheckResourceAttr(resourceName, "move_instances_into_capacity_reservation_trigger", "1"),
+				resource.TestCheckResourceAttr(resourceName, "move_instances_out_of_capacity_reservation_trigger", "3"),
+				func(s *terraform.State) (err error) {
+					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if resId != resId2 {
+						return fmt.Errorf("resource recreated when it was supposed to be updated")
+					}
+					return testAccCheckBdsBdsInstanceCapacityReservationAssignments(s, resourceName, reservationName, 8, false)
+				},
+			),
+		},
+
 		// verify updates to updatable parameters
 		{
-			Config: config + compartmentIdVariableStr + BdsBdsInstanceResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Update, BdsbdsInstanceRepresentation),
+			Config: config + compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Update, afterWorkerMoveOutRepresentation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
-				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "QWRtaW5AMTIz"),
+				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "T3JhY2xlVGVhbVVTQSExMjM="),
 				resource.TestCheckResourceAttrSet(resourceName, "cluster_public_key"),
 				resource.TestCheckResourceAttr(resourceName, "cluster_version", "ODH2_0"),
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
@@ -259,12 +425,12 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttrSet(resourceName, "is_cloud_sql_configured"),
-				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "false"),
-				resource.TestCheckResourceAttr(resourceName, "is_secure", "false"),
+				resource.TestCheckResourceAttr(resourceName, "is_high_availability", "true"),
+				resource.TestCheckResourceAttr(resourceName, "is_secure", "true"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.0.cidr_block", "111.112.0.0/16"),
 				resource.TestCheckResourceAttr(resourceName, "network_config.0.is_nat_gateway_required", "false"),
-				resource.TestCheckResourceAttr(resourceName, "nodes.#", "6"),
+				resource.TestCheckResourceAttr(resourceName, "nodes.#", "8"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.availability_domain"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.display_name"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.fault_domain"),
@@ -274,7 +440,7 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.state"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.subnet_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "nodes.0.time_created"),
-				resource.TestCheckResourceAttr(resourceName, "number_of_nodes", "6"),
+				resource.TestCheckResourceAttr(resourceName, "number_of_nodes", "8"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttr(resourceName, "master_node.0.shape", "VM.Standard2.8"),
 				resource.TestCheckResourceAttr(resourceName, "worker_node.0.shape", "VM.Standard2.4"),
@@ -293,8 +459,8 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 		{
 			Config: config +
 				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_bds_instances", "test_bds_instances", acctest.Optional, acctest.Update, BdsbdsInstanceDataSourceRepresentation) +
-				compartmentIdVariableStr + BdsBdsInstanceResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Update, BdsbdsInstanceRepresentation),
+				compartmentIdVariableStr + dependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Optional, acctest.Update, afterWorkerMoveOutRepresentation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(datasourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(datasourceName, "display_name", "displayName2"),
@@ -307,8 +473,8 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(datasourceName, "bds_instances.0.freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(datasourceName, "bds_instances.0.id"),
 				resource.TestCheckResourceAttrSet(datasourceName, "bds_instances.0.is_cloud_sql_configured"),
-				resource.TestCheckResourceAttr(datasourceName, "bds_instances.0.is_high_availability", "false"),
-				resource.TestCheckResourceAttr(datasourceName, "bds_instances.0.is_secure", "false"),
+				resource.TestCheckResourceAttr(datasourceName, "bds_instances.0.is_high_availability", "true"),
+				resource.TestCheckResourceAttr(datasourceName, "bds_instances.0.is_secure", "true"),
 				resource.TestCheckResourceAttrSet(datasourceName, "bds_instances.0.number_of_nodes"),
 				resource.TestCheckResourceAttrSet(datasourceName, "bds_instances.0.state"),
 				resource.TestCheckResourceAttrSet(datasourceName, "bds_instances.0.time_created"),
@@ -318,7 +484,7 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 		{
 			Config: config +
 				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create, BdsBdsbdsInstanceSingularDataSourceRepresentation) +
-				compartmentIdVariableStr + BdsBdsInstanceResourceConfig,
+				compartmentIdVariableStr + updateResourceConfig,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "bds_instance_id"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "cloud_sql_details.#", "0"),
@@ -335,12 +501,12 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(singularDatasourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "id"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "is_cloud_sql_configured"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "is_high_availability", "false"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "is_secure", "false"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "is_high_availability", "true"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "is_secure", "true"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "network_config.#", "1"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "network_config.0.cidr_block", "111.112.0.0/16"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "network_config.0.is_nat_gateway_required", "false"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "nodes.#", "6"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "nodes.#", "8"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "nodes.0.availability_domain"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "nodes.0.display_name"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "nodes.0.fault_domain"),
@@ -361,16 +527,65 @@ func TestBdsBdsInstanceResource_basic(t *testing.T) {
 		},
 		// verify resource import
 		{
-			Config:            config + BdsBdsInstanceRequiredOnlyResource,
+			Config:            config + compartmentIdVariableStr + updateResourceConfig,
 			ImportState:       true,
 			ImportStateVerify: true,
 			ImportStateVerifyIgnore: []string{
 				"cluster_admin_password",
 				"cluster_public_key",
+				"master_node.0.shape_config",
+				"util_node.0.shape_config",
+				"worker_node.0.shape_config",
+				"bds_capacity_reservation_configurations",
+				"move_instances_into_capacity_reservation_trigger",
+				"move_instances_out_of_capacity_reservation_trigger",
 			},
 			ResourceName: resourceName,
 		},
 	})
+}
+
+func testAccCheckBdsBdsInstanceCapacityReservationAssignments(s *terraform.State, resourceName, reservationName string, expectedNodes int, reserved bool) error {
+	instance, ok := s.RootModule().Resources[resourceName]
+	if !ok {
+		return fmt.Errorf("cluster is missing from test state")
+	}
+	reservation, ok := s.RootModule().Resources[reservationName]
+	if !ok {
+		return fmt.Errorf("BDS reservation is missing from test state")
+	}
+	expected := map[string]bool{}
+	for _, domain := range []string{"domain1reservation_id", "domain2reservation_id", "domain3reservation_id"} {
+		id := reservation.Primary.Attributes["compute_capacity_reservations.0."+domain]
+		if id == "" {
+			return fmt.Errorf("missing backing reservation %s", domain)
+		}
+		expected[id] = true
+	}
+	clients := acctest.TestAccProvider.Meta().(*tf_client.OracleClients)
+	cluster, err := clients.BdsClient().GetBdsInstance(context.Background(), oci_bds.GetBdsInstanceRequest{
+		BdsInstanceId: common.String(instance.Primary.ID),
+	})
+	if err != nil {
+		return err
+	}
+	if cluster.LifecycleState != oci_bds.BdsInstanceLifecycleStateActive || len(cluster.Nodes) != expectedNodes {
+		return fmt.Errorf("expected an ACTIVE %d-node cluster, got %s with %d nodes", expectedNodes, cluster.LifecycleState, len(cluster.Nodes))
+	}
+	for _, node := range cluster.Nodes {
+		if node.InstanceId == nil || *node.InstanceId == "" {
+			return fmt.Errorf("cluster returned a node without a Compute instance OCID")
+		}
+		// Use BDS's node assignment; managed nodes need not be directly visible through Compute.
+		actual := ""
+		if node.ComputeCapacityReservationId != nil {
+			actual = *node.ComputeCapacityReservationId
+		}
+		if (reserved && !expected[actual]) || (!reserved && actual != "") {
+			return fmt.Errorf("node %s: expected reserved=%t, got reservation %q", *node.InstanceId, reserved, actual)
+		}
+	}
+	return nil
 }
 
 func testAccCheckBdsBdsInstanceDestroy(s *terraform.State) error {

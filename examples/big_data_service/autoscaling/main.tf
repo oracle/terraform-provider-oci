@@ -14,6 +14,10 @@ variable "auto_scaling_configuration_cluster_admin_password" {
   default = "V2VsY29tZTE="
 }
 
+variable "auto_scaling_configuration_shape" {
+  default = "VM.Standard.Generic"
+}
+
 variable "auto_scaling_configuration_display_name" {
   default = "displayName"
 }
@@ -148,6 +152,7 @@ resource "oci_bds_auto_scaling_configuration" "test_auto_scaling_configuration" 
 
   #Optional
   display_name = var.auto_scaling_configuration_display_name
+  shape        = var.auto_scaling_configuration_shape
 }
 
 data "oci_bds_auto_scaling_configurations" "test_auto_scaling_configuration" {
@@ -162,7 +167,7 @@ data "oci_bds_auto_scaling_configurations" "test_auto_scaling_configuration" {
 
 data "oci_bds_auto_scaling_configuration" "test_auto_scaling_configuration" {
   #Required
-  auto_scaling_configuration_id  = oci_bds_auto_scaling_configuration.test_auto_scaling_configuration.id
-  bds_instance_id                = var.bds_instance_id
+  auto_scaling_configuration_id = oci_bds_auto_scaling_configuration.test_auto_scaling_configuration.id
+  bds_instance_id               = var.bds_instance_id
 }
 

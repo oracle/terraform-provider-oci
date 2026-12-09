@@ -560,7 +560,23 @@ The following arguments are supported:
 	* `source_type` - (Required) (Updatable) The source type for the instance. Use `image` when specifying the image OCID. Use `bootVolume` when specifying the boot volume OCID.
     * `is_preserve_boot_volume_enabled` - (Optional) (Updatable) Whether to preserve the boot volume that was previously attached to the instance after a successful replacement of that boot volume.
 * `subnet_id` - (Optional) Deprecated. Instead use `subnetId` in [CreateVnicDetails](https://docs.cloud.oracle.com/iaas/api/#/en/iaas/latest/CreateVnicDetails/). At least one of them is required; if you provide both, the values must match. 
-* `state` - (Optional) (Updatable) The target state for the instance. Could be set to RUNNING or STOPPED.
+* `state` - (Optional) (Updatable) Selects `RUNNING` (START), `STOPPED` (STOP), or `DIAGNOSTICREBOOT` (diagnostic reboot).
+* `is_local_nvme_data_loss_acknowledged` - (Optional) (Updatable) Acknowledges permanent loss of all local NVMe data during diagnostic reboot migration of a supported DenseIO VM. Defaults to `false`. Applies only to `state = "DIAGNOSTICREBOOT"`. DenseIO requests with false or omitted acknowledgement are rejected. Back up required data before setting this to `true`. Other migration eligibility and service availability checks still apply.
+
+### Diagnostic Reboot
+
+Set these attributes in an existing `oci_core_instance` resource:
+
+```hcl
+state                               = "DIAGNOSTICREBOOT"
+is_local_nvme_data_loss_acknowledged = true
+```
+
+Changing `state` to `DIAGNOSTICREBOOT` submits the existing Compute instance action with the configured acknowledgement. No maintenance event is required for supported DenseIO diagnostic reboot migration. Standard VMs do not require local-NVMe acknowledgement; DenseLV and bare metal instances remain unsupported.
+
+After acceptance, Terraform retains `DIAGNOSTICREBOOT` as the selected action in state, so unchanged applies do not repeat it. In this mode, the `state` attribute records the selected action rather than the service's current lifecycle state. To request another diagnostic reboot, first apply `state = "RUNNING"`, then apply `state = "DIAGNOSTICREBOOT"` again. Changing acknowledgement alone does not reboot an instance. If the request is rejected, the previous state selection is preserved so the corrected request can be retried.
+
+If `state = "DIAGNOSTICREBOOT"` is included during instance creation or replacement, the action is submitted after launch. Success indicates API acceptance, not completed reboot or migration. A failed action does not delete the created instance. Removing the whole instance resource terminates it normally. Loss of Terraform state can cause another action submission.
 
 ** IMPORTANT **
 Any change to a property that does not support update will force the destruction and recreation of the resource with the new property values
@@ -763,7 +779,7 @@ The following attributes are exported:
 	* `kms_key_id` - The OCID of the Vault service key to assign as the master encryption key for the boot volume.
 	* `source_id` - The OCID of an image or a boot volume to use, depending on the value of `source_type`.
 	* `source_type` - The source type for the instance. Use `image` when specifying the image OCID. Use `bootVolume` when specifying the boot volume OCID. 
-* `state` - The current state of the instance.
+* `state` - The current lifecycle state, or `DIAGNOSTICREBOOT` when that action has been selected and accepted.
 * `system_tags` - System tags for this resource. Each key is predefined and scoped to a namespace. Example: `{"foo-namespace.bar-key": "value"}` 
 * `time_created` - The date and time the instance was created, in the format defined by [RFC3339](https://tools.ietf.org/html/rfc3339).  Example: `2016-08-25T21:10:29.600Z` 
 * `time_maintenance_reboot_due` - The date and time the instance is expected to be stopped / started,  in the format defined by [RFC3339](https://tools.ietf.org/html/rfc3339). After that time if instance hasn't been rebooted, Oracle will reboot the instance within 24 hours of the due time. Regardless of how the instance was stopped, the flag will be reset to empty as soon as instance reaches Stopped state. Example: `2018-05-25T21:10:29.600Z` 

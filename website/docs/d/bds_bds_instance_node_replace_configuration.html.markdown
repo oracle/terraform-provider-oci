@@ -19,7 +19,7 @@ Returns details of the nodeReplaceConfiguration identified by the given ID.
 data "oci_bds_bds_instance_node_replace_configuration" "test_bds_instance_node_replace_configuration" {
 	#Required
 	bds_instance_id = oci_bds_bds_instance.test_bds_instance.id
-	node_replace_configuration_id = oci_audit_configuration.test_configuration.id
+	node_replace_configuration_id = var.node_replace_configuration_id
 }
 ```
 
@@ -28,7 +28,7 @@ data "oci_bds_bds_instance_node_replace_configuration" "test_bds_instance_node_r
 The following arguments are supported:
 
 * `bds_instance_id` - (Required) The OCID of the cluster.
-* `node_replace_configuration_id` - (Required) Unique Oracle-assigned identifier of the  NodeReplaceConfiguration.
+* `node_replace_configuration_id` - (Required) Unique Oracle-assigned identifier of the BDS node-replacement configuration. Supply the configuration ID returned by the BDS API, not an Audit configuration ID or the composite Terraform import ID.
 
 
 ## Attributes Reference
@@ -45,7 +45,7 @@ The following attributes are exported:
 	* `node_type` - Type of the node or nodes of the node backup configuration or node replacement configuration which are going to be created.
 * `metric_type` - Type of compute instance health metric to use for node replacement
 * `secret_id` - The secretId for the clusterAdminPassword.
+* `shape` - Shape used for node replacement, including the generic shape name when configured.
 * `state` - The state of the NodeReplaceConfiguration.
 * `time_created` - The time the NodeReplaceConfiguration was created, shown as an RFC 3339 formatted datetime string.
 * `time_updated` - The time the NodeReplaceConfiguration was updated, shown as an RFC 3339 formatted datetime string. 
-

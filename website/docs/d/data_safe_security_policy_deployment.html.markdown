@@ -40,6 +40,7 @@ The following attributes are exported:
 * `freeform_tags` - Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)  Example: `{"Department": "Finance"}` 
 * `id` - The OCID of the security policy deployment.
 * `lifecycle_details` - Details about the current state of the security policy deployment in Data Safe.
+* `override_policy_conditions` - Specifies the policy conditions that can be overridden on the target during deployment. 
 * `security_policy_id` - The OCID of the security policy corresponding to the security policy deployment.
 * `state` - The current state of the security policy deployment.
 * `system_tags` - System tags for this resource. Each key is predefined and scoped to a namespace. For more information, see Resource Tags. Example: `{"orcl-cloud.free-tier-retained": "true"}` 

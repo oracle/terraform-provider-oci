@@ -105,6 +105,11 @@ func BdsBdsInstanceNodeReplaceConfigurationResource() *schema.Resource {
 				Computed: true,
 				ForceNew: true,
 			},
+			"shape": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 
 			//	"remove_trigger": {
 			//		Type:     schema.TypeInt,
@@ -270,6 +275,11 @@ func (s *BdsBdsInstanceNodeReplaceConfigurationResourceCrud) CreateWithContext(c
 	if secretId, ok := s.D.GetOkExists("secret_id"); ok {
 		tmp := secretId.(string)
 		request.SecretId = &tmp
+	}
+
+	if shape, ok := s.D.GetOkExists("shape"); ok {
+		tmp := shape.(string)
+		request.Shape = &tmp
 	}
 
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "bds")
@@ -464,6 +474,11 @@ func (s *BdsBdsInstanceNodeReplaceConfigurationResourceCrud) UpdateWithContext(c
 	tmp := s.D.Id()
 	request.NodeReplaceConfigurationId = &tmp
 
+	if shape, ok := s.D.GetOkExists("shape"); ok {
+		tmp := shape.(string)
+		request.Shape = &tmp
+	}
+
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "bds")
 
 	response, err := s.Client.UpdateNodeReplaceConfiguration(ctx, request)
@@ -511,6 +526,10 @@ func (s *BdsBdsInstanceNodeReplaceConfigurationResourceCrud) SetData() error {
 
 	if s.Res.SecretId != nil {
 		s.D.Set("secret_id", *s.Res.SecretId)
+	}
+
+	if s.Res.Shape != nil {
+		s.D.Set("shape", *s.Res.Shape)
 	}
 
 	s.D.Set("state", s.Res.LifecycleState)

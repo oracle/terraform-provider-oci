@@ -72,7 +72,17 @@ func DataSafeAuditProfileResource() *schema.Resource {
 				Computed: true,
 				Elem:     schema.TypeString,
 			},
+			"is_audit_trail_collection_continued_after_member_removal": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
 			"is_override_global_paid_usage": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
+			"is_override_global_retention_setting": {
 				Type:     schema.TypeBool,
 				Optional: true,
 				Computed: true,
@@ -96,12 +106,6 @@ func DataSafeAuditProfileResource() *schema.Resource {
 				Type:     schema.TypeInt,
 				Optional: true,
 			},
-			"is_override_global_retention_setting": {
-				Type:     schema.TypeBool,
-				Computed: true,
-				Optional: true,
-			},
-
 			// Computed
 			"audit_collected_volume": {
 				Type:     schema.TypeString,
@@ -193,6 +197,10 @@ func DataSafeAuditProfileResource() *schema.Resource {
 							Elem:     schema.TypeString,
 						},
 						"target_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"target_type": {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
@@ -402,9 +410,19 @@ func (s *DataSafeAuditProfileResourceCrud) CreateWithContext(ctx context.Context
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
+	if isAuditTrailCollectionContinuedAfterMemberRemoval, ok := s.D.GetOkExists("is_audit_trail_collection_continued_after_member_removal"); ok {
+		tmp := isAuditTrailCollectionContinuedAfterMemberRemoval.(bool)
+		request.IsAuditTrailCollectionContinuedAfterMemberRemoval = &tmp
+	}
+
 	if isOverrideGlobalPaidUsage, ok := s.D.GetOkExists("is_override_global_paid_usage"); ok {
 		tmp := isOverrideGlobalPaidUsage.(bool)
 		request.IsOverrideGlobalPaidUsage = &tmp
+	}
+
+	if isOverrideGlobalRetentionSetting, ok := s.D.GetOkExists("is_override_global_retention_setting"); ok {
+		tmp := isOverrideGlobalRetentionSetting.(bool)
+		request.IsOverrideGlobalRetentionSetting = &tmp
 	}
 
 	if isPaidUsageEnabled, ok := s.D.GetOkExists("is_paid_usage_enabled"); ok {
@@ -616,6 +634,11 @@ func (s *DataSafeAuditProfileResourceCrud) UpdateWithContext(ctx context.Context
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
+	if isAuditTrailCollectionContinuedAfterMemberRemoval, ok := s.D.GetOkExists("is_audit_trail_collection_continued_after_member_removal"); ok {
+		tmp := isAuditTrailCollectionContinuedAfterMemberRemoval.(bool)
+		request.IsAuditTrailCollectionContinuedAfterMemberRemoval = &tmp
+	}
+
 	if isOverrideGlobalPaidUsage, ok := s.D.GetOkExists("is_override_global_paid_usage"); ok {
 		tmp := isOverrideGlobalPaidUsage.(bool)
 		request.IsOverrideGlobalPaidUsage = &tmp
@@ -719,6 +742,10 @@ func (s *DataSafeAuditProfileResourceCrud) SetData() error {
 	}
 
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
+
+	if s.Res.IsAuditTrailCollectionContinuedAfterMemberRemoval != nil {
+		s.D.Set("is_audit_trail_collection_continued_after_member_removal", *s.Res.IsAuditTrailCollectionContinuedAfterMemberRemoval)
+	}
 
 	if s.Res.IsOverrideGlobalPaidUsage != nil {
 		s.D.Set("is_override_global_paid_usage", *s.Res.IsOverrideGlobalPaidUsage)
@@ -951,6 +978,8 @@ func AuditTrailToMap(obj oci_data_safe.AuditTrail) map[string]interface{} {
 	if obj.TargetId != nil {
 		result["target_id"] = string(*obj.TargetId)
 	}
+
+	result["target_type"] = string(obj.TargetType)
 
 	if obj.TimeCreated != nil {
 		result["time_created"] = obj.TimeCreated.String()

@@ -333,12 +333,18 @@ func LoadBalancerBackendSetResource() *schema.Resource {
 }
 
 func validateLoadBalancerBackendSetDynamicBackendWeightDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
-	_, defaultWeightConfigured := getLoadBalancerBackendSetConfiguredRawValue(diff, cty.Path{
+	defaultWeight, defaultWeightConfigured := getLoadBalancerBackendSetConfiguredRawValue(diff, cty.Path{
 		cty.GetAttrStep{Name: "health_checker"},
 		cty.IndexStep{Key: cty.NumberIntVal(0)},
 		cty.GetAttrStep{Name: "default_weight"},
 	})
 	if !defaultWeightConfigured {
+		return nil
+	}
+	// The legacy SDK materializes an unset nested integer as zero during refresh.
+	// ignore_changes can copy that value into the planning configuration. Explicit
+	// zero values in the original configuration are rejected by IntBetween above.
+	if defaultWeight.RawEquals(cty.NumberIntVal(0)) {
 		return nil
 	}
 
@@ -921,7 +927,7 @@ func (s *LoadBalancerBackendSetResourceCrud) mapToHealthCheckerDetails(fieldKeyF
 	}
 
 	if isDynamicBackendWeightEnabledValue {
-		if defaultWeight, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "default_weight")); ok {
+		if defaultWeight, ok := s.D.GetOk(fmt.Sprintf(fieldKeyFormat, "default_weight")); ok {
 			tmp := defaultWeight.(int)
 			result.DefaultWeight = &tmp
 		}

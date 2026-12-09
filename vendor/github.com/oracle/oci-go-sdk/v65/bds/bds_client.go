@@ -5099,6 +5099,130 @@ func (client BdsClient) listWorkRequests(ctx context.Context, request common.OCI
 	return response, err
 }
 
+// MoveInstancesIntoCapacityReservation Moves all existing Compute instances belonging to the BDS cluster into the Compute capacity reservations referenced by the cluster's current active BDS capacity reservation configuration
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/bds/MoveInstancesIntoCapacityReservation.go.html to see an example of how to use MoveInstancesIntoCapacityReservation API.
+func (client BdsClient) MoveInstancesIntoCapacityReservation(ctx context.Context, request MoveInstancesIntoCapacityReservationRequest) (response MoveInstancesIntoCapacityReservationResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.NoRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+
+	if !(request.OpcRetryToken != nil && *request.OpcRetryToken != "") {
+		request.OpcRetryToken = common.String(common.RetryToken())
+	}
+
+	ociResponse, err = common.Retry(ctx, request, client.moveInstancesIntoCapacityReservation, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = MoveInstancesIntoCapacityReservationResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = MoveInstancesIntoCapacityReservationResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(MoveInstancesIntoCapacityReservationResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into MoveInstancesIntoCapacityReservationResponse")
+	}
+	return
+}
+
+// moveInstancesIntoCapacityReservation implements the OCIOperation interface (enables retrying operations)
+func (client BdsClient) moveInstancesIntoCapacityReservation(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodPost, "/bdsInstances/{bdsInstanceId}/actions/moveInstancesIntoCapacityReservation", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response MoveInstancesIntoCapacityReservationResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "bds", "MoveInstancesIntoCapacityReservation")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/bigdata/20190531/BdsInstance/MoveInstancesIntoCapacityReservation"
+		err = common.PostProcessServiceError(err, "Bds", "MoveInstancesIntoCapacityReservation", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
+// MoveInstancesOutOfCapacityReservation Moves all existing Compute instances belonging to the BDS cluster out of their Compute capacity reservations and into the on-demand capacity.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/bds/MoveInstancesOutOfCapacityReservation.go.html to see an example of how to use MoveInstancesOutOfCapacityReservation API.
+func (client BdsClient) MoveInstancesOutOfCapacityReservation(ctx context.Context, request MoveInstancesOutOfCapacityReservationRequest) (response MoveInstancesOutOfCapacityReservationResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.NoRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+
+	if !(request.OpcRetryToken != nil && *request.OpcRetryToken != "") {
+		request.OpcRetryToken = common.String(common.RetryToken())
+	}
+
+	ociResponse, err = common.Retry(ctx, request, client.moveInstancesOutOfCapacityReservation, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = MoveInstancesOutOfCapacityReservationResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = MoveInstancesOutOfCapacityReservationResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(MoveInstancesOutOfCapacityReservationResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into MoveInstancesOutOfCapacityReservationResponse")
+	}
+	return
+}
+
+// moveInstancesOutOfCapacityReservation implements the OCIOperation interface (enables retrying operations)
+func (client BdsClient) moveInstancesOutOfCapacityReservation(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodPost, "/bdsInstances/{bdsInstanceId}/actions/moveInstancesOutOfCapacityReservation", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response MoveInstancesOutOfCapacityReservationResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "bds", "MoveInstancesOutOfCapacityReservation")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/bigdata/20190531/BdsInstance/MoveInstancesOutOfCapacityReservation"
+		err = common.PostProcessServiceError(err, "Bds", "MoveInstancesOutOfCapacityReservation", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
 // RefreshConfidentialApplication Refresh confidential application for the given identity configuration in case of any update to the confidential application (e.g. regenerated client secret)
 //
 // # See also

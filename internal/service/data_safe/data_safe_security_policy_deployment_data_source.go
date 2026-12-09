@@ -89,6 +89,8 @@ func (s *DataSafeSecurityPolicyDeploymentDataSourceCrud) SetData() error {
 		s.D.Set("lifecycle_details", *s.Res.LifecycleDetails)
 	}
 
+	s.D.Set("override_policy_conditions", s.Res.OverridePolicyConditions)
+
 	if s.Res.SecurityPolicyId != nil {
 		s.D.Set("security_policy_id", *s.Res.SecurityPolicyId)
 	}

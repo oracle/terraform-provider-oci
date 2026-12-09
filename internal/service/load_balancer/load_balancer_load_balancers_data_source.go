@@ -130,6 +130,14 @@ func (s *LoadBalancerLoadBalancersDataSourceCrud) SetData() error {
 
 		loadBalancer["freeform_tags"] = r.FreeformTags
 
+		if r.IcmpConfig != nil {
+			loadBalancer["icmp_backend_set_names"] = r.IcmpConfig.IcmpBackendSetNames
+			loadBalancer["icmp_config"] = []interface{}{IcmpConfigToMap(r.IcmpConfig)}
+		} else {
+			loadBalancer["icmp_backend_set_names"] = []string{}
+			loadBalancer["icmp_config"] = nil
+		}
+
 		if r.Id != nil {
 			loadBalancer["id"] = *r.Id
 		}
@@ -171,6 +179,12 @@ func (s *LoadBalancerLoadBalancersDataSourceCrud) SetData() error {
 		if r.RequestIdHeader != nil {
 			loadBalancer["request_id_header"] = *r.RequestIdHeader
 		}
+
+		reservedIpAddresses := []interface{}{}
+		for _, item := range r.ReservedIpAddresses {
+			reservedIpAddresses = append(reservedIpAddresses, ReservedIPToMap(item))
+		}
+		loadBalancer["reserved_ip_addresses"] = reservedIpAddresses
 
 		if r.SecurityAttributes != nil {
 			loadBalancer["security_attributes"] = tfresource.SecurityAttributesToMap(r.SecurityAttributes)
