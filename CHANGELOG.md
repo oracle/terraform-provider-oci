@@ -14,11 +14,12 @@
 - Support for Multi-cloud object storage support
 - Support for BDS 3.6.0 - Feature Enhancement
 - Support for LBaaS ICMP ping response based on backend set health
+- Support for OCI Globally Distributed Database was restored in v9.15.0
 
 ### Bug Fix
 - Prevent OCI Cache config set replacement caused by item reordering
 - revert node_pool_cycling_details change
-- Handle omitted backend weight with ignore_changes (TERSI-5672)
+- Handle omitted backend weight with ignore_changes
 
 ## 9.15.0 (November 25, 2026)
 

@@ -4,7 +4,6 @@
 package database
 
 import (
-	"context"
 	"io"
 	"net/http"
 	"strings"
@@ -26,7 +25,7 @@ func TestUnitDatabaseSchedulingPlanUpdateWithoutChangesReturnsNormally(t *testin
 	crud := &DatabaseSchedulingPlanResourceCrud{}
 	crud.D = data
 
-	if err := crud.UpdateWithContext(context.Background()); err != nil {
+	if err := crud.Update(); err != nil {
 		t.Fatalf("Update() unexpected error: %v", err)
 	}
 }
@@ -52,7 +51,7 @@ func TestUnitDatabaseSchedulingPlanCompartmentUpdateRefreshesState(t *testing.T)
 	crud := &DatabaseSchedulingPlanResourceCrud{Client: client}
 	crud.D = data
 
-	if err := crud.updateCompartmentAndRefresh(context.Background(), newCompartment); err != nil {
+	if err := crud.updateCompartmentAndRefresh(newCompartment); err != nil {
 		t.Fatalf("updateCompartmentAndRefresh() unexpected error: %v", err)
 	}
 	if crud.Res == nil || crud.Res.CompartmentId == nil || *crud.Res.CompartmentId != newCompartment {
