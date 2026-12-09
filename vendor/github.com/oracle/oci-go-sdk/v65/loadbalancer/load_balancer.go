@@ -73,6 +73,9 @@ type LoadBalancer struct {
 	// Example: `true`
 	IsDeleteProtectionEnabled *bool `mandatory:"false" json:"isDeleteProtectionEnabled"`
 
+	// The ICMP ping response configuration for the load balancer.
+	IcmpConfig *IcmpConfig `mandatory:"false" json:"icmpConfig"`
+
 	// Whether or not the load balancer has the Request Id feature enabled for HTTP listeners.
 	// If "true", the load balancer will attach a unique request id header to every request
 	// passed through from the load balancer to load balancer backends. This same request id

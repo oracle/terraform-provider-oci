@@ -18,6 +18,10 @@ import (
 )
 
 func DatabaseAutonomousDatabasesDataSource() *schema.Resource {
+	itemSchema := tfresource.GetDataSourceItemSchema(DatabaseAutonomousDatabaseResource())
+	// The API accepts vector credentials on creation but never returns them.
+	delete(itemSchema.Schema, "vector_user_config")
+
 	return &schema.Resource{
 		ReadContext: readDatabaseAutonomousDatabasesWithContext,
 		Schema: map[string]*schema.Schema{
@@ -77,7 +81,7 @@ func DatabaseAutonomousDatabasesDataSource() *schema.Resource {
 			"autonomous_databases": {
 				Type:     schema.TypeList,
 				Computed: true,
-				Elem:     tfresource.GetDataSourceItemSchema(DatabaseAutonomousDatabaseResource()),
+				Elem:     itemSchema,
 			},
 		},
 	}

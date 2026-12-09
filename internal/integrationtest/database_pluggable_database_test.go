@@ -53,6 +53,7 @@ var (
 		"defined_tags":                       acctest.Representation{RepType: acctest.Optional, Create: `${map("${oci_identity_tag_namespace.tag-namespace1.name}.${oci_identity_tag.tag1.name}", "value")}`, Update: `${map("${oci_identity_tag_namespace.tag-namespace1.name}.${oci_identity_tag.tag1.name}", "updatedValue")}`},
 		"freeform_tags":                      acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
 		"should_pdb_admin_account_be_locked": acctest.Representation{RepType: acctest.Optional, Create: `false`},
+		"tde_wallet_password":                acctest.Representation{RepType: acctest.Required, Create: `BEstrO0ng_#11`},
 	}
 
 	DatabasePluggableDatabaseRepresentation = acctest.RepresentationCopyWithNewProperties(DatabasePdbRepresentationBase, map[string]interface{}{
@@ -570,7 +571,7 @@ func TestDatabasePluggableDatabaseResource_basic(t *testing.T) {
 		},
 		// verify resource import
 		{
-			Config:            config + DatabasePluggableDatabaseRequiredOnlyResource,
+			Config:            config + compartmentIdVariableStr + DatabasePluggableDatabaseRequiredOnlyResource,
 			ImportState:       true,
 			ImportStateVerify: true,
 			ImportStateVerifyIgnore: []string{
@@ -917,6 +918,142 @@ func getDatabasePluggableDatabaseIds(compartment string) ([]string, error) {
 		acctest.AddResourceIdToSweeperResourceIdMap(compartmentId, "PluggableDatabaseId", id)
 	}
 	return resourceIds, nil
+}
+
+var (
+	genericPdbWorkloadIdentityProviderConfigsRepresentation = map[string]interface{}{
+		"desired_state":               acctest.Representation{RepType: acctest.Required, Create: `ENABLED`, Update: `DISABLED`},
+		"pluggable_database_provider": acctest.Representation{RepType: acctest.Required, Create: `OCI`},
+	}
+
+	genericPdbWorkloadIdentityConfigRepresentation = map[string]interface{}{
+		"provider_configs": acctest.RepresentationGroup{
+			RepType: acctest.Required,
+			Group:   genericPdbWorkloadIdentityProviderConfigsRepresentation,
+		},
+	}
+
+	genericPdbRepresentation = acctest.RepresentationCopyWithNewProperties(DatabasePdbRepresentationBase, map[string]interface{}{
+		"container_database_id": acctest.Representation{RepType: acctest.Required, Create: `${var.pdb_container_database_id}`},
+		"workload_identity_config": acctest.RepresentationGroup{
+			RepType: acctest.Required,
+			Group:   genericPdbWorkloadIdentityConfigRepresentation,
+		},
+	})
+
+	genericPdbLocalCloneRepresentation = acctest.RepresentationCopyWithNewProperties(
+		acctest.RepresentationCopyWithRemovedProperties(DatabasePluggableDatabaseLocalCloneRepresentation, []string{"container_database_id", "lifecycle", "depends_on", "defined_tags"}),
+		map[string]interface{}{
+			"container_database_id": acctest.Representation{RepType: acctest.Required, Create: `${var.pdb_container_database_id}`},
+			"pdb_creation_type_details": acctest.RepresentationGroup{
+				RepType: acctest.Optional,
+				Group: acctest.RepresentationCopyWithNewProperties(DatabasePluggableDatabasePdbCreationTypeDetailsLocalCloneRepresentation, map[string]interface{}{
+					"source_pluggable_database_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_database_pluggable_database.test_generic_pdb.id}`},
+				}),
+			},
+			"workload_identity_config": acctest.RepresentationGroup{
+				RepType: acctest.Required,
+				Group:   genericPdbWorkloadIdentityConfigRepresentation,
+			},
+		},
+	)
+
+	genericPdbRemoteCloneRepresentation = acctest.RepresentationCopyWithNewProperties(
+		acctest.RepresentationCopyWithRemovedProperties(DatabasePluggableDatabaseRemoteCloneRepresentation, []string{"container_database_id", "lifecycle", "depends_on", "defined_tags"}),
+		map[string]interface{}{
+			"container_database_id": acctest.Representation{RepType: acctest.Required, Create: `${var.pdb_remote_container_database_id}`},
+			"tde_wallet_password":   acctest.Representation{RepType: acctest.Required, Create: `BEstrO0ng_#11`},
+			"pdb_creation_type_details": acctest.RepresentationGroup{
+				RepType: acctest.Optional,
+				Group: acctest.RepresentationCopyWithNewProperties(DatabasePluggableDatabasePdbCreationTypeDetailsRemoteCloneRepresentation, map[string]interface{}{
+					"source_container_database_admin_password": acctest.Representation{RepType: acctest.Required, Create: `BEstrO0ng_#11`},
+					"source_pluggable_database_id":             acctest.Representation{RepType: acctest.Required, Create: `${oci_database_pluggable_database.test_generic_pdb.id}`},
+				}),
+			},
+			"workload_identity_config": acctest.RepresentationGroup{
+				RepType: acctest.Required,
+				Group:   genericPdbWorkloadIdentityConfigRepresentation,
+			},
+		},
+	)
+)
+
+// TestDatabasePluggableDatabaseResource_WorkloadIdentityProvider exercises PDB operations against
+// pre-existing container databases supplied through environment variables.
+// TF_VAR_pdb_container_database_id="<source_CDB_OCID>"
+// TF_VAR_pdb_remote_container_database_id="<target_CDB_OCID>"
+func TestDatabasePluggableDatabaseResource_WorkloadIdentityProvider(t *testing.T) {
+	httpreplay.SetScenario("TestDatabasePluggableDatabaseResource_WorkloadIdentityProvider")
+	defer httpreplay.SaveScenario()
+
+	config := acctest.ProviderTestConfig()
+	compartmentID := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
+	primaryDatabaseID := utils.GetEnvSettingWithBlankDefault("pdb_container_database_id")
+	remoteDatabaseID := utils.GetEnvSettingWithBlankDefault("pdb_remote_container_database_id")
+	if primaryDatabaseID == "" || remoteDatabaseID == "" {
+		t.Fatal("pdb_container_database_id and pdb_remote_container_database_id must both be set")
+	}
+
+	compartmentIDVariable := fmt.Sprintf("variable \"compartment_id\" { default = \"%s\" }\n", compartmentID)
+	primaryDatabaseVariable := fmt.Sprintf("variable \"pdb_container_database_id\" { default = \"%s\" }\n", primaryDatabaseID)
+	remoteDatabaseVariable := fmt.Sprintf("variable \"pdb_remote_container_database_id\" { default = \"%s\" }\n", remoteDatabaseID)
+	dependencies := primaryDatabaseVariable + remoteDatabaseVariable
+	pdbRepresentation := genericPdbRepresentation
+	localCloneRepresentation := genericPdbLocalCloneRepresentation
+	remoteCloneRepresentation := genericPdbRemoteCloneRepresentation
+
+	baseConfig := config + compartmentIDVariable + dependencies
+	resourceName := "oci_database_pluggable_database.test_generic_pdb"
+	localCloneName := "oci_database_pluggable_database.test_generic_local_clone"
+	remoteCloneName := "oci_database_pluggable_database.test_generic_remote_clone"
+
+	createPDB := acctest.GenerateResourceFromRepresentationMap("oci_database_pluggable_database", "test_generic_pdb", acctest.Required, acctest.Create, pdbRepresentation)
+	updatePDB := acctest.GenerateResourceFromRepresentationMap("oci_database_pluggable_database", "test_generic_pdb", acctest.Required, acctest.Update, pdbRepresentation)
+	localClone := acctest.GenerateResourceFromRepresentationMap("oci_database_pluggable_database", "test_generic_local_clone", acctest.Optional, acctest.Create, localCloneRepresentation)
+	remoteClone := acctest.GenerateResourceFromRepresentationMap("oci_database_pluggable_database", "test_generic_remote_clone", acctest.Optional, acctest.Create, remoteCloneRepresentation)
+
+	acctest.SaveConfigContent(baseConfig+createPDB, "database", "pluggableDatabaseGeneric", t)
+
+	acctest.ResourceTest(t, testAccCheckDatabasePluggableDatabaseDestroy, []resource.TestStep{
+		{
+			Config: baseConfig + createPDB,
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "workload_identity_config.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "workload_identity_config.0.provider_configs.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "workload_identity_config.0.provider_configs.0.desired_state", "ENABLED"),
+				resource.TestCheckResourceAttr(resourceName, "workload_identity_config.0.provider_configs.0.pluggable_database_provider", "OCI"),
+			),
+		},
+		{
+			Config: baseConfig + createPDB + localClone,
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttrSet(localCloneName, "id"),
+				resource.TestCheckResourceAttr(localCloneName, "workload_identity_config.#", "1"),
+				resource.TestCheckResourceAttr(localCloneName, "workload_identity_config.0.provider_configs.0.desired_state", "ENABLED"),
+				resource.TestCheckResourceAttr(localCloneName, "workload_identity_config.0.provider_configs.0.pluggable_database_provider", "OCI"),
+			),
+		},
+		{
+			Config: baseConfig + createPDB + localClone + remoteClone,
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttrSet(remoteCloneName, "id"),
+				resource.TestCheckResourceAttr(remoteCloneName, "workload_identity_config.#", "1"),
+				resource.TestCheckResourceAttr(remoteCloneName, "pdb_creation_type_details.#", "1"),
+				resource.TestCheckResourceAttr(remoteCloneName, "pdb_creation_type_details.0.creation_type", "REMOTE_CLONE_PDB"),
+				resource.TestCheckResourceAttrSet(remoteCloneName, "pdb_creation_type_details.0.source_pluggable_database_id"),
+				resource.TestCheckResourceAttr(remoteCloneName, "workload_identity_config.0.provider_configs.0.desired_state", "ENABLED"),
+				resource.TestCheckResourceAttr(remoteCloneName, "workload_identity_config.0.provider_configs.0.pluggable_database_provider", "OCI"),
+			),
+		},
+		{
+			Config: baseConfig + updatePDB + localClone + remoteClone,
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "workload_identity_config.0.provider_configs.0.desired_state", "DISABLED"),
+				resource.TestCheckResourceAttr(resourceName, "workload_identity_config.0.provider_configs.0.pluggable_database_provider", "OCI"),
+			),
+		},
+	})
 }
 
 func DatabasePluggableDatabaseSweepWaitCondition(response common.OCIOperationResponse) bool {

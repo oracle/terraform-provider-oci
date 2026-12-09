@@ -144,6 +144,21 @@ var (
 		acctest.GenerateResourceFromRepresentationMap("oci_load_balancer_load_balancer", "test_load_balancer", acctest.Required, acctest.Create, loadBalancerRepresentation) +
 		LoadBalancerResourceDependencies + caCertificateVariableStr + privateKeyVariableStr
 
+	backendSetIgnoreChangesAllResource = `
+resource "oci_load_balancer_backend_set" "test_backend_set" {
+	load_balancer_id = oci_load_balancer_load_balancer.test_load_balancer.id
+	name            = "backendSet1"
+	policy          = "LEAST_CONNECTIONS"
+	health_checker {
+		protocol = "HTTP"
+		url_path = "/healthcheck"
+	}
+	lifecycle {
+		ignore_changes = all
+	}
+}
+`
+
 	trustedCertificateAuthorityIds  = utils.GetEnvSettingWithBlankDefault("trusted_certificate_authority_ids")
 	trustedCertificateAuthorityIds2 = utils.GetEnvSettingWithBlankDefault("trusted_certificate_authority_ids2")
 )
@@ -539,6 +554,65 @@ func TestLoadBalancerBackendSetResourceOciCerts_basic(t *testing.T) {
 	})
 }
 
+// issue-routing-tag: load_balancer/default
+func TestLoadBalancerBackendSetResource_ignoreChangesAll(t *testing.T) {
+	httpreplay.SetScenario("TestLoadBalancerBackendSetResource_ignoreChangesAll")
+	defer httpreplay.SaveScenario()
+
+	compartmentID := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
+	baseConfig := acctest.ProviderTestConfig() +
+		fmt.Sprintf("variable \"compartment_id\" { default = \"%s\" }\n", compartmentID) +
+		BackendSetResourceDependencies
+	initialConfig := baseConfig + acctest.GenerateResourceFromRepresentationMap(
+		"oci_load_balancer_backend_set", "test_backend_set", acctest.Required, acctest.Create, backendSetRepresentation)
+	updatedHealthChecker := acctest.RepresentationCopyWithNewProperties(backendSetHealthCheckerRepresentation, map[string]interface{}{
+		"url_path": acctest.Representation{RepType: acctest.Required, Create: `/healthcheck-updated`},
+	})
+	updatedBackendSet := acctest.RepresentationCopyWithNewProperties(backendSetRepresentation, map[string]interface{}{
+		"health_checker": acctest.RepresentationGroup{RepType: acctest.Required, Group: updatedHealthChecker},
+	})
+	updatedConfig := baseConfig + acctest.GenerateResourceFromRepresentationMap(
+		"oci_load_balancer_backend_set", "test_backend_set", acctest.Required, acctest.Create, updatedBackendSet)
+	resourceName := "oci_load_balancer_backend_set.test_backend_set"
+
+	acctest.ResourceTest(t, testAccCheckLoadBalancerBackendSetDestroy, []resource.TestStep{
+		{
+			Config: initialConfig,
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(resourceName, "health_checker.0.protocol", "HTTP"),
+				resource.TestCheckResourceAttr(resourceName, "health_checker.0.default_weight", "0"),
+				resource.TestCheckResourceAttr(resourceName, "health_checker.0.is_dynamic_backend_weight_enabled", "false"),
+			),
+		},
+		{
+			// Refresh the existing resource and retain the SDK's zero-valued
+			// optional fields through ignore_changes. The plan must be empty.
+			Config:   baseConfig + backendSetIgnoreChangesAllResource,
+			PlanOnly: true,
+		},
+		{
+			// Removing ignore_changes must also leave the resource unchanged.
+			Config:   initialConfig,
+			PlanOnly: true,
+		},
+		{
+			// Apply a real update after removing ignore_changes, with both
+			// optional dynamic backend weight fields still omitted.
+			Config: updatedConfig,
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(resourceName, "health_checker.0.url_path", "/healthcheck-updated"),
+				resource.TestCheckResourceAttr(resourceName, "health_checker.0.default_weight", "0"),
+				resource.TestCheckResourceAttr(resourceName, "health_checker.0.is_dynamic_backend_weight_enabled", "false"),
+			),
+		},
+		{
+			// Refresh after the update must leave an empty plan.
+			Config:   updatedConfig,
+			PlanOnly: true,
+		},
+	})
+}
+
 func TestLoadBalancerBackendSetResourceLB_basic(t *testing.T) {
 	httpreplay.SetScenario("TestLoadBalancerBackendSetResource_basic")
 	defer httpreplay.SaveScenario()
@@ -574,6 +648,13 @@ func TestLoadBalancerBackendSetResourceLB_basic(t *testing.T) {
 					return err
 				},
 			),
+		},
+		// A backend set created without the optional dynamic backend weight fields must
+		// still have an empty plan after refresh with ignore_changes = all.
+		// The legacy SDK can materialize an unset weight as zero in state.
+		{
+			PlanOnly: true,
+			Config:   config + compartmentIdVariableStr + BackendSetResourceDependencies + backendSetIgnoreChangesAllResource,
 		},
 		// delete before next Create
 		{

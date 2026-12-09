@@ -11,7 +11,7 @@ description: |-
 This resource provides the Bds Instance Node Replace Configuration resource in Oracle Cloud Infrastructure Big Data Service service.
 Api doc link for the resource: https://docs.oracle.com/iaas/api/#/en/bigdata/latest/BdsInstanceNodeReplaceConfiguration
 
-Example terraform configs related to the resource : https://github.com/oracle/terraform-provider-oci/tree/master/examples/big_data_service
+Example terraform configs related to the resource : https://github.com/oracle/terraform-provider-oci/tree/master/examples/big_data_service/NodeReplaceConfiguration
 
 Add a nodeReplaceConfigurations to the cluster.
 
@@ -37,6 +37,7 @@ resource "oci_bds_bds_instance_node_replace_configuration" "test_bds_instance_no
 	cluster_admin_password = var.bds_instance_node_replace_configuration_cluster_admin_password
 	display_name = var.bds_instance_node_replace_configuration_display_name
 	secret_id = oci_vault_secret.test_secret.id
+	shape = var.bds_instance_node_replace_configuration_shape
 }
 ```
 
@@ -54,7 +55,7 @@ The following arguments are supported:
 	* `node_type` - (Required when level_type=NODE_TYPE_LEVEL) (Updatable) Type of the node or nodes of the node backup configuration or node replacement configuration which are going to be created.
 * `metric_type` - (Required) (Updatable) Type of compute instance health metric to use for node replacement
 * `secret_id` - (Optional) The secretId for the clusterAdminPassword.
-* `remove_trigger` - (Optional) (Updatable) An optional property when incremented triggers Remove. Could be set to any integer value.
+* `shape` - (Optional) (Updatable) Shape to use for automated node replacement. Supports service-compatible generic shapes, such as `VM.Standard.Generic`, and `DEFAULT`. The service validates compatibility with the cluster and selected nodes. Updating this configuration does not itself request an immediate node replacement.
 
 
 ** IMPORTANT **
@@ -74,6 +75,7 @@ The following attributes are exported:
 	* `node_type` - Type of the node or nodes of the node backup configuration or node replacement configuration which are going to be created.
 * `metric_type` - Type of compute instance health metric to use for node replacement
 * `secret_id` - The secretId for the clusterAdminPassword.
+* `shape` - Shape used for node replacement, including the generic shape name when configured.
 * `state` - The state of the NodeReplaceConfiguration.
 * `time_created` - The time the NodeReplaceConfiguration was created, shown as an RFC 3339 formatted datetime string.
 * `time_updated` - The time the NodeReplaceConfiguration was updated, shown as an RFC 3339 formatted datetime string. 
@@ -93,4 +95,3 @@ BdsInstanceNodeReplaceConfigurations can be imported using the `id`, e.g.
 ```
 $ terraform import oci_bds_bds_instance_node_replace_configuration.test_bds_instance_node_replace_configuration "bdsInstances/{bdsInstanceId}/nodeReplaceConfigurations/{nodeReplaceConfigurationId}" 
 ```
-

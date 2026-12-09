@@ -53,6 +53,8 @@ type CreatePluggableDatabaseDetails struct {
 	// Defined tags for this resource. Each key is predefined and scoped to a namespace.
 	// For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm).
 	DefinedTags map[string]map[string]interface{} `mandatory:"false" json:"definedTags"`
+
+	WorkloadIdentityConfig *WorkloadIdentityConfigDetails `mandatory:"false" json:"workloadIdentityConfig"`
 }
 
 func (m CreatePluggableDatabaseDetails) String() string {
@@ -82,6 +84,7 @@ func (m *CreatePluggableDatabaseDetails) UnmarshalJSON(data []byte) (e error) {
 		PdbCreationTypeDetails         createpluggabledatabasecreationtypedetails `json:"pdbCreationTypeDetails"`
 		FreeformTags                   map[string]string                          `json:"freeformTags"`
 		DefinedTags                    map[string]map[string]interface{}          `json:"definedTags"`
+		WorkloadIdentityConfig         *WorkloadIdentityConfigDetails             `json:"workloadIdentityConfig"`
 		PdbName                        *string                                    `json:"pdbName"`
 		ContainerDatabaseId            *string                                    `json:"containerDatabaseId"`
 	}{}
@@ -114,6 +117,8 @@ func (m *CreatePluggableDatabaseDetails) UnmarshalJSON(data []byte) (e error) {
 	m.FreeformTags = model.FreeformTags
 
 	m.DefinedTags = model.DefinedTags
+
+	m.WorkloadIdentityConfig = model.WorkloadIdentityConfig
 
 	m.PdbName = model.PdbName
 

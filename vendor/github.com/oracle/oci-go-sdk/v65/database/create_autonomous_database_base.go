@@ -75,11 +75,10 @@ type CreateAutonomousDatabaseBase interface {
 	// - OLTP - indicates an Autonomous AI Transaction Processing database
 	// - DW - indicates an Autonomous AI Lakehouse database
 	// - AJD - indicates an Autonomous AI JSON Database
-	// - APEX - indicates an Autonomous AI Database with the Oracle APEX AI Application Development workload type.
+	// - APEX - indicates an Autonomous AI Database with the Oracle APEX Application Development workload type.
 	// - LH - indicates an Oracle Autonomous AI Lakehouse database
-	// **Note** Starting December 2026, DW will not be supported as a valid value for this parameter.
+	// - VEC - indicates an Autonomous AI Vector Database
 	// When creating an Autonomous AI Database, if this parameter is not specified, the default value is `OLTP`.
-	//
 	// This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier.
 	GetDbWorkload() CreateAutonomousDatabaseBaseDbWorkloadEnum
 
@@ -830,6 +829,7 @@ const (
 	CreateAutonomousDatabaseBaseDbWorkloadAjd  CreateAutonomousDatabaseBaseDbWorkloadEnum = "AJD"
 	CreateAutonomousDatabaseBaseDbWorkloadApex CreateAutonomousDatabaseBaseDbWorkloadEnum = "APEX"
 	CreateAutonomousDatabaseBaseDbWorkloadLh   CreateAutonomousDatabaseBaseDbWorkloadEnum = "LH"
+	CreateAutonomousDatabaseBaseDbWorkloadVec  CreateAutonomousDatabaseBaseDbWorkloadEnum = "VEC"
 )
 
 var mappingCreateAutonomousDatabaseBaseDbWorkloadEnum = map[string]CreateAutonomousDatabaseBaseDbWorkloadEnum{
@@ -838,6 +838,7 @@ var mappingCreateAutonomousDatabaseBaseDbWorkloadEnum = map[string]CreateAutonom
 	"AJD":  CreateAutonomousDatabaseBaseDbWorkloadAjd,
 	"APEX": CreateAutonomousDatabaseBaseDbWorkloadApex,
 	"LH":   CreateAutonomousDatabaseBaseDbWorkloadLh,
+	"VEC":  CreateAutonomousDatabaseBaseDbWorkloadVec,
 }
 
 var mappingCreateAutonomousDatabaseBaseDbWorkloadEnumLowerCase = map[string]CreateAutonomousDatabaseBaseDbWorkloadEnum{
@@ -846,6 +847,7 @@ var mappingCreateAutonomousDatabaseBaseDbWorkloadEnumLowerCase = map[string]Crea
 	"ajd":  CreateAutonomousDatabaseBaseDbWorkloadAjd,
 	"apex": CreateAutonomousDatabaseBaseDbWorkloadApex,
 	"lh":   CreateAutonomousDatabaseBaseDbWorkloadLh,
+	"vec":  CreateAutonomousDatabaseBaseDbWorkloadVec,
 }
 
 // GetCreateAutonomousDatabaseBaseDbWorkloadEnumValues Enumerates the set of values for CreateAutonomousDatabaseBaseDbWorkloadEnum
@@ -865,6 +867,7 @@ func GetCreateAutonomousDatabaseBaseDbWorkloadEnumStringValues() []string {
 		"AJD",
 		"APEX",
 		"LH",
+		"VEC",
 	}
 }
 

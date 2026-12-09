@@ -162,6 +162,7 @@ func FusionAppsFusionEnvironmentResource() *schema.Resource {
 				Type:       schema.TypeString,
 				Optional:   true,
 				Computed:   true,
+				ForceNew:   true,
 				Deprecated: "Starting November 23, 2026, kmsKeyId will no longer be supported when updating a Fusion Application environment. Use the Oracle Cloud Console to add customer-managed keys to existing environments. It remains supported for initial BYOK enablement when creating a Fusion Environment.",
 			},
 			"maintenance_policy": {
@@ -811,11 +812,6 @@ func (s *FusionAppsFusionEnvironmentResourceCrud) UpdateWithContext(ctx context.
 	if isIPv6DualStackEnabled, ok := s.D.GetOkExists("is_ipv6dual_stack_enabled"); ok {
 		tmp := isIPv6DualStackEnabled.(bool)
 		request.IsIPv6DualStackEnabled = &tmp
-	}
-
-	if kmsKeyId, ok := s.D.GetOkExists("kms_key_id"); ok {
-		tmp := kmsKeyId.(string)
-		request.KmsKeyId = &tmp
 	}
 
 	if maintenancePolicy, ok := s.D.GetOkExists("maintenance_policy"); ok {

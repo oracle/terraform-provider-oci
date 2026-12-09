@@ -81,6 +81,8 @@ type PluggableDatabase struct {
 	// The patch version of the pluggable database.
 	PatchVersion *string `mandatory:"false" json:"patchVersion"`
 
+	WorkloadIdentityConfig *WorkloadIdentityConfigDetails `mandatory:"false" json:"workloadIdentityConfig"`
+
 	// The Data Safe status of the pluggable database.
 	DataSafeState PluggableDatabaseDataSafeStateEnum `mandatory:"false" json:"dataSafeState,omitempty"`
 }

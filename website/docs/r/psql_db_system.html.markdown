@@ -78,6 +78,48 @@ resource "oci_psql_db_system" "test_db_system" {
 	management_policy {
 
 		#Optional
+		autoscaling_policy {
+			#Required
+			is_enabled = var.db_system_management_policy_autoscaling_policy_is_enabled
+			targets {
+				#Required
+				scaling_target = "READ_REPLICAS"
+				capacity {
+					#Required
+					maximum_count = 5
+					minimum_count = 0
+				}
+
+				#Optional
+				policies {
+					policy_type     = "SCHEDULED"
+					display_name    = "weekday-readers"
+					is_enabled      = true
+					target_capacity = 2
+					execution_schedule {
+						expression = "0 0 14 ? * MON-FRI *"
+						timezone   = "UTC"
+					}
+				}
+				policies {
+					policy_type  = "THRESHOLD"
+					display_name = "cpu-readers"
+					is_enabled   = true
+					metric {
+						name   = "CPU_UTILIZATION"
+						source = "PREDEFINED"
+					}
+					rules {
+						direction                    = "SCALE_OUT"
+						operator                     = "GTE"
+						threshold                    = 80
+						adjustment_count             = 1
+						evaluation_window_in_seconds = 300
+						cool_down_in_seconds         = 300
+					}
+				}
+			}
+		}
 		backup_policy {
 
 			#Optional
@@ -147,6 +189,22 @@ resource "oci_psql_db_system" "test_db_system" {
 }
 ```
 
+### Read replica autoscaling
+
+Each `policies` block must contain only fields for its `policy_type`: `execution_schedule` and `target_capacity` for `SCHEDULED`, or `metric` and `rules` for `THRESHOLD`. Both types use `display_name` and `is_enabled`. Fields from the other type are ignored and can cause recurring plan differences.
+
+When enabling `management_policy.autoscaling_policy`, add this block at the resource level so Terraform accepts service-driven instance-count changes:
+
+```hcl
+lifecycle {
+  ignore_changes = [instance_count]
+}
+```
+
+`instance_count` still sets the initial total count (primary plus replicas). Terraform continues managing autoscaling policies and replica-capacity bounds. While this rule is present, manual `instance_count` edits are also ignored and `patch_operations` cannot resize replicas.
+
+To return to manual scaling, first apply `is_enabled = false` in `management_policy.autoscaling_policy` while retaining the ignore rule. Once scaling has settled, refresh state, align the configured `instance_count` with the live count, and remove the ignore rule. Then use `instance_count` with matching `patch_operations` for manual changes.
+
 ### Major version upgrades
 
 To upgrade an existing database system in place, set `allow_major_version_upgrade = true` and change `db_version` to a higher target major version. The flag must be known to be `true` when Terraform plans the change. If it is omitted, `false`, or unknown at plan time, changing `db_version` retains the existing behavior: Terraform plans to replace the database system.
@@ -194,7 +252,7 @@ The following arguments are supported:
 * `description` - (Optional) (Updatable) A user-provided description of a database system.
 * `display_name` - (Required) (Updatable) A user-friendly display name for the database system. Avoid entering confidential information.
 * `freeform_tags` - (Optional) (Updatable) Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only. Example: `{"bar-key": "value"}`
-* `instance_count` - (Optional) Count of database instances nodes to be created in the database system.
+* `instance_count` - (Optional) Total number of database instances to create, including the primary and read replicas. For autoscaling, see [Read replica autoscaling](#read-replica-autoscaling).
 * `instance_memory_size_in_gbs` - (Optional) (Updatable) The total amount of memory available to each database instance node, in gigabytes.
 * `instance_ocpu_count` - (Optional) (Updatable) The total number of OCPUs available to each database instance node.
 * `instances_details` - (Optional) Details of database instances nodes to be created. This parameter is optional. If specified, its size must match `instanceCount`.
@@ -202,6 +260,31 @@ The following arguments are supported:
 	* `display_name` - (Optional) Display name of the database instance node. Avoid entering confidential information.
 	* `private_ip` - (Optional) Private IP in customer subnet that will be assigned to the database instance node. This value is optional. If the IP is not provided, the IP will be chosen from the available IP addresses in the specified subnet.
 * `management_policy` - (Optional) (Updatable) PostgreSQL database system management policy update details.
+	* `autoscaling_policy` - (Optional) (Updatable) Autoscaling configuration for the database system. Autoscaling evaluates only when this policy and the applicable target policy are enabled. Disabling this policy preserves the configured targets and target policies. The database system reader endpoint must already be enabled or be enabled in the same create or update request before autoscaling can be enabled. When supplied in an update, this object replaces the existing autoscaling configuration. See [Read replica autoscaling](#read-replica-autoscaling) for Terraform lifecycle guidance.
+		* `is_enabled` - (Required) (Updatable) Specifies whether autoscaling policy evaluation is enabled for the database system.
+		* `targets` - (Required) (Updatable) Autoscaling targets configured for the database system. The service supports the READ_REPLICAS scaling target. 
+			* `capacity` - (Required) (Updatable) Minimum and maximum read replica capacity for an autoscaling target. All read replicas, including customer-created replicas, count toward these bounds. The minimum count must not exceed the maximum count. 
+				* `maximum_count` - (Required) (Updatable) The maximum read replica capacity used for future autoscaling actions. A database system may already have more read replicas than this value; in that case, autoscaling does not add replicas while the current count is at or above the maximum. Scale-in removes only autoscaling-created replicas and never removes customer-created replicas. 
+				* `minimum_count` - (Required) (Updatable) The minimum read replica count for this target. Autoscaling does not scale in below this count.
+			* `policies` - (Optional) (Updatable) Threshold and scheduled policies for this target. Each supported metric (`CPU_UTILIZATION` or `DATABASE_CONNECTIONS`) can have one threshold policy. On update, this list replaces the existing policies. Remove all `policies` blocks from the configured target to clear its policies and stop scaling actions.
+				* `display_name` - (Required when scaling_target=READ_REPLICAS) (Updatable) A user-friendly name for the autoscaling policy.
+				* `execution_schedule` - (Required when policy_type=SCHEDULED) (Updatable) The cron schedule for a point-in-time autoscaling action.
+					* `expression` - (Required when policy_type=SCHEDULED) (Updatable) A Quartz cron expression that defines when the scheduled policy fires. 
+					* `timezone` - (Applicable when policy_type=SCHEDULED) (Updatable) The IANA time zone identifier used to evaluate the expression. Defaults to UTC on creation. When omitted on update, retains the existing timezone for a policy uniquely matched by type and display name. Specify it explicitly when adding, renaming, or reordering policies that cannot be uniquely matched.
+				* `is_enabled` - (Required when scaling_target=READ_REPLICAS) (Updatable) Specifies whether this target policy is evaluated. The policy is effective only when both this value and the parent autoscaling policy's isEnabled value are true. 
+				* `metric` - (Required when policy_type=THRESHOLD) (Updatable) A service-defined read replica metric evaluated by a threshold autoscaling policy.
+					* `name` - (Required when policy_type=THRESHOLD) (Updatable) The predefined read replica metric evaluated by the threshold policy.
+					* `source` - (Required when policy_type=THRESHOLD) (Updatable) The metric source. Currently supports only `PREDEFINED`, meaning a service-defined PostgreSQL metric.
+				* `policy_type` - (Required) (Updatable) The type of autoscaling policy: `SCHEDULED` or `THRESHOLD`.
+				* `rules` - (Required when policy_type=THRESHOLD) (Updatable) Direction-specific threshold rules for this policy. Exactly one SCALE_OUT rule is required and one SCALE_IN rule is optional. Duplicate directions are not allowed. When both rules are present, the SCALE_IN threshold must be strictly less than the SCALE_OUT threshold. Scheduled policies do not use rules. 
+					* `adjustment_count` - (Required when policy_type=THRESHOLD) (Updatable) The number of read replicas to add or remove when this rule fires.
+					* `cool_down_in_seconds` - (Applicable when policy_type=THRESHOLD) (Updatable) The direction-specific interval after a successful scaling workflow during which this rule cannot trigger another action. Cooldown in one direction does not block the other direction, and scheduled policies do not use cooldown. 
+					* `direction` - (Required when policy_type=THRESHOLD) (Updatable) The direction in which read replica capacity changes when this rule fires.
+					* `evaluation_window_in_seconds` - (Applicable when policy_type=THRESHOLD) (Updatable) The duration for which the threshold condition must remain true before the rule is eligible to fire. This duration maps to the Oracle Cloud Infrastructure Monitoring alarm pending duration. 
+					* `operator` - (Required when policy_type=THRESHOLD) (Updatable) The comparison applied between the metric value and threshold.
+					* `threshold` - (Required when policy_type=THRESHOLD) (Updatable) The metric value at which this rule becomes eligible to fire.
+				* `target_capacity` - (Required when policy_type=SCHEDULED) (Updatable) The read replica count applied when this policy fires. The value must be within the target's configured minimumCount and maximumCount, inclusive. 
+			* `scaling_target` - (Required) (Updatable) The database system resource dimension that is autoscaled.
 	* `backup_policy` - (Optional) (Updatable) PostgreSQL database system backup policy.
 		* `backup_start` - (Required when kind=DAILY | MONTHLY | WEEKLY) (Updatable) Hour of the day when the backup starts.
 		* `copy_policy` - (Optional) (Updatable) Backup copy details
@@ -247,7 +330,7 @@ The following arguments are supported:
 	```
 
 	`trimprefix` removes the prefix when it is present and leaves an already unprefixed value unchanged, so this module output remains in the unprefixed form.
-* `patch_operations` - (Optional) (Updatable) For adding and removing from read replica database instances. Please remove the patch_operations after it is applied. Update the instance_count arrodrandly. Cannot be specified when creating the resource.
+* `patch_operations` - (Optional) (Updatable) Adds or removes read replica instances. Update `instance_count` accordingly and remove `patch_operations` after applying. `instance_count` must not be in `lifecycle.ignore_changes`. Cannot be specified when creating the resource.
 	* `operation` - (Required) The operation can be one of these values: `INSERT`, `REMOVE`.
 	* `selection` - (Required) In case of `INSERT`, selection is `instances`. In case of `REMOVE`, selection is `instances[?id == '${var.instance_id}']`.
 	* `value` - (Required when operation=INSERT) Specify instance details such as displayName, description or privateIp. Example: `{"displayName": "value"}`.
@@ -311,6 +394,31 @@ The following attributes are exported:
 	* `kind` - Specifies the management of Kerberos Authentication for the dbSystem.
 * `lifecycle_details` - A message describing the current state in more detail. For example, can be used to provide actionable information for a resource in Failed state.
 * `management_policy` - PostgreSQL database system management policy.
+	* `autoscaling_policy` - Autoscaling configuration for the database system. Autoscaling evaluates only when this policy and the applicable target policy are enabled. Disabling this policy preserves the configured targets and target policies. The database system reader endpoint must already be enabled or be enabled in the same create or update request before autoscaling can be enabled. When supplied in an update, this object replaces the existing autoscaling configuration. 
+		* `is_enabled` - Specifies whether autoscaling policy evaluation is enabled for the database system.
+		* `targets` - Autoscaling targets configured for the database system. The service supports the READ_REPLICAS scaling target. 
+			* `capacity` - Minimum and maximum read replica capacity for an autoscaling target. All read replicas, including customer-created replicas, count toward these bounds. The minimum count must not exceed the maximum count. 
+				* `maximum_count` - The maximum read replica capacity used for future autoscaling actions. A database system may already have more read replicas than this value; in that case, autoscaling does not add replicas while the current count is at or above the maximum. Scale-in removes only autoscaling-created replicas and never removes customer-created replicas. 
+				* `minimum_count` - The minimum read replica count for this target. Autoscaling does not scale in below this count.
+			* `policies` - Threshold and scheduled policies for this target. Each supported metric (`CPU_UTILIZATION` or `DATABASE_CONNECTIONS`) can have one threshold policy. On update, this list replaces the existing policies. An empty list removes all policies for the target and causes no scaling actions.
+				* `display_name` - A user-friendly name for the autoscaling policy.
+				* `execution_schedule` - (`SCHEDULED` only) The cron schedule for a point-in-time autoscaling action.
+					* `expression` - A Quartz cron expression that defines when the scheduled policy fires. 
+					* `timezone` - The IANA time zone identifier used to evaluate the expression. The default is UTC. 
+				* `is_enabled` - Specifies whether this target policy is evaluated. The policy is effective only when both this value and the parent autoscaling policy's isEnabled value are true. 
+				* `metric` - (`THRESHOLD` only) A service-defined read replica metric evaluated by a threshold autoscaling policy.
+					* `name` - The predefined read replica metric evaluated by the threshold policy.
+					* `source` - The metric source. Currently supports only `PREDEFINED`, meaning a service-defined PostgreSQL metric.
+				* `policy_type` - The type of autoscaling policy: `SCHEDULED` or `THRESHOLD`.
+				* `rules` - (`THRESHOLD` only) Direction-specific threshold rules for this policy. Exactly one SCALE_OUT rule is required and one SCALE_IN rule is optional. Duplicate directions are not allowed. When both rules are present, the SCALE_IN threshold must be strictly less than the SCALE_OUT threshold. Scheduled policies do not use rules.
+					* `adjustment_count` - The number of read replicas to add or remove when this rule fires.
+					* `cool_down_in_seconds` - The direction-specific interval after a successful scaling workflow during which this rule cannot trigger another action. Cooldown in one direction does not block the other direction, and scheduled policies do not use cooldown. 
+					* `direction` - The direction in which read replica capacity changes when this rule fires.
+					* `evaluation_window_in_seconds` - The duration for which the threshold condition must remain true before the rule is eligible to fire. This duration maps to the Oracle Cloud Infrastructure Monitoring alarm pending duration. 
+					* `operator` - The comparison applied between the metric value and threshold.
+					* `threshold` - The metric value at which this rule becomes eligible to fire.
+				* `target_capacity` - (`SCHEDULED` only) The read replica count applied when this policy fires. The value must be within the target's configured minimumCount and maximumCount, inclusive.
+			* `scaling_target` - The database system resource dimension that is autoscaled.
 	* `backup_policy` - PostgreSQL database system backup policy.
 		* `backup_start` - Hour of the day when the backup starts.
 		* `copy_policy` - Backup copy details

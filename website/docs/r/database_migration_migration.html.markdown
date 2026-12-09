@@ -51,6 +51,8 @@ resource "oci_database_migration_migration" "test_migration" {
 
 		#Optional
 		access_key_id = oci_kms_key.test_key.id
+		bucket = var.migration_data_transfer_medium_details_bucket
+		container_name = var.migration_data_transfer_medium_details_container_name
 		name = var.migration_data_transfer_medium_details_name
 		object_storage_bucket {
 
@@ -60,6 +62,7 @@ resource "oci_database_migration_migration" "test_migration" {
 		}
 		region = var.migration_data_transfer_medium_details_region
 		secret_access_key = var.migration_data_transfer_medium_details_secret_access_key
+		secret_access_key_secret_id = oci_vault_secret.test_secret.id
 		shared_storage_mount_target_id = oci_file_storage_mount_target.test_mount_target.id
 		source {
 			#Required
@@ -69,6 +72,8 @@ resource "oci_database_migration_migration" "test_migration" {
 			oci_home = var.migration_data_transfer_medium_details_source_oci_home
 			wallet_location = var.migration_data_transfer_medium_details_source_wallet_location
 		}
+		storage_account_key_secret_id = oci_vault_secret.test_secret.id
+		storage_account_name = var.migration_data_transfer_medium_details_storage_account_name
 		target {
 			#Required
 			kind = var.migration_data_transfer_medium_details_target_kind
@@ -217,18 +222,23 @@ The following arguments are supported:
 * `bulk_include_exclude_data` - (Optional) Specifies the database objects to be excluded from the migration in bulk. The definition accepts input in a CSV format, newline separated for each entry. More details can be found in the documentation. 
 * `compartment_id` - (Required) (Updatable) The OCID of the resource being referenced.
 * `data_transfer_medium_details` - (Optional) (Updatable) Optional additional properties for data transfer.
-	* `access_key_id` - (Applicable when type=AWS_S3) (Updatable) AWS access key credentials identifier Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys 
+	* `access_key_id` - (Required when type=AWS_S3 | GCS) (Updatable) AWS access key credentials identifier Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys 
+	* `bucket` - (Required when type=GCS) (Updatable) Google Cloud Storage bucket name.
+	* `container_name` - (Required when type=AZURE_BLOB) (Updatable) Azure Blob container name.
 	* `name` - (Applicable when type=AWS_S3 | DBLINK) (Updatable) Name of database link from Oracle Cloud Infrastructure database to on-premise database. ODMS will create link,  if the link does not already exist. 
-	* `object_storage_bucket` - (Optional) (Updatable) In lieu of a network database link, Oracle Cloud Infrastructure Object Storage bucket will be used to store Data Pump dump files for the migration. Additionally, it can be specified alongside a database link data transfer medium. 
+	* `object_storage_bucket` - (Applicable when type=AWS_S3 | DBLINK | NFS | OBJECT_STORAGE) (Updatable) In lieu of a network database link, Oracle Cloud Infrastructure Object Storage bucket will be used to store Data Pump dump files for the migration. Additionally, it can be specified alongside a database link data transfer medium. 
 		* `bucket` - (Required when type=AWS_S3 | DBLINK | NFS | OBJECT_STORAGE) (Updatable) Bucket name. 
 		* `namespace` - (Required when type=AWS_S3 | DBLINK | NFS | OBJECT_STORAGE) (Updatable) Namespace name of the object store bucket. 
-	* `region` - (Applicable when type=AWS_S3) (Updatable) AWS region code where the S3 bucket is located. Region code should match the documented available regions: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html#concepts-available-regions 
-	* `secret_access_key` - (Applicable when type=AWS_S3) (Updatable) AWS secret access key credentials Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys
+	* `region` - (Applicable when type=AWS_S3) (Updatable) AWS region code where the S3 bucket is located. Region code should match the documented available regions: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html#concepts-available-regions
+	* `secret_access_key` - (Applicable when type=AWS_S3) (Updatable) AWS secret access key credentials Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys 
+	* `secret_access_key_secret_id` - (Required when type=GCS) (Updatable) [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of Oracle Cloud Infrastructure Vault secret that contains the GCS HMAC secret access key.
 	* `shared_storage_mount_target_id` - (Applicable when type=NFS) (Updatable) OCID of the shared storage mount target 
 	* `source` - (Applicable when type=NFS | OBJECT_STORAGE) (Updatable) Optional additional properties for dump transfer in source or target host. Default kind is CURL.
 		* `kind` - (Required) (Updatable) Type of dump transfer to use during migration in source or target host. Default kind is CURL 
 		* `oci_home` - (Applicable when kind=OCI_CLI) (Updatable) Path to the Oracle Cloud Infrastructure CLI installation in the node.
 		* `wallet_location` - (Optional) (Updatable) Directory path to Oracle Cloud Infrastructure SSL wallet location on Db server node. 
+	* `storage_account_key_secret_id` - (Required when type=AZURE_BLOB) (Updatable) [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of Oracle Cloud Infrastructure Vault secret that contains the Azure Storage Account Key.
+	* `storage_account_name` - (Required when type=AZURE_BLOB) (Updatable) Azure Storage account name.
 	* `target` - (Applicable when type=NFS | OBJECT_STORAGE) (Updatable) Optional additional properties for dump transfer in source or target host. Default kind is CURL.
 		* `kind` - (Required) (Updatable) Type of dump transfer to use during migration in source or target host. Default kind is CURL 
 		* `oci_home` - (Applicable when kind=OCI_CLI) (Updatable) Path to the Oracle Cloud Infrastructure CLI installation in the node.
@@ -308,6 +318,7 @@ The following arguments are supported:
 * `source_database_connection_id` - (Optional) (Updatable) The OCID of the resource being referenced.
 * `source_standby_database_connection_id` - (Applicable when database_combination=ORACLE) (Updatable) The OCID of the resource being referenced.
 * `target_database_connection_id` - (Optional) (Updatable) The OCID of the resource being referenced.
+* `run_data_verification_trigger` - (Optional) (Updatable) An optional property when incremented triggers Run Data Verification. Could be set to any integer value.
 * `type` - (Required) (Updatable) The type of the migration to be performed. Example: ONLINE if no downtime is preferred for a migration. This method uses Oracle GoldenGate for replication. 
 
 
@@ -329,17 +340,22 @@ The following attributes are exported:
 * `compartment_id` - The OCID of the resource being referenced.
 * `data_transfer_medium_details` - Optional additional properties for data transfer.
 	* `access_key_id` - AWS access key credentials identifier Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys 
+	* `bucket` - Google Cloud Storage bucket name.
+	* `container_name` - Azure Blob container name.
 	* `name` - Name of database link from Oracle Cloud Infrastructure database to on-premise database. ODMS will create link,  if the link does not already exist. 
 	* `object_storage_bucket` - In lieu of a network database link, Oracle Cloud Infrastructure Object Storage bucket will be used to store Data Pump dump files for the migration. Additionally, it can be specified alongside a database link data transfer medium. 
 		* `bucket` - Bucket name.
 		* `namespace` - Namespace name of the object store bucket.
-	* `region` - AWS region code where the S3 bucket is located. Region code should match the documented available regions: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html#concepts-available-regions 
-	* `secret_access_key` - AWS secret access key credentials Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys
+	* `region` - AWS region code where the S3 bucket is located. Region code should match the documented available regions: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html#concepts-available-regions
+	* `secret_access_key` - AWS secret access key credentials Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys 
+	* `secret_access_key_secret_id` - [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of Oracle Cloud Infrastructure Vault secret that contains the GCS HMAC secret access key.
 	* `shared_storage_mount_target_id` - OCID of the shared storage mount target 
 	* `source` - Optional additional properties for dump transfer in source or target host. Default kind is CURL.
 		* `kind` - Type of dump transfer to use during migration in source or target host. Default kind is CURL 
 		* `oci_home` - Path to the Oracle Cloud Infrastructure CLI installation in the node.
 		* `wallet_location` - Directory path to Oracle Cloud Infrastructure SSL wallet location on Db server node. 
+	* `storage_account_key_secret_id` - [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of Oracle Cloud Infrastructure Vault secret that contains the Azure Storage Account Key.
+	* `storage_account_name` - Azure Storage account name.
 	* `target` - Optional additional properties for dump transfer in source or target host. Default kind is CURL.
 		* `kind` - Type of dump transfer to use during migration in source or target host. Default kind is CURL 
 		* `oci_home` - Path to the Oracle Cloud Infrastructure CLI installation in the node.

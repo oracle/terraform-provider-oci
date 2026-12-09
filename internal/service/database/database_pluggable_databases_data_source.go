@@ -189,6 +189,12 @@ func (s *DatabasePluggableDatabasesDataSourceCrud) SetData() error {
 			pluggableDatabase["time_created"] = r.TimeCreated.String()
 		}
 
+		if r.WorkloadIdentityConfig != nil {
+			pluggableDatabase["workload_identity_config"] = []interface{}{WorkloadIdentityConfigDetailsToMap(r.WorkloadIdentityConfig)}
+		} else {
+			pluggableDatabase["workload_identity_config"] = nil
+		}
+
 		resources = append(resources, pluggableDatabase)
 	}
 

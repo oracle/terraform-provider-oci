@@ -44,26 +44,31 @@ The following attributes are exported:
 * `assessment_id` - The OCID of the resource being referenced.
 * `compartment_id` - The OCID of the resource being referenced.
 * `data_transfer_medium_details` - Optional additional properties for data transfer.
-  * `access_key_id` - AWS access key credentials identifier Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys
-  * `name` - Name of database link from Oracle Cloud Infrastructure database to on-premise database. ODMS will create link,  if the link does not already exist.
-  * `object_storage_bucket` - In lieu of a network database link, Oracle Cloud Infrastructure Object Storage bucket will be used to store Data Pump dump files for the migration. Additionally, it can be specified alongside a database link data transfer medium.
-    * `bucket` - Bucket name.
-    * `namespace` - Namespace name of the object store bucket.
-  * `region` - AWS region code where the S3 bucket is located. Region code should match the documented available regions: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html#concepts-available-regions
-  * `secret_access_key` - AWS secret access key credentials Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys
-  * `shared_storage_mount_target_id` - OCID of the shared storage mount target
-  * `source` - Optional additional properties for dump transfer in source or target host. Default kind is CURL.
-    * `kind` - Type of dump transfer to use during migration in source or target host. Default kind is CURL
-    * `oci_home` - Path to the Oracle Cloud Infrastructure CLI installation in the node.
-    * `wallet_location` - Directory path to Oracle Cloud Infrastructure SSL wallet location on Db server node.
-  * `target` - Optional additional properties for dump transfer in source or target host. Default kind is CURL.
-    * `kind` - Type of dump transfer to use during migration in source or target host. Default kind is CURL
-    * `oci_home` - Path to the Oracle Cloud Infrastructure CLI installation in the node.
-    * `wallet_location` - Directory path to Oracle Cloud Infrastructure SSL wallet location on Db server node.
-  * `type` - Type of the data transfer medium to use.
-* `database_combination` - The combination of source and target databases participating in a migration. Example: ORACLE means the migration is meant for migrating Oracle source and target databases.
-* `defined_tags` - Defined tags for this resource. Each key is predefined and scoped to a namespace. Example: `{"foo-namespace.bar-key": "value"}`
-* `description` - A user-friendly description. Does not have to be unique, and it's changeable.  Avoid entering confidential information.
+	* `access_key_id` - AWS access key credentials identifier Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys 
+	* `bucket` - Google Cloud Storage bucket name.
+	* `container_name` - Azure Blob container name.
+	* `name` - Name of database link from Oracle Cloud Infrastructure database to on-premise database. ODMS will create link,  if the link does not already exist. 
+	* `object_storage_bucket` - In lieu of a network database link, Oracle Cloud Infrastructure Object Storage bucket will be used to store Data Pump dump files for the migration. Additionally, it can be specified alongside a database link data transfer medium. 
+		* `bucket` - Bucket name.
+		* `namespace` - Namespace name of the object store bucket.
+	* `region` - AWS region code where the S3 bucket is located. Region code should match the documented available regions: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html#concepts-available-regions 
+	* `secret_access_key` - AWS secret access key credentials Details: https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html#access-keys-and-secret-access-keys 
+	* `secret_access_key_secret_id` - [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of Oracle Cloud Infrastructure Vault secret that contains the GCS HMAC secret access key.
+	* `shared_storage_mount_target_id` - OCID of the shared storage mount target 
+	* `source` - Optional additional properties for dump transfer in source or target host. Default kind is CURL.
+		* `kind` - Type of dump transfer to use during migration in source or target host. Default kind is CURL 
+		* `oci_home` - Path to the Oracle Cloud Infrastructure CLI installation in the node.
+		* `wallet_location` - Directory path to Oracle Cloud Infrastructure SSL wallet location on Db server node. 
+	* `storage_account_key_secret_id` - [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of Oracle Cloud Infrastructure Vault secret that contains the Azure Storage Account Key.
+	* `storage_account_name` - Azure Storage account name.
+	* `target` - Optional additional properties for dump transfer in source or target host. Default kind is CURL.
+		* `kind` - Type of dump transfer to use during migration in source or target host. Default kind is CURL 
+		* `oci_home` - Path to the Oracle Cloud Infrastructure CLI installation in the node.
+		* `wallet_location` - Directory path to Oracle Cloud Infrastructure SSL wallet location on Db server node. 
+	* `type` - Type of the data transfer medium to use.
+* `database_combination` - The combination of source and target databases participating in a migration. Example: ORACLE means the migration is meant for migrating Oracle source and target databases. 
+* `defined_tags` - Defined tags for this resource. Each key is predefined and scoped to a namespace. Example: `{"foo-namespace.bar-key": "value"}` 
+* `description` - A user-friendly description. Does not have to be unique, and it's changeable.  Avoid entering confidential information. 
 * `display_name` - A user-friendly name. Does not have to be unique, and it's changeable.  Avoid entering confidential information.
 * `executing_job_id` - The OCID of the resource being referenced.
 * `freeform_tags` - Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace.  For more information, see Resource Tags. Example: {"Department": "Finance"}

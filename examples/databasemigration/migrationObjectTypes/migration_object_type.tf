@@ -6,7 +6,6 @@ variable "user_ocid" {}
 variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
-
 variable "migration_object_type_connection_type" {
   default = "MYSQL"
 }

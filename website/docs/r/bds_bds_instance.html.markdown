@@ -134,6 +134,9 @@ resource "oci_bds_bds_instance" "test_bds_instance" {
 	}
 
 	#Optional
+	# Leave these counters at zero until a capacity move is requested.
+	move_instances_into_capacity_reservation_trigger = 0
+	move_instances_out_of_capacity_reservation_trigger = 0
 	bootstrap_script_url = var.bds_instance_bootstrap_script_url
 	cluster_profile = var.bds_instance_cluster_profile
 	defined_tags = var.bds_instance_defined_tags
@@ -153,6 +156,21 @@ resource "oci_bds_bds_instance" "test_bds_instance" {
 }
 ```
 
+## Moving existing instances into or out of capacity reservations
+
+To move all existing Compute instances in a BDS cluster into the Compute capacity reservations referenced by its current active BDS capacity reservation configuration, increment `move_instances_into_capacity_reservation_trigger` in the existing cluster resource. An active configuration must already be associated with the cluster.
+
+For example, change the counters from their initial values of zero to:
+
+```hcl
+move_instances_into_capacity_reservation_trigger = 1
+move_instances_out_of_capacity_reservation_trigger = 0
+```
+
+To move all existing Compute instances out of their capacity reservations and into on-demand capacity, increment `move_instances_out_of_capacity_reservation_trigger` instead. Keep the other counter unchanged. Each subsequent invocation requires a value greater than that counter's previous value; do not reset or decrease a counter. A positive counter supplied during cluster creation also runs the corresponding action after the cluster is created.
+
+These actions apply to all existing Compute instances in the cluster, not to an individually selected node. Associating a capacity reservation configuration and moving existing instances are separate operations. The service validates reservation capacity and operation eligibility.
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -167,7 +185,7 @@ The following arguments are supported:
 * `cluster_admin_password` - (Optional) (Updatable) Base-64 encoded password for the cluster (and Cloudera Manager) admin user. Not required if the secretId is specified.
 * `cluster_profile` - (Optional) Profile of the Big Data Service cluster.
 * `cluster_public_key` - (Required) The SSH public key used to authenticate the cluster connection.
-* `cluster_version` - (Required) Version of the Hadoop distribution
+* `cluster_version` - (Required) Version of the Hadoop distribution. The SDK supports `ODH3_0` for ODH 3 clusters, as well as `ODH2_0`, `ODH1`, `ODH0_9`, and `CDH`. Select a distribution and compatible `bds_cluster_version_summary` values supported by the service.
 * `compartment_id` - (Required) (Updatable) The OCID of the compartment
 * `display_name` - (Required) (Updatable) Name of the BDS instance
 * `is_cloud_sql_configured` -(Optional) (Updatable) Boolean flag specifying whether we configure Cloud SQL or not
@@ -184,23 +202,15 @@ The following arguments are supported:
 	* `cidr_block` - (Optional) The CIDR IP address block of the VCN.
 	* `is_nat_gateway_required` - (Optional) A boolean flag whether to configure a NAT gateway.
 * `state` - (Optional) (Updatable) The target state for the Bds Instance. Could be set to `ACTIVE` or `INACTIVE`. 
-* `nodes` - (Required) The list of nodes in the Big Data Service cluster.
-	* `block_volume_size_in_gbs` - (Required) The size of block volume in GB to be attached to a given node. All the details needed for attaching the block volume are managed by service itself. 
-	* `node_type` - (Required) The Big Data Service cluster node type.
-	* `shape` - (Required) (Updatable) Shape of the node.
-	* `shape_config` - (Optional) The shape configuration requested for the node.
-		* `memory_in_gbs` - (Optional) The total amount of memory available to the node, in gigabytes.
-		* `nvmes` - (Optional) The number of NVMe drives to be used for storage. A single drive has 6.8 TB available.
-		* `ocpus` - (Optional) The total number of OCPUs available to the node.
-	* `subnet_id` - (Required) The OCID of the subnet in which the node will be created.
+* `move_instances_into_capacity_reservation_trigger` - (Optional) (Updatable) Increment this integer counter to move all existing Compute instances in the cluster into the Compute capacity reservations referenced by the cluster's current active BDS capacity reservation configuration. Each update must increase the previous value.
+* `move_instances_out_of_capacity_reservation_trigger` - (Optional) (Updatable) Increment this integer counter to move all existing Compute instances in the cluster out of their Compute capacity reservations and into on-demand capacity. Each update must increase the previous value.
 * `secret_id` - (Optional) (Updatable) The secretId for the clusterAdminPassword.
-* `state` - (Optional) (Updatable) The target state for the Bds Instance. Could be set to `ACTIVE` or `INACTIVE`.
 * `remove_node` - (Optional) (Updatable) An optional property when used triggers Remove Node from an Active Cluster. Takes the node ocid as input
+* `remove_nodes` - (Optional) (Updatable) A list of node OCIDs to remove from an active cluster.
 * `is_force_stop_jobs` - (Optional) (Updatable) When setting state as `INACTIVE` for stopping a cluster, setting this flag to true forcefully stops the bds instance.
 * `is_kafka_configured` - (Optional) Boolean flag specifying whether or not Kafka should be configured.
-* `os_patch_version`  - (Optional) (Updatable) The version of the patch to be updated.
-* `state` - (Optional) (Updatable) The target state for the Bds Instance. Could be set to `ACTIVE` or `INACTIVE` to start/stop the bds instance.
-* `is_force_stop_jobs` - (Optional) (Updatable) When setting state as `INACTIVE` for stopping a cluster, setting this flag to true forcefully stops the bds instance.
+* `is_secret_reused` - (Optional) (Updatable) Whether to persist the provided secret OCID and reuse it for future operations.
+* `os_patch_version` - (Optional) (Updatable) The version of the patch to be updated. To patch a selected node, use [`oci_bds_bds_instance_os_patch_action`](bds_bds_instance_os_patch_action.html) with the `NODE_BASED` strategy and `node_ids`.
 * `ignore_existing_nodes_shape` - Tag to ignore changing the shape of existing worker, master, utility, compute_only_worker, edge, kafka_broker nodes, in a list format, when new nodes are added with a different shape.
 * `master_node` - (Required) The master node in the BDS instance
 	* `block_volume_size_in_gbs` - (Optional) The size of block volume in GB that needs to be attached to a given node. All the necessary details needed for attachment are managed by service itself.

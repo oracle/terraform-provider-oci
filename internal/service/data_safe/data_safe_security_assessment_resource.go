@@ -167,6 +167,10 @@ func DataSafeSecurityAssessmentResource() *schema.Resource {
 										Type:     schema.TypeString,
 										Computed: true,
 									},
+									"orp": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
 									"stig": {
 										Type:     schema.TypeString,
 										Computed: true,
@@ -1018,6 +1022,11 @@ func (s *DataSafeSecurityAssessmentResourceCrud) UpdateWithContext(ctx context.C
 func (s *DataSafeSecurityAssessmentResourceCrud) DeleteWithContext(ctx context.Context) error {
 	request := oci_data_safe.DeleteSecurityAssessmentRequest{}
 
+	if compartmentId, ok := s.D.GetOkExists("compartment_id"); ok {
+		tmp := compartmentId.(string)
+		request.CompartmentId = &tmp
+	}
+
 	tmp := s.D.Id()
 	request.SecurityAssessmentId = &tmp
 
@@ -1282,6 +1291,10 @@ func ReferencesToMap3(obj *oci_data_safe.References) map[string]interface{} {
 
 	if obj.Obp != nil {
 		result["obp"] = string(*obj.Obp)
+	}
+
+	if obj.Orp != nil {
+		result["orp"] = string(*obj.Orp)
 	}
 
 	if obj.Stig != nil {

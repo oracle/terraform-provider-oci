@@ -58,6 +58,10 @@ func (m *patchingconfigs) UnmarshalPolymorphicJSON(data []byte) (interface{}, er
 		mm := DowntimeBasedPatchingConfigs{}
 		err = json.Unmarshal(data, &mm)
 		return mm, err
+	case "NODE_BASED":
+		mm := NodeBasedPatchingConfigs{}
+		err = json.Unmarshal(data, &mm)
+		return mm, err
 	case "DOMAIN_BASED":
 		mm := DomainBasedPatchingConfigs{}
 		err = json.Unmarshal(data, &mm)
@@ -92,18 +96,21 @@ const (
 	PatchingConfigsPatchingConfigStrategyDowntimeBased PatchingConfigsPatchingConfigStrategyEnum = "DOWNTIME_BASED"
 	PatchingConfigsPatchingConfigStrategyBatchingBased PatchingConfigsPatchingConfigStrategyEnum = "BATCHING_BASED"
 	PatchingConfigsPatchingConfigStrategyDomainBased   PatchingConfigsPatchingConfigStrategyEnum = "DOMAIN_BASED"
+	PatchingConfigsPatchingConfigStrategyNodeBased     PatchingConfigsPatchingConfigStrategyEnum = "NODE_BASED"
 )
 
 var mappingPatchingConfigsPatchingConfigStrategyEnum = map[string]PatchingConfigsPatchingConfigStrategyEnum{
 	"DOWNTIME_BASED": PatchingConfigsPatchingConfigStrategyDowntimeBased,
 	"BATCHING_BASED": PatchingConfigsPatchingConfigStrategyBatchingBased,
 	"DOMAIN_BASED":   PatchingConfigsPatchingConfigStrategyDomainBased,
+	"NODE_BASED":     PatchingConfigsPatchingConfigStrategyNodeBased,
 }
 
 var mappingPatchingConfigsPatchingConfigStrategyEnumLowerCase = map[string]PatchingConfigsPatchingConfigStrategyEnum{
 	"downtime_based": PatchingConfigsPatchingConfigStrategyDowntimeBased,
 	"batching_based": PatchingConfigsPatchingConfigStrategyBatchingBased,
 	"domain_based":   PatchingConfigsPatchingConfigStrategyDomainBased,
+	"node_based":     PatchingConfigsPatchingConfigStrategyNodeBased,
 }
 
 // GetPatchingConfigsPatchingConfigStrategyEnumValues Enumerates the set of values for PatchingConfigsPatchingConfigStrategyEnum
@@ -121,6 +128,7 @@ func GetPatchingConfigsPatchingConfigStrategyEnumStringValues() []string {
 		"DOWNTIME_BASED",
 		"BATCHING_BASED",
 		"DOMAIN_BASED",
+		"NODE_BASED",
 	}
 }
 

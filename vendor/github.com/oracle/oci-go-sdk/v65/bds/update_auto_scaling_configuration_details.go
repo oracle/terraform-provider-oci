@@ -31,6 +31,9 @@ type UpdateAutoScalingConfigurationDetails struct {
 	// The secretId for the clusterAdminPassword.
 	SecretId *string `mandatory:"false" json:"secretId"`
 
+	// Shape to be used for autoscale
+	Shape *string `mandatory:"false" json:"shape"`
+
 	Policy *AutoScalePolicy `mandatory:"false" json:"policy"`
 
 	PolicyDetails UpdateAutoScalePolicyDetails `mandatory:"false" json:"policyDetails"`
@@ -59,6 +62,7 @@ func (m *UpdateAutoScalingConfigurationDetails) UnmarshalJSON(data []byte) (e er
 		IsEnabled            *bool                        `json:"isEnabled"`
 		ClusterAdminPassword *string                      `json:"clusterAdminPassword"`
 		SecretId             *string                      `json:"secretId"`
+		Shape                *string                      `json:"shape"`
 		Policy               *AutoScalePolicy             `json:"policy"`
 		PolicyDetails        updateautoscalepolicydetails `json:"policyDetails"`
 	}{}
@@ -75,6 +79,8 @@ func (m *UpdateAutoScalingConfigurationDetails) UnmarshalJSON(data []byte) (e er
 	m.ClusterAdminPassword = model.ClusterAdminPassword
 
 	m.SecretId = model.SecretId
+
+	m.Shape = model.Shape
 
 	m.Policy = model.Policy
 

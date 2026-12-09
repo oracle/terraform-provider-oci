@@ -29,7 +29,9 @@ resource "oci_data_safe_audit_profile" "test_audit_profile" {
 	description = var.audit_profile_description
 	display_name = var.audit_profile_display_name
 	freeform_tags = {"Department"= "Finance"}
+	is_audit_trail_collection_continued_after_member_removal = var.audit_profile_is_audit_trail_collection_continued_after_member_removal
 	is_override_global_paid_usage = var.audit_profile_is_override_global_paid_usage
+	is_override_global_retention_setting = var.audit_profile_is_override_global_retention_setting
 	is_paid_usage_enabled = var.audit_profile_is_paid_usage_enabled
 	offline_months = var.audit_profile_offline_months
 	online_months = var.audit_profile_online_months
@@ -47,7 +49,9 @@ The following arguments are supported:
 * `description` - (Optional) (Updatable) The description of the audit profile.
 * `display_name` - (Optional) (Updatable) The display name of the audit profile. The name does not have to be unique, and it's updatable.
 * `freeform_tags` - (Optional) (Updatable) Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)  Example: `{"Department": "Finance"}` 
+* `is_audit_trail_collection_continued_after_member_removal` - (Optional) (Updatable) Indicates whether audit collection should continue on a target database audit trail after the target database is removed from this target database group. This property applies only to target database group audit profiles. 
 * `is_override_global_paid_usage` - (Optional) (Updatable) Indicates whether audit paid usage settings specified at the target database level override both the global and the target database group level paid usage settings. Enabling paid usage continues the collection of audit records beyond the free limit of one million audit records per month per target database, potentially incurring additional charges. For more information, see [Data Safe Price List](https://www.oracle.com/cloud/price-list/#data-safe). 
+* `is_override_global_retention_setting` - (Optional) Indicates whether audit retention settings specified at the target database or target database group level override the global retention settings. Target database group level retention settings will only override the target database level retention settings if isOverrideGlobalRetentionSetting is not set at target database level. 
 * `is_paid_usage_enabled` - (Optional) (Updatable) Indicates if you want to continue collecting audit records beyond the free limit of one million audit records per month per target database, potentially incurring additional charges. The default value is inherited from the global settings.  You can change at the global level or at the target level. 
 * `offline_months` - (Optional) Number of months the audit records will be stored offline in the offline archive. Minimum: 0; Maximum: 72 months. If you have a requirement to store the audit data even longer in the offline archive, please contact the Oracle Support. 
 * `online_months` - (Optional) Number of months the audit records will be stored online in the audit repository for immediate reporting and analysis. Minimum: 1; Maximum: 12 months 
@@ -83,7 +87,8 @@ The following attributes are exported:
 	* `state` - The current state of the audit trail.
 	* `status` - The current sub-state of the audit trail.
 	* `system_tags` - System tags for this resource. Each key is predefined and scoped to a namespace. For more information, see Resource Tags. Example: `{"orcl-cloud.free-tier-retained": "true"}` 
-	* `target_id` - The OCID of the Data Safe target for which the audit trail is created.
+	* `target_id` - The OCID of the target database or target database group for which the audit trail is created.
+	* `target_type` - The resource type that is represented by the audit trail.
 	* `time_created` - The date and time the audit trail was created, in the format defined by RFC3339.
 	* `time_last_collected` - The date and time until when the audit events were collected from the target database by the Data Safe audit trail  collection process, in the format defined by RFC3339. 
 	* `time_updated` - The date and time the audit trail was updated, in the format defined by RFC3339.
@@ -96,8 +101,9 @@ The following attributes are exported:
 * `display_name` - The display name of the audit profile.
 * `freeform_tags` - Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)  Example: `{"Department": "Finance"}` 
 * `id` - The OCID of the audit profile.
+* `is_audit_trail_collection_continued_after_member_removal` - Indicates whether audit collection should continue on a target database audit trail after the target database is removed from this target database group. This property applies only to target database group audit profiles. 
 * `is_override_global_paid_usage` - Indicates whether audit paid usage settings specified at the target database level override both the global settings and the target group level paid usage settings. Enabling paid usage continues the collection of audit records beyond the free limit of one million audit records per month per target database, potentially incurring additional charges. For more information, see [Data Safe Price List](https://www.oracle.com/cloud/price-list/#data-safe). 
-* `is_override_global_retention_setting` - Indicates whether audit retention settings like online and offline months set at the  target level override both the global settings and the target group level audit retention settings. 
+* `is_override_global_retention_setting` - Indicates whether audit retention settings like online and offline months set at the  target level override both the global settings and the target group level audit retention settings or  audit retention settings set at target database group level override the global settings. 
 * `is_paid_usage_enabled` - Indicates if you want to continue collecting audit records beyond the free limit of one million audit records per month per target database, potentially incurring additional charges. The default value is inherited from the global settings.  You can change at the global level or at the target level. 
 * `lifecycle_details` - Details about the current state of the audit profile in Data Safe.
 * `offline_months` - Number of months the audit records will be stored offline in the offline archive. Minimum: 0; Maximum: 72 months. If you have a requirement to store the audit data even longer in the offline archive, please contact the Oracle Support. 

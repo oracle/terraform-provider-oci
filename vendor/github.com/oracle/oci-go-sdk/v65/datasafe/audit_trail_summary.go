@@ -39,7 +39,7 @@ type AuditTrailSummary struct {
 	// The OCID of the compartment that contains the audit.
 	CompartmentId *string `mandatory:"true" json:"compartmentId"`
 
-	// The OCID of the Data Safe target for which the audit trail is created.
+	// The OCID of the target database or target database group for which the audit trail is created.
 	TargetId *string `mandatory:"true" json:"targetId"`
 
 	// The current state of the audit trail.
@@ -50,6 +50,9 @@ type AuditTrailSummary struct {
 
 	// An audit trail location represents the source of audit records that provides documentary evidence of the sequence of activities in the target database.
 	TrailLocation *string `mandatory:"false" json:"trailLocation"`
+
+	// The resource type that is represented by the audit trail.
+	TargetType AuditTrailTargetTypeEnum `mandatory:"false" json:"targetType,omitempty"`
 
 	// Details about the current state of the audit trail in Data Safe. This attribute will be deprecated, but will still be available in GET audit trail response.
 	LifecycleDetails *string `mandatory:"false" json:"lifecycleDetails"`
@@ -89,6 +92,9 @@ func (m AuditTrailSummary) ValidateEnumValue() (bool, error) {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for LifecycleState: %s. Supported values are: %s.", m.LifecycleState, strings.Join(GetAuditTrailLifecycleStateEnumStringValues(), ",")))
 	}
 
+	if _, ok := GetMappingAuditTrailTargetTypeEnum(string(m.TargetType)); !ok && m.TargetType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for TargetType: %s. Supported values are: %s.", m.TargetType, strings.Join(GetAuditTrailTargetTypeEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}

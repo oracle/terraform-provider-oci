@@ -10,6 +10,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"reflect"
 	"strings"
 	"time"
 
@@ -42,6 +43,7 @@ func DatabaseAutonomousDatabaseResource() *schema.Resource {
 		ReadContext:   readDatabaseAutonomousDatabaseWithContext,
 		UpdateContext: updateDatabaseAutonomousDatabaseWithContext,
 		DeleteContext: deleteDatabaseAutonomousDatabaseWithContext,
+		CustomizeDiff: databaseAutonomousDatabaseCustomizeDiff,
 		Schema: map[string]*schema.Schema{
 			// Required
 			"compartment_id": {
@@ -792,6 +794,41 @@ func DatabaseAutonomousDatabaseResource() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 				Computed: true,
+			},
+			"vector_user_config": {
+				Type:      schema.TypeList,
+				Optional:  true,
+				Sensitive: true,
+				MaxItems:  1,
+				MinItems:  1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						// Required
+
+						// Optional
+						"password": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							Sensitive:    true,
+							ValidateFunc: validation.StringIsNotEmpty,
+						},
+						"secret_id": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: validation.StringIsNotEmpty,
+						},
+						"secret_version_number": {
+							Type:     schema.TypeInt,
+							Optional: true,
+						},
+						"username": {
+							Type:     schema.TypeString,
+							Optional: true,
+						},
+
+						// Computed
+					},
+				},
 			},
 			"whitelisted_ips": {
 				Type:     schema.TypeSet,
@@ -1874,6 +1911,168 @@ func DatabaseAutonomousDatabaseResource() *schema.Resource {
 	}
 }
 
+type autonomousDatabaseVectorUserConfigAccessor interface {
+	GetOk(string) (interface{}, bool)
+}
+
+func validateAutonomousDatabaseCredentials(data autonomousDatabaseVectorUserConfigAccessor) error {
+	return validateAutonomousDatabaseCredentialsWithVectorConfig(data, vectorUserConfigConfigured(data))
+}
+
+func validateAutonomousDatabaseCredentialsWithVectorConfig(data autonomousDatabaseVectorUserConfigAccessor, hasVectorUserConfig bool) error {
+	_, adminPasswordSet := data.GetOk("admin_password")
+	_, secretIDSet := data.GetOk("secret_id")
+	_, secretVersionNumberSet := data.GetOk("secret_version_number")
+
+	if adminPasswordSet && (secretIDSet || secretVersionNumberSet) {
+		return fmt.Errorf("admin_password cannot be used with secret_id or secret_version_number")
+	}
+	if secretVersionNumberSet && !secretIDSet {
+		return fmt.Errorf("secret_version_number requires secret_id")
+	}
+
+	return validateAutonomousDatabaseVectorUserConfigWithPresence(data, hasVectorUserConfig)
+}
+
+func validateAutonomousDatabaseVectorUserConfigWithPresence(data autonomousDatabaseVectorUserConfigAccessor, hasVectorUserConfig bool) error {
+
+	dbWorkload := "OLTP"
+	if value, ok := data.GetOk("db_workload"); ok {
+		dbWorkload = strings.ToUpper(strings.TrimSpace(value.(string)))
+	}
+
+	source := "NONE"
+	if value, ok := data.GetOk("source"); ok {
+		source = strings.ToUpper(strings.TrimSpace(value.(string)))
+	}
+
+	if hasVectorUserConfig && dbWorkload != "VEC" {
+		return fmt.Errorf("vector_user_config can only be configured when db_workload is VEC")
+	}
+
+	if dbWorkload == "VEC" && source == "NONE" && !hasVectorUserConfig {
+		return fmt.Errorf("vector_user_config is required when db_workload is VEC")
+	}
+
+	if !hasVectorUserConfig {
+		return nil
+	}
+
+	if source != "NONE" {
+		return fmt.Errorf("vector_user_config can only be configured when source is NONE")
+	}
+
+	username, usernameSet := data.GetOk("vector_user_config.0.username")
+	if !usernameSet || strings.TrimSpace(username.(string)) == "" {
+		return fmt.Errorf("vector_user_config.0.username is required when db_workload is VEC")
+	}
+
+	_, passwordSet := data.GetOk("vector_user_config.0.password")
+	_, secretIDSet := data.GetOk("vector_user_config.0.secret_id")
+	_, secretVersionNumberSet := data.GetOk("vector_user_config.0.secret_version_number")
+
+	if passwordSet && (secretIDSet || secretVersionNumberSet) {
+		return fmt.Errorf("vector_user_config.0.password cannot be used with secret_id or secret_version_number")
+	}
+	if secretVersionNumberSet && !secretIDSet {
+		return fmt.Errorf("vector_user_config.0.secret_version_number requires vector_user_config.0.secret_id")
+	}
+	if !passwordSet && !secretIDSet {
+		return fmt.Errorf("exactly one of vector_user_config.0.password or vector_user_config.0.secret_id must be configured")
+	}
+
+	return nil
+}
+
+func vectorUserConfigConfigured(data autonomousDatabaseVectorUserConfigAccessor) bool {
+	vectorUserConfig, ok := data.GetOk("vector_user_config")
+	if !ok {
+		return false
+	}
+
+	configs, ok := vectorUserConfig.([]interface{})
+	return ok && len(configs) > 0 && configs[0] != nil
+}
+
+func vectorUserConfigConfiguredInPlannedState(data *schema.ResourceData) bool {
+	_, newValue := data.GetChange("vector_user_config")
+	return vectorUserConfigPresent(newValue)
+}
+
+func vectorUserConfigPresent(value interface{}) bool {
+	configs, ok := value.([]interface{})
+	return ok && len(configs) > 0 && configs[0] != nil
+}
+
+func databaseAutonomousDatabaseCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+	if diff.Id() == "" || !diff.HasChange("vector_user_config") {
+		return nil
+	}
+
+	oldVectorUserConfig, newVectorUserConfig := diff.GetChange("vector_user_config")
+	if vectorUserConfigPresent(oldVectorUserConfig) && !vectorUserConfigPresent(newVectorUserConfig) && diff.HasChange("db_workload") {
+		oldWorkload, newWorkload := diff.GetChange("db_workload")
+		oldWorkloadString, oldWorkloadOK := oldWorkload.(string)
+		newWorkloadString, newWorkloadOK := newWorkload.(string)
+		if oldWorkloadOK && newWorkloadOK && strings.EqualFold(oldWorkloadString, "VEC") && !strings.EqualFold(newWorkloadString, "VEC") {
+			return nil
+		}
+	}
+
+	return diff.ForceNew("vector_user_config")
+}
+
+func autonomousDatabaseTierUpgrade(data *schema.ResourceData, tierAttribute string) bool {
+	oldValue, newValue := data.GetChange(tierAttribute)
+	oldTier, oldOk := oldValue.(bool)
+	newTier, newOk := newValue.(bool)
+	return oldOk && newOk && oldTier && !newTier
+}
+
+func autonomousDatabaseIsFreeTier(data *schema.ResourceData) bool {
+	value, ok := data.GetOkExists("is_free_tier")
+	isFreeTier, isBool := value.(bool)
+	return ok && isBool && isFreeTier
+}
+
+func autonomousDatabaseVectorToNonVectorWorkloadChange(data *schema.ResourceData) bool {
+	if !data.HasChange("db_workload") {
+		return false
+	}
+
+	oldWorkload, newWorkload := data.GetChange("db_workload")
+	oldWorkloadString, oldWorkloadOK := oldWorkload.(string)
+	newWorkloadString, newWorkloadOK := newWorkload.(string)
+	return oldWorkloadOK && newWorkloadOK && strings.EqualFold(oldWorkloadString, "VEC") && !strings.EqualFold(newWorkloadString, "VEC")
+}
+
+func autonomousDatabaseWorkloadChangesToATP(data *schema.ResourceData) bool {
+	if !data.HasChange("db_workload") {
+		return false
+	}
+
+	_, newWorkload := data.GetChange("db_workload")
+	newWorkloadString, newWorkloadOK := newWorkload.(string)
+	return newWorkloadOK && strings.EqualFold(newWorkloadString, "OLTP")
+}
+
+func autonomousDatabaseUpdateRequestHasChanges(request oci_database.UpdateAutonomousDatabaseRequest) bool {
+	return !reflect.DeepEqual(request.UpdateAutonomousDatabaseDetails, oci_database.UpdateAutonomousDatabaseDetails{})
+}
+
+func autonomousDatabaseIsOrWasVectorWorkload(data *schema.ResourceData) bool {
+	if data.HasChange("db_workload") {
+		oldWorkload, newWorkload := data.GetChange("db_workload")
+		oldWorkloadString, oldWorkloadOK := oldWorkload.(string)
+		newWorkloadString, newWorkloadOK := newWorkload.(string)
+		return (oldWorkloadOK && strings.EqualFold(oldWorkloadString, "VEC")) || (newWorkloadOK && strings.EqualFold(newWorkloadString, "VEC"))
+	}
+
+	workload, ok := data.GetOk("db_workload")
+	workloadString, workloadOK := workload.(string)
+	return ok && workloadOK && strings.EqualFold(workloadString, "VEC")
+}
+
 func createDatabaseAutonomousDatabaseWithContext(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	sync := &DatabaseAutonomousDatabaseResourceCrud{}
 	sync.D = d
@@ -2166,6 +2365,10 @@ func (s *DatabaseAutonomousDatabaseResourceCrud) UpdatedTarget() []string {
 }
 
 func (s *DatabaseAutonomousDatabaseResourceCrud) CreateWithContext(ctx context.Context) error {
+	if err := validateAutonomousDatabaseCredentialsWithVectorConfig(s.D, vectorUserConfigConfiguredInPlannedState(s.D)); err != nil {
+		return err
+	}
+
 	request := oci_database.CreateAutonomousDatabaseRequest{}
 	localAdg, localAdgDataLossLimit := validateLocalAdgCreate(s)
 	err := s.populateTopLevelPolymorphicCreateAutonomousDatabaseRequest(&request)
@@ -2307,6 +2510,25 @@ func (s *DatabaseAutonomousDatabaseResourceCrud) UpdateWithContext(ctx context.C
 		}
 	}
 
+	isVectorWorkload := autonomousDatabaseIsOrWasVectorWorkload(s.D)
+	isDevTierUpgrade := autonomousDatabaseTierUpgrade(s.D, "is_dev_tier")
+	isFreeTierUpgrade := autonomousDatabaseTierUpgrade(s.D, "is_free_tier")
+	isFreeTier := autonomousDatabaseIsFreeTier(s.D)
+	isVectorToNonVectorWorkloadChange := autonomousDatabaseVectorToNonVectorWorkloadChange(s.D)
+	isVectorDevTierUpgrade := isVectorWorkload && isDevTierUpgrade
+	isVectorFreeTierUpgrade := isVectorWorkload && isFreeTier &&
+		(s.D.HasChange("compute_count") || s.D.HasChange("compute_model") || isVectorToNonVectorWorkloadChange)
+	isVectorTierUpgrade := isVectorWorkload &&
+		(isDevTierUpgrade || isFreeTierUpgrade || isVectorFreeTierUpgrade)
+	// The VEC flow remains staged. A non-VEC free or developer database must
+	// also upgrade before its workload can change to ATP.
+	isNonVectorTierUpgradeToATP := !isVectorWorkload &&
+		autonomousDatabaseWorkloadChangesToATP(s.D) &&
+		(isDevTierUpgrade || isFreeTierUpgrade || isFreeTier)
+	isTierUpgrade := isVectorTierUpgrade || isNonVectorTierUpgradeToATP
+	shouldUpgradeFreeTier := isFreeTierUpgrade || (isFreeTier && isTierUpgrade)
+	shouldSplitTierAndWorkloadChange := isTierUpgrade && (isVectorToNonVectorWorkloadChange || isNonVectorTierUpgradeToATP)
+
 	request := oci_database.UpdateAutonomousDatabaseRequest{}
 
 	if adminPassword, ok := s.D.GetOkExists("admin_password"); ok && s.D.HasChange("admin_password") {
@@ -2352,7 +2574,7 @@ func (s *DatabaseAutonomousDatabaseResourceCrud) UpdateWithContext(ctx context.C
 		request.AutonomousMaintenanceScheduleType = oci_database.UpdateAutonomousDatabaseDetailsAutonomousMaintenanceScheduleTypeEnum(autonomousMaintenanceScheduleType.(string))
 	}
 
-	if computeCount, ok := s.D.GetOkExists("compute_count"); ok && s.D.HasChange("compute_count") {
+	if computeCount, ok := s.D.GetOkExists("compute_count"); ok && (s.D.HasChange("compute_count") || isVectorDevTierUpgrade) {
 		tmp := float32(computeCount.(float64))
 		request.ComputeCount = &tmp
 	}
@@ -2836,6 +3058,62 @@ func (s *DatabaseAutonomousDatabaseResourceCrud) UpdateWithContext(ctx context.C
 	if backupRetentionPeriodInDays, ok := s.D.GetOkExists("backup_retention_period_in_days"); ok && s.D.HasChange("backup_retention_period_in_days") {
 		tmp := backupRetentionPeriodInDays.(int)
 		request.BackupRetentionPeriodInDays = &tmp
+	}
+
+	if isTierUpgrade {
+		upgradeRequest := oci_database.UpdateAutonomousDatabaseRequest{}
+		upgradeRequest.AutonomousDatabaseId = request.AutonomousDatabaseId
+		if isDevTierUpgrade {
+			isDevTier := false
+			upgradeRequest.IsDevTier = &isDevTier
+		}
+		if shouldUpgradeFreeTier {
+			isFreeTier := false
+			upgradeRequest.IsFreeTier = &isFreeTier
+		}
+		upgradeRequest.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "database")
+
+		response, err := s.Client.UpdateAutonomousDatabase(ctx, upgradeRequest)
+		if err != nil {
+			return err
+		}
+
+		workId := response.OpcWorkRequestId
+		if workId != nil {
+			_, err = tfresource.WaitForWorkRequestWithErrorHandlingAndContext(ctx, s.WorkRequestClient, workId, "database", oci_work_requests.WorkRequestResourceActionTypeUpdated, s.D.Timeout(schema.TimeoutUpdate), s.DisableNotFoundRetries)
+			if err != nil {
+				return err
+			}
+		}
+
+		request.IsDevTier = nil
+		request.IsFreeTier = nil
+	}
+
+	if shouldSplitTierAndWorkloadChange {
+		workloadRequest := oci_database.UpdateAutonomousDatabaseRequest{}
+		workloadRequest.AutonomousDatabaseId = request.AutonomousDatabaseId
+		workloadRequest.DbWorkload = request.DbWorkload
+		workloadRequest.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "database")
+
+		response, err := s.Client.UpdateAutonomousDatabase(ctx, workloadRequest)
+		if err != nil {
+			return err
+		}
+
+		workId := response.OpcWorkRequestId
+		if workId != nil {
+			_, err = tfresource.WaitForWorkRequestWithErrorHandlingAndContext(ctx, s.WorkRequestClient, workId, "database", oci_work_requests.WorkRequestResourceActionTypeUpdated, s.D.Timeout(schema.TimeoutUpdate), s.DisableNotFoundRetries)
+			if err != nil {
+				return err
+			}
+		}
+
+		request.DbWorkload = ""
+	}
+
+	if isTierUpgrade && !autonomousDatabaseUpdateRequestHasChanges(request) {
+		return nil
 	}
 
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "database")
@@ -4323,6 +4601,54 @@ func VanityUrlDetailsToMap(obj *oci_database.VanityUrlDetails) map[string]interf
 
 	if obj.VanityUrlHostName != nil {
 		result["vanity_url_host_name"] = string(*obj.VanityUrlHostName)
+	}
+
+	return result
+}
+
+func (s *DatabaseAutonomousDatabaseResourceCrud) mapToVectorUserConfig(fieldKeyFormat string) (oci_database.VectorUserConfig, error) {
+	result := oci_database.VectorUserConfig{}
+
+	if password, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "password")); ok {
+		tmp := password.(string)
+		result.Password = &tmp
+	}
+
+	if secretId, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "secret_id")); ok {
+		tmp := secretId.(string)
+		result.SecretId = &tmp
+	}
+
+	if secretVersionNumber, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "secret_version_number")); ok {
+		tmp := secretVersionNumber.(int)
+		result.SecretVersionNumber = &tmp
+	}
+
+	if username, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "username")); ok {
+		tmp := username.(string)
+		result.Username = &tmp
+	}
+
+	return result, nil
+}
+
+func VectorUserConfigToMap(obj *oci_database.VectorUserConfig) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.Password != nil {
+		result["password"] = string(*obj.Password)
+	}
+
+	if obj.SecretId != nil {
+		result["secret_id"] = string(*obj.SecretId)
+	}
+
+	if obj.SecretVersionNumber != nil {
+		result["secret_version_number"] = int(*obj.SecretVersionNumber)
+	}
+
+	if obj.Username != nil {
+		result["username"] = string(*obj.Username)
 	}
 
 	return result
@@ -6548,6 +6874,14 @@ func (s *DatabaseAutonomousDatabaseResourceCrud) populateTopLevelPolymorphicCrea
 		request.CreateAutonomousDatabaseDetails = details
 	case strings.ToLower("NONE"):
 		details := oci_database.CreateAutonomousDatabaseDetails{}
+		if vectorUserConfigConfiguredInPlannedState(s.D) {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "vector_user_config", 0)
+			tmp, err := s.mapToVectorUserConfig(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			details.VectorUserConfig = &tmp
+		}
 		if adminPassword, ok := s.D.GetOkExists("admin_password"); ok {
 			tmp := adminPassword.(string)
 			details.AdminPassword = &tmp

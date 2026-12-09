@@ -12,6 +12,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/oracle/oci-go-sdk/v65/common"
 	oci_redis "github.com/oracle/oci-go-sdk/v65/redis"
@@ -58,11 +59,19 @@ var (
 		"lifecycle":             acctest.RepresentationGroup{RepType: acctest.Required, Group: ignoreRedisTagsChangesRepresentation},
 	}
 	RedisOciCacheConfigSetConfigurationDetailsRepresentation = map[string]interface{}{
-		"items": acctest.RepresentationGroup{RepType: acctest.Required, Group: RedisOciCacheConfigSetConfigurationDetailsItemsRepresentation},
+		// Deliberately use a different order from the API's alphabetical response.
+		"items": []acctest.RepresentationGroup{
+			{RepType: acctest.Required, Group: RedisOciCacheConfigSetConfigurationDetailsItemsRepresentation},
+			{RepType: acctest.Required, Group: redisOciCacheConfigSetEvictionPolicyRepresentation},
+		},
 	}
 	RedisOciCacheConfigSetConfigurationDetailsItemsRepresentation = map[string]interface{}{
 		"config_key":   acctest.Representation{RepType: acctest.Required, Create: `notify-keyspace-events`},
 		"config_value": acctest.Representation{RepType: acctest.Required, Create: `KEA`},
+	}
+	redisOciCacheConfigSetEvictionPolicyRepresentation = map[string]interface{}{
+		"config_key":   acctest.Representation{RepType: acctest.Required, Create: `maxmemory-policy`},
+		"config_value": acctest.Representation{RepType: acctest.Required, Create: `allkeys-lru`},
 	}
 
 	RedisOciCacheConfigSetResourceDependencies = DefinedTagsDependencies
@@ -86,6 +95,10 @@ func TestRedisOciCacheConfigSetResource_basic(t *testing.T) {
 	singularDatasourceName := "data.oci_redis_oci_cache_config_set.test_oci_cache_config_set"
 
 	var resId, resId2 string
+	reorderedRepresentation := acctest.GetUpdatedRepresentationCopy("configuration_details.items", []acctest.RepresentationGroup{
+		{RepType: acctest.Required, Group: redisOciCacheConfigSetEvictionPolicyRepresentation},
+		{RepType: acctest.Required, Group: RedisOciCacheConfigSetConfigurationDetailsItemsRepresentation},
+	}, RedisOciCacheConfigSetRepresentation)
 	// Save TF content to Create resource with optional properties. This has to be exactly the same as the config part in the "create with optionals" step in the test.
 	acctest.SaveConfigContent(config+compartmentIdVariableStr+RedisOciCacheConfigSetResourceDependencies+
 		acctest.GenerateResourceFromRepresentationMap("oci_redis_oci_cache_config_set", "test_oci_cache_config_set", acctest.Optional, acctest.Create, RedisOciCacheConfigSetRepresentation), "redis", "ociCacheConfigSet", t)
@@ -99,15 +112,35 @@ func TestRedisOciCacheConfigSetResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(resourceName, "configuration_details.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "description", "description"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.0.config_key", "notify-keyspace-events"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.0.config_value", "KEA"),
+				testAccCheckRedisOciCacheConfigSetItems(resourceName),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName"),
 				resource.TestCheckResourceAttr(resourceName, "software_version", "REDIS_7_0"),
 
 				func(s *terraform.State) (err error) {
 					resId, err = acctest.FromInstanceState(s, resourceName, "id")
 					return err
+				},
+			),
+		},
+
+		// Reordering the same items must produce an empty plan, not a replacement.
+		{
+			Config: config + compartmentIdVariableStr + RedisOciCacheConfigSetResourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_redis_oci_cache_config_set", "test_oci_cache_config_set", acctest.Required, acctest.Create, reorderedRepresentation),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				testAccCheckRedisOciCacheConfigSetItems(resourceName),
+				func(s *terraform.State) error {
+					id, err := acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if id != resId {
+						return fmt.Errorf("config set recreated after reordering items: got %s, want %s", id, resId)
+					}
+					return nil
 				},
 			),
 		},
@@ -123,9 +156,7 @@ func TestRedisOciCacheConfigSetResource_basic(t *testing.T) {
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(resourceName, "configuration_details.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.0.config_key", "notify-keyspace-events"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.0.config_value", "KEA"),
+				testAccCheckRedisOciCacheConfigSetItems(resourceName),
 				resource.TestCheckResourceAttr(resourceName, "description", "description"),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName"),
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
@@ -155,9 +186,7 @@ func TestRedisOciCacheConfigSetResource_basic(t *testing.T) {
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentIdU),
 				resource.TestCheckResourceAttr(resourceName, "configuration_details.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.0.config_key", "notify-keyspace-events"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.0.config_value", "KEA"),
+				testAccCheckRedisOciCacheConfigSetItems(resourceName),
 				resource.TestCheckResourceAttr(resourceName, "description", "description"),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName"),
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
@@ -182,9 +211,7 @@ func TestRedisOciCacheConfigSetResource_basic(t *testing.T) {
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(resourceName, "configuration_details.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.#", "1"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.0.config_key", "notify-keyspace-events"),
-				resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.0.config_value", "KEA"),
+				testAccCheckRedisOciCacheConfigSetItems(resourceName),
 				resource.TestCheckResourceAttr(resourceName, "description", "description2"),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName2"),
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
@@ -228,9 +255,7 @@ func TestRedisOciCacheConfigSetResource_basic(t *testing.T) {
 
 				resource.TestCheckResourceAttr(singularDatasourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(singularDatasourceName, "configuration_details.#", "1"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "configuration_details.0.items.#", "1"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "configuration_details.0.items.0.config_key", "notify-keyspace-events"),
-				resource.TestCheckResourceAttr(singularDatasourceName, "configuration_details.0.items.0.config_value", "KEA"),
+				testAccCheckRedisOciCacheConfigSetItems(singularDatasourceName),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "default_config_set_id"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "description", "description2"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "display_name", "displayName2"),
@@ -251,6 +276,18 @@ func TestRedisOciCacheConfigSetResource_basic(t *testing.T) {
 			ResourceName:            resourceName,
 		},
 	})
+}
+
+func testAccCheckRedisOciCacheConfigSetItems(resourceName string) resource.TestCheckFunc {
+	return resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckResourceAttr(resourceName, "configuration_details.0.items.#", "2"),
+		resource.TestCheckTypeSetElemNestedAttrs(resourceName, "configuration_details.0.items.*", map[string]string{
+			"config_key": "notify-keyspace-events", "config_value": "KEA",
+		}),
+		resource.TestCheckTypeSetElemNestedAttrs(resourceName, "configuration_details.0.items.*", map[string]string{
+			"config_key": "maxmemory-policy", "config_value": "allkeys-lru",
+		}),
+	)
 }
 
 func testAccCheckRedisOciCacheConfigSetDestroy(s *terraform.State) error {

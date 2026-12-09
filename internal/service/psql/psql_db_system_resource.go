@@ -160,24 +160,6 @@ func PsqlDbSystemResource() *schema.Resource {
 				Computed:     true,
 				ValidateFunc: validation.StringLenBetween(1, 255),
 			},
-			"apply_config": {
-				Type:     schema.TypeString,
-				Optional: true,
-				ValidateFunc: validation.StringInSlice([]string{
-					"RESTART",
-					"RELOAD",
-				}, true),
-			},
-			"apply_change_mode_to_stand_alone": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
-				ValidateFunc: validation.StringInSlice([]string{
-					"IMMEDIATELY",
-					"REPLAY_PENDING_UPDATES",
-				}, true),
-				ConflictsWith: []string{"source.0.primary_db_system_id"},
-			},
 			"credentials": {
 				Type:          schema.TypeList,
 				Optional:      true,
@@ -239,6 +221,24 @@ func PsqlDbSystemResource() *schema.Resource {
 						// Computed
 					},
 				},
+			},
+			"apply_config": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ValidateFunc: validation.StringInSlice([]string{
+					"RESTART",
+					"RELOAD",
+				}, true),
+			},
+			"apply_change_mode_to_stand_alone": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ValidateFunc: validation.StringInSlice([]string{
+					"IMMEDIATELY",
+					"REPLAY_PENDING_UPDATES",
+				}, true),
+				ConflictsWith: []string{"source.0.primary_db_system_id"},
 			},
 			"defined_tags": {
 				Type:             schema.TypeMap,
@@ -306,92 +306,6 @@ func PsqlDbSystemResource() *schema.Resource {
 					},
 				},
 			},
-			"kerberos_auth_details": {
-				Type:     schema.TypeList,
-				Optional: true,
-				MaxItems: 1,
-				MinItems: 1,
-				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					return isKerberosDisabled(old, new, d)
-				},
-				Elem: &schema.Resource{
-					Schema: map[string]*schema.Schema{
-						// Required
-						"kind": {
-							Type:             schema.TypeString,
-							Required:         true,
-							DiffSuppressFunc: tfresource.EqualIgnoreCaseSuppressDiff,
-							ValidateFunc: validation.StringInSlice([]string{
-								"DISABLED",
-								"ENABLED",
-							}, true),
-						},
-
-						// Optional
-						"backup_credentials": {
-							Type:     schema.TypeList,
-							Optional: true,
-							Elem: &schema.Resource{
-								Schema: map[string]*schema.Schema{
-									// Required
-
-									// Optional
-									"keytab_secret_id": {
-										Type:     schema.TypeString,
-										Optional: true,
-									},
-									"keytab_secret_version": {
-										Type:             schema.TypeString,
-										Optional:         true,
-										ValidateFunc:     tfresource.ValidateInt64TypeString,
-										DiffSuppressFunc: tfresource.Int64StringDiffSuppressFunction,
-									},
-									"realm_name": {
-										Type:     schema.TypeString,
-										Optional: true,
-									},
-
-									// Computed
-								},
-							},
-							DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-								return isKerberosDisabled(old, new, d)
-							},
-						},
-						"credentials": {
-							Type:     schema.TypeList,
-							Optional: true,
-							Elem: &schema.Resource{
-								Schema: map[string]*schema.Schema{
-									// Required
-
-									// Optional
-									"keytab_secret_id": {
-										Type:     schema.TypeString,
-										Optional: true,
-									},
-									"keytab_secret_version": {
-										Type:             schema.TypeString,
-										Optional:         true,
-										ValidateFunc:     tfresource.ValidateInt64TypeString,
-										DiffSuppressFunc: tfresource.Int64StringDiffSuppressFunction,
-									},
-									"realm_name": {
-										Type:     schema.TypeString,
-										Optional: true,
-									},
-
-									// Computed
-								},
-							},
-							DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-								return isKerberosDisabled(old, new, d)
-							},
-						},
-						// Computed
-					},
-				},
-			},
 			"management_policy": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -400,6 +314,168 @@ func PsqlDbSystemResource() *schema.Resource {
 				MinItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"autoscaling_policy": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							MaxItems: 1,
+							MinItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"is_enabled": {
+										Type:     schema.TypeBool,
+										Required: true,
+									},
+									"targets": {
+										Type:     schema.TypeList,
+										Required: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"capacity": {
+													Type:     schema.TypeList,
+													Required: true,
+													MaxItems: 1,
+													MinItems: 1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"maximum_count": {
+																Type:     schema.TypeInt,
+																Required: true,
+															},
+															"minimum_count": {
+																Type:     schema.TypeInt,
+																Required: true,
+															},
+														},
+													},
+												},
+												"policies": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"policy_type": {
+																Type:             schema.TypeString,
+																Required:         true,
+																DiffSuppressFunc: tfresource.EqualIgnoreCaseSuppressDiff,
+																ValidateFunc: validation.StringInSlice([]string{
+																	"SCHEDULED",
+																	"THRESHOLD",
+																}, true),
+															},
+															"display_name": {
+																Type:     schema.TypeString,
+																Optional: true,
+																Computed: true,
+															},
+															"execution_schedule": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Computed: true,
+																MaxItems: 1,
+																MinItems: 1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"expression": {
+																			Type:     schema.TypeString,
+																			Optional: true,
+																			Computed: true,
+																		},
+																		"timezone": {
+																			Type:     schema.TypeString,
+																			Optional: true,
+																			Computed: true,
+																		},
+																	},
+																},
+															},
+															"is_enabled": {
+																Type:     schema.TypeBool,
+																Optional: true,
+																Computed: true,
+															},
+															"metric": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Computed: true,
+																MaxItems: 1,
+																MinItems: 1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"name": {
+																			Type:     schema.TypeString,
+																			Optional: true,
+																			Computed: true,
+																		},
+																		"source": {
+																			Type:     schema.TypeString,
+																			Optional: true,
+																			Computed: true,
+																		},
+																	},
+																},
+															},
+															"rules": {
+																Type:     schema.TypeList,
+																Optional: true,
+																Computed: true,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"adjustment_count": {
+																			Type:     schema.TypeInt,
+																			Optional: true,
+																			Computed: true,
+																		},
+																		"cool_down_in_seconds": {
+																			Type:     schema.TypeInt,
+																			Optional: true,
+																			Computed: true,
+																		},
+																		"direction": {
+																			Type:     schema.TypeString,
+																			Optional: true,
+																			Computed: true,
+																		},
+																		"evaluation_window_in_seconds": {
+																			Type:     schema.TypeInt,
+																			Optional: true,
+																			Computed: true,
+																		},
+																		"operator": {
+																			Type:     schema.TypeString,
+																			Optional: true,
+																			Computed: true,
+																		},
+																		"threshold": {
+																			Type:     schema.TypeFloat,
+																			Optional: true,
+																			Computed: true,
+																		},
+																	},
+																},
+															},
+															"target_capacity": {
+																Type:     schema.TypeInt,
+																Optional: true,
+																Computed: true,
+															},
+														},
+													},
+												},
+												"scaling_target": {
+													Type:             schema.TypeString,
+													Required:         true,
+													DiffSuppressFunc: tfresource.EqualIgnoreCaseSuppressDiff,
+													ValidateFunc: validation.StringInSlice([]string{
+														"READ_REPLICAS",
+													}, true),
+												},
+											},
+										},
+									},
+								},
+							},
+						},
 						// Required
 
 						// Optional
@@ -806,6 +882,92 @@ func PsqlDbSystemResource() *schema.Resource {
 					},
 				},
 			},
+			"kerberos_auth_details": {
+				Type:     schema.TypeList,
+				Optional: true,
+				MaxItems: 1,
+				MinItems: 1,
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					return isKerberosDisabled(old, new, d)
+				},
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						// Optional
+						"backup_credentials": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									// Required
+
+									// Optional
+									"keytab_secret_id": {
+										Type:     schema.TypeString,
+										Optional: true,
+									},
+									"keytab_secret_version": {
+										Type:             schema.TypeString,
+										Optional:         true,
+										ValidateFunc:     tfresource.ValidateInt64TypeString,
+										DiffSuppressFunc: tfresource.Int64StringDiffSuppressFunction,
+									},
+									"realm_name": {
+										Type:     schema.TypeString,
+										Optional: true,
+									},
+
+									// Computed
+								},
+							},
+							DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+								return isKerberosDisabled(old, new, d)
+							},
+						},
+						"credentials": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									// Required
+
+									// Optional
+									"keytab_secret_id": {
+										Type:     schema.TypeString,
+										Optional: true,
+									},
+									"keytab_secret_version": {
+										Type:             schema.TypeString,
+										Optional:         true,
+										ValidateFunc:     tfresource.ValidateInt64TypeString,
+										DiffSuppressFunc: tfresource.Int64StringDiffSuppressFunction,
+									},
+									"realm_name": {
+										Type:     schema.TypeString,
+										Optional: true,
+									},
+
+									// Computed
+								},
+							},
+							DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+								return isKerberosDisabled(old, new, d)
+							},
+						},
+
+						// Required
+						"kind": {
+							Type:             schema.TypeString,
+							Required:         true,
+							DiffSuppressFunc: tfresource.EqualIgnoreCaseSuppressDiff,
+							ValidateFunc: validation.StringInSlice([]string{
+								"DISABLED",
+								"ENABLED",
+							}, true),
+						},
+						// Computed
+					},
+				},
+			},
 			"lifecycle_details": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -832,6 +994,9 @@ func PsqlDbSystemResource() *schema.Resource {
 }
 
 func psqlDbSystemCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if err := psqlDbSystemAutoscalingTimezoneDiff(d); err != nil {
+		return err
+	}
 	if d.Id() == "" || !d.HasChange("db_version") {
 		return nil
 	}
@@ -1914,6 +2079,347 @@ func (s *PsqlDbSystemResourceCrud) ResetMasterUserPassword(ctx context.Context) 
 	return nil
 }
 
+func (s *PsqlDbSystemResourceCrud) mapToAutoscalingExecutionSchedule(fieldKeyFormat string) (oci_psql.AutoscalingExecutionSchedule, error) {
+	result := oci_psql.AutoscalingExecutionSchedule{}
+
+	if expression, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "expression")); ok {
+		tmp := expression.(string)
+		result.Expression = &tmp
+	}
+
+	if timezone, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "timezone")); ok {
+		tmp := timezone.(string)
+		result.Timezone = &tmp
+	}
+
+	return result, nil
+}
+
+func AutoscalingExecutionScheduleToMap(obj *oci_psql.AutoscalingExecutionSchedule) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.Expression != nil {
+		result["expression"] = string(*obj.Expression)
+	}
+
+	if obj.Timezone != nil {
+		result["timezone"] = string(*obj.Timezone)
+	}
+
+	return result
+}
+
+func (s *PsqlDbSystemResourceCrud) mapToAutoscalingMetric(fieldKeyFormat string) (oci_psql.AutoscalingMetric, error) {
+	result := oci_psql.AutoscalingMetric{}
+
+	if name, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "name")); ok {
+		result.Name = oci_psql.AutoscalingMetricNameEnum(name.(string))
+	}
+
+	if source, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "source")); ok {
+		result.Source = oci_psql.AutoscalingMetricSourceEnum(source.(string))
+	}
+
+	return result, nil
+}
+
+func AutoscalingMetricToMap(obj *oci_psql.AutoscalingMetric) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	result["name"] = string(obj.Name)
+
+	result["source"] = string(obj.Source)
+
+	return result
+}
+
+func (s *PsqlDbSystemResourceCrud) mapToAutoscalingPolicy(fieldKeyFormat string) (oci_psql.AutoscalingPolicy, error) {
+	result := oci_psql.AutoscalingPolicy{}
+
+	if isEnabled, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "is_enabled")); ok {
+		tmp := isEnabled.(bool)
+		result.IsEnabled = &tmp
+	}
+
+	if targets, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "targets")); ok {
+		interfaces := targets.([]interface{})
+		tmp := make([]oci_psql.AutoscalingTarget, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "targets"), stateDataIndex)
+			converted, err := s.mapToAutoscalingTarget(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "targets")) {
+			result.Targets = tmp
+		}
+	}
+
+	return result, nil
+}
+
+func AutoscalingPolicyToMap(obj *oci_psql.AutoscalingPolicy) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.IsEnabled != nil {
+		result["is_enabled"] = bool(*obj.IsEnabled)
+	}
+
+	targets := []interface{}{}
+	for _, item := range obj.Targets {
+		targets = append(targets, AutoscalingTargetToMap(item))
+	}
+	result["targets"] = targets
+
+	return result
+}
+
+func (s *PsqlDbSystemResourceCrud) mapToAutoscalingPolicyDetails(fieldKeyFormat string) (oci_psql.AutoscalingPolicyDetails, error) {
+	var baseObject oci_psql.AutoscalingPolicyDetails
+	//discriminator
+	policyTypeRaw, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "policy_type"))
+	var policyType string
+	if ok {
+		policyType = policyTypeRaw.(string)
+	} else {
+		policyType = "" // default value
+	}
+	switch strings.ToLower(policyType) {
+	case strings.ToLower("SCHEDULED"):
+		details := oci_psql.ScheduledAutoscalingPolicy{}
+		if executionSchedule, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "execution_schedule")); ok {
+			if tmpList := executionSchedule.([]interface{}); len(tmpList) > 0 {
+				fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "execution_schedule"), 0)
+				tmp, err := s.mapToAutoscalingExecutionSchedule(fieldKeyFormatNextLevel)
+				if err != nil {
+					return details, fmt.Errorf("unable to convert execution_schedule, encountered error: %v", err)
+				}
+				details.ExecutionSchedule = &tmp
+			}
+		}
+		if targetCapacity, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "target_capacity")); ok {
+			tmp := targetCapacity.(int)
+			details.TargetCapacity = &tmp
+		}
+		if displayName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "display_name")); ok {
+			tmp := displayName.(string)
+			details.DisplayName = &tmp
+		}
+		if isEnabled, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "is_enabled")); ok {
+			tmp := isEnabled.(bool)
+			details.IsEnabled = &tmp
+		}
+		baseObject = details
+	case strings.ToLower("THRESHOLD"):
+		details := oci_psql.ThresholdAutoscalingPolicy{}
+		if metric, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "metric")); ok {
+			if tmpList := metric.([]interface{}); len(tmpList) > 0 {
+				fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "metric"), 0)
+				tmp, err := s.mapToAutoscalingMetric(fieldKeyFormatNextLevel)
+				if err != nil {
+					return details, fmt.Errorf("unable to convert metric, encountered error: %v", err)
+				}
+				details.Metric = &tmp
+			}
+		}
+		if rules, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "rules")); ok {
+			interfaces := rules.([]interface{})
+			tmp := make([]oci_psql.AutoscalingThresholdRule, len(interfaces))
+			for i := range interfaces {
+				stateDataIndex := i
+				fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "rules"), stateDataIndex)
+				converted, err := s.mapToAutoscalingThresholdRule(fieldKeyFormatNextLevel)
+				if err != nil {
+					return details, err
+				}
+				tmp[i] = converted
+			}
+			if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "rules")) {
+				details.Rules = tmp
+			}
+		}
+		if displayName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "display_name")); ok {
+			tmp := displayName.(string)
+			details.DisplayName = &tmp
+		}
+		if isEnabled, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "is_enabled")); ok {
+			tmp := isEnabled.(bool)
+			details.IsEnabled = &tmp
+		}
+		baseObject = details
+	default:
+		return nil, fmt.Errorf("unknown policy_type '%v' was specified", policyType)
+	}
+	return baseObject, nil
+}
+
+func AutoscalingPolicyDetailsToMap(obj oci_psql.AutoscalingPolicyDetails) map[string]interface{} {
+	result := map[string]interface{}{}
+	switch v := (obj).(type) {
+	case oci_psql.ScheduledAutoscalingPolicy:
+		result["policy_type"] = "SCHEDULED"
+
+		if v.ExecutionSchedule != nil {
+			result["execution_schedule"] = []interface{}{AutoscalingExecutionScheduleToMap(v.ExecutionSchedule)}
+		}
+
+		if v.TargetCapacity != nil {
+			result["target_capacity"] = int(*v.TargetCapacity)
+		}
+	case oci_psql.ThresholdAutoscalingPolicy:
+		result["policy_type"] = "THRESHOLD"
+
+		if v.Metric != nil {
+			result["metric"] = []interface{}{AutoscalingMetricToMap(v.Metric)}
+		}
+
+		rules := []interface{}{}
+		for _, item := range v.Rules {
+			rules = append(rules, AutoscalingThresholdRuleToMap(item))
+		}
+		result["rules"] = rules
+	default:
+		log.Printf("[WARN] Received 'policy_type' of unknown type %v", obj)
+		return nil
+	}
+
+	if displayName := obj.GetDisplayName(); displayName != nil {
+		result["display_name"] = *displayName
+	}
+	if isEnabled := obj.GetIsEnabled(); isEnabled != nil {
+		result["is_enabled"] = *isEnabled
+	}
+
+	return result
+}
+
+func (s *PsqlDbSystemResourceCrud) mapToAutoscalingTarget(fieldKeyFormat string) (oci_psql.AutoscalingTarget, error) {
+	var baseObject oci_psql.AutoscalingTarget
+	//discriminator
+	scalingTargetRaw, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "scaling_target"))
+	var scalingTarget string
+	if ok {
+		scalingTarget = scalingTargetRaw.(string)
+	} else {
+		scalingTarget = "" // default value
+	}
+	switch strings.ToLower(scalingTarget) {
+	case strings.ToLower("READ_REPLICAS"):
+		details := oci_psql.ReadReplicasAutoscalingTarget{}
+		if capacity, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "capacity")); ok {
+			if tmpList := capacity.([]interface{}); len(tmpList) > 0 {
+				fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "capacity"), 0)
+				tmp, err := s.mapToReadReplicasAutoscalingTargetCapacity(fieldKeyFormatNextLevel)
+				if err != nil {
+					return details, fmt.Errorf("unable to convert capacity, encountered error: %v", err)
+				}
+				details.Capacity = &tmp
+			}
+		}
+		policies := s.D.Get(fmt.Sprintf(fieldKeyFormat, "policies")).([]interface{})
+		// The API requires an empty array, rather than null, to clear all policies.
+		details.Policies = make([]oci_psql.AutoscalingPolicyDetails, len(policies))
+		for i := range policies {
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "policies"), i)
+			converted, err := s.mapToAutoscalingPolicyDetails(fieldKeyFormatNextLevel)
+			if err != nil {
+				return details, err
+			}
+			details.Policies[i] = converted
+		}
+		baseObject = details
+	default:
+		return nil, fmt.Errorf("unknown scaling_target '%v' was specified", scalingTarget)
+	}
+	return baseObject, nil
+}
+
+func AutoscalingTargetToMap(obj oci_psql.AutoscalingTarget) map[string]interface{} {
+	result := map[string]interface{}{}
+	switch v := (obj).(type) {
+	case oci_psql.ReadReplicasAutoscalingTarget:
+		result["scaling_target"] = "READ_REPLICAS"
+
+		if v.Capacity != nil {
+			result["capacity"] = []interface{}{ReadReplicasAutoscalingTargetCapacityToMap(v.Capacity)}
+		}
+
+		policies := []interface{}{}
+		for _, item := range v.Policies {
+			policies = append(policies, AutoscalingPolicyDetailsToMap(item))
+		}
+		result["policies"] = policies
+	default:
+		log.Printf("[WARN] Received 'scaling_target' of unknown type %v", obj)
+		return nil
+	}
+
+	return result
+}
+
+func (s *PsqlDbSystemResourceCrud) mapToAutoscalingThresholdRule(fieldKeyFormat string) (oci_psql.AutoscalingThresholdRule, error) {
+	result := oci_psql.AutoscalingThresholdRule{}
+
+	if adjustmentCount, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "adjustment_count")); ok {
+		tmp := adjustmentCount.(int)
+		result.AdjustmentCount = &tmp
+	}
+
+	if coolDownInSeconds, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "cool_down_in_seconds")); ok {
+		tmp := coolDownInSeconds.(int)
+		result.CoolDownInSeconds = &tmp
+	}
+
+	if direction, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "direction")); ok {
+		result.Direction = oci_psql.AutoscalingThresholdRuleDirectionEnum(direction.(string))
+	}
+
+	if evaluationWindowInSeconds, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "evaluation_window_in_seconds")); ok {
+		tmp := evaluationWindowInSeconds.(int)
+		result.EvaluationWindowInSeconds = &tmp
+	}
+
+	if operator, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "operator")); ok {
+		result.Operator = oci_psql.AutoscalingThresholdRuleOperatorEnum(operator.(string))
+	}
+
+	if threshold, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "threshold")); ok {
+		tmp := threshold.(float64)
+		result.Threshold = &tmp
+	}
+
+	return result, nil
+}
+
+func AutoscalingThresholdRuleToMap(obj oci_psql.AutoscalingThresholdRule) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.AdjustmentCount != nil {
+		result["adjustment_count"] = int(*obj.AdjustmentCount)
+	}
+
+	if obj.CoolDownInSeconds != nil {
+		result["cool_down_in_seconds"] = int(*obj.CoolDownInSeconds)
+	}
+
+	result["direction"] = string(obj.Direction)
+
+	if obj.EvaluationWindowInSeconds != nil {
+		result["evaluation_window_in_seconds"] = int(*obj.EvaluationWindowInSeconds)
+	}
+
+	result["operator"] = string(obj.Operator)
+
+	if obj.Threshold != nil {
+		result["threshold"] = float64(*obj.Threshold)
+	}
+
+	return result
+}
+
 func (s *PsqlDbSystemResourceCrud) mapToBackupCopyPolicy(fieldKeyFormat string) (oci_psql.BackupCopyPolicy, error) {
 	result := oci_psql.BackupCopyPolicy{}
 
@@ -2534,6 +3040,17 @@ func KerberosCredentialToMap(obj oci_psql.KerberosCredential) map[string]interfa
 func (s *PsqlDbSystemResourceCrud) mapToManagementPolicyDetails(fieldKeyFormat string) (oci_psql.ManagementPolicyDetails, error) {
 	result := oci_psql.ManagementPolicyDetails{}
 
+	if autoscalingPolicy, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "autoscaling_policy")); ok {
+		if tmpList := autoscalingPolicy.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "autoscaling_policy"), 0)
+			tmp, err := s.mapToAutoscalingPolicy(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, fmt.Errorf("unable to convert autoscaling_policy, encountered error: %v", err)
+			}
+			result.AutoscalingPolicy = &tmp
+		}
+	}
+
 	if backupPolicy, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "backup_policy")); ok {
 		if tmpList := backupPolicy.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "backup_policy"), 0)
@@ -2566,6 +3083,10 @@ func (s *PsqlDbSystemResourceCrud) mapToManagementPolicyDetails(fieldKeyFormat s
 
 func ManagementPolicyToMap(obj *oci_psql.ManagementPolicy) map[string]interface{} {
 	result := map[string]interface{}{}
+
+	if obj.AutoscalingPolicy != nil {
+		result["autoscaling_policy"] = []interface{}{AutoscalingPolicyToMap(obj.AutoscalingPolicy)}
+	}
 
 	if obj.BackupPolicy != nil {
 		backupPolicyArray := []interface{}{}
@@ -2868,6 +3389,36 @@ func PitrPolicyToMap(obj *oci_psql.PitrPolicy) map[string]interface{} {
 	default:
 		log.Printf("[WARN] Received 'kind' of unknown type %v", *obj)
 		return nil
+	}
+
+	return result
+}
+
+func (s *PsqlDbSystemResourceCrud) mapToReadReplicasAutoscalingTargetCapacity(fieldKeyFormat string) (oci_psql.ReadReplicasAutoscalingTargetCapacity, error) {
+	result := oci_psql.ReadReplicasAutoscalingTargetCapacity{}
+
+	if maximumCount, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "maximum_count")); ok {
+		tmp := maximumCount.(int)
+		result.MaximumCount = &tmp
+	}
+
+	if minimumCount, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "minimum_count")); ok {
+		tmp := minimumCount.(int)
+		result.MinimumCount = &tmp
+	}
+
+	return result, nil
+}
+
+func ReadReplicasAutoscalingTargetCapacityToMap(obj *oci_psql.ReadReplicasAutoscalingTargetCapacity) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.MaximumCount != nil {
+		result["maximum_count"] = int(*obj.MaximumCount)
+	}
+
+	if obj.MinimumCount != nil {
+		result["minimum_count"] = int(*obj.MinimumCount)
 	}
 
 	return result

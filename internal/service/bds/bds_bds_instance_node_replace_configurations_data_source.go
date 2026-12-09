@@ -129,6 +129,10 @@ func (s *BdsBdsInstanceNodeReplaceConfigurationsDataSourceCrud) SetData() error 
 			bdsInstanceNodeReplaceConfiguration["level_type_details"] = nil
 		}
 
+		if r.Shape != nil {
+			bdsInstanceNodeReplaceConfiguration["shape"] = *r.Shape
+		}
+
 		bdsInstanceNodeReplaceConfiguration["state"] = r.LifecycleState
 
 		if r.TimeCreated != nil {

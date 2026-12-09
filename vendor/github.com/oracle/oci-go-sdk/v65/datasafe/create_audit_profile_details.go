@@ -52,6 +52,16 @@ type CreateAuditProfileDetails struct {
 	// potentially incurring additional charges. For more information, see Data Safe Price List (https://www.oracle.com/cloud/price-list/#data-safe).
 	IsOverrideGlobalPaidUsage *bool `mandatory:"false" json:"isOverrideGlobalPaidUsage"`
 
+	// Indicates whether audit retention settings specified at the target database or target database group level override the global retention settings.
+	// Target database group level retention settings will only override the target database level retention settings
+	// if isOverrideGlobalRetentionSetting is not set at target database level.
+	IsOverrideGlobalRetentionSetting *bool `mandatory:"false" json:"isOverrideGlobalRetentionSetting"`
+
+	// Indicates whether audit collection should continue on a target database audit trail
+	// after the target database is removed from this target database group.
+	// This property applies only to target database group audit profiles.
+	IsAuditTrailCollectionContinuedAfterMemberRemoval *bool `mandatory:"false" json:"isAuditTrailCollectionContinuedAfterMemberRemoval"`
+
 	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)
 	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`

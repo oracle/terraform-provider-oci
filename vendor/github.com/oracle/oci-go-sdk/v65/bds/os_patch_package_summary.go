@@ -107,24 +107,30 @@ type OsPatchPackageSummaryPackageTypeEnum string
 
 // Set of constants representing the allowable values for OsPatchPackageSummaryPackageTypeEnum
 const (
-	OsPatchPackageSummaryPackageTypeRpm   OsPatchPackageSummaryPackageTypeEnum = "RPM"
-	OsPatchPackageSummaryPackageTypePip   OsPatchPackageSummaryPackageTypeEnum = "PIP"
-	OsPatchPackageSummaryPackageTypePip3  OsPatchPackageSummaryPackageTypeEnum = "PIP3"
-	OsPatchPackageSummaryPackageTypePip38 OsPatchPackageSummaryPackageTypeEnum = "PIP3_8"
+	OsPatchPackageSummaryPackageTypeRpm    OsPatchPackageSummaryPackageTypeEnum = "RPM"
+	OsPatchPackageSummaryPackageTypePip    OsPatchPackageSummaryPackageTypeEnum = "PIP"
+	OsPatchPackageSummaryPackageTypePip3   OsPatchPackageSummaryPackageTypeEnum = "PIP3"
+	OsPatchPackageSummaryPackageTypePip38  OsPatchPackageSummaryPackageTypeEnum = "PIP3_8"
+	OsPatchPackageSummaryPackageTypePip39  OsPatchPackageSummaryPackageTypeEnum = "PIP3_9"
+	OsPatchPackageSummaryPackageTypePip312 OsPatchPackageSummaryPackageTypeEnum = "PIP3_12"
 )
 
 var mappingOsPatchPackageSummaryPackageTypeEnum = map[string]OsPatchPackageSummaryPackageTypeEnum{
-	"RPM":    OsPatchPackageSummaryPackageTypeRpm,
-	"PIP":    OsPatchPackageSummaryPackageTypePip,
-	"PIP3":   OsPatchPackageSummaryPackageTypePip3,
-	"PIP3_8": OsPatchPackageSummaryPackageTypePip38,
+	"RPM":     OsPatchPackageSummaryPackageTypeRpm,
+	"PIP":     OsPatchPackageSummaryPackageTypePip,
+	"PIP3":    OsPatchPackageSummaryPackageTypePip3,
+	"PIP3_8":  OsPatchPackageSummaryPackageTypePip38,
+	"PIP3_9":  OsPatchPackageSummaryPackageTypePip39,
+	"PIP3_12": OsPatchPackageSummaryPackageTypePip312,
 }
 
 var mappingOsPatchPackageSummaryPackageTypeEnumLowerCase = map[string]OsPatchPackageSummaryPackageTypeEnum{
-	"rpm":    OsPatchPackageSummaryPackageTypeRpm,
-	"pip":    OsPatchPackageSummaryPackageTypePip,
-	"pip3":   OsPatchPackageSummaryPackageTypePip3,
-	"pip3_8": OsPatchPackageSummaryPackageTypePip38,
+	"rpm":     OsPatchPackageSummaryPackageTypeRpm,
+	"pip":     OsPatchPackageSummaryPackageTypePip,
+	"pip3":    OsPatchPackageSummaryPackageTypePip3,
+	"pip3_8":  OsPatchPackageSummaryPackageTypePip38,
+	"pip3_9":  OsPatchPackageSummaryPackageTypePip39,
+	"pip3_12": OsPatchPackageSummaryPackageTypePip312,
 }
 
 // GetOsPatchPackageSummaryPackageTypeEnumValues Enumerates the set of values for OsPatchPackageSummaryPackageTypeEnum
@@ -143,6 +149,8 @@ func GetOsPatchPackageSummaryPackageTypeEnumStringValues() []string {
 		"PIP",
 		"PIP3",
 		"PIP3_8",
+		"PIP3_9",
+		"PIP3_12",
 	}
 }
 

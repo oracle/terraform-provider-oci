@@ -8,7 +8,6 @@ variable "private_key_path" {}
 variable "region" {}
 
 
-
 provider "oci" {
   tenancy_ocid     = var.tenancy_ocid
   user_ocid        = var.user_ocid

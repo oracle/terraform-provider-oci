@@ -119,6 +119,18 @@ variable "bds_instance_state" {
   default = "ACTIVE"
 }
 
+variable "domain1reservation_id" {}
+variable "domain2reservation_id" {}
+variable "domain3reservation_id" {}
+
+variable "move_instances_into_capacity_reservation_trigger" {
+  default = 0
+}
+
+variable "move_instances_out_of_capacity_reservation_trigger" {
+  default = 0
+}
+
 variable "nodes_instance_id" {
   description = "List of BDS nodes instance OCID to be removed."
   type = list(string)
@@ -142,6 +154,17 @@ provider "oci" {
   region           = var.region
 }
 
+resource "oci_bds_bds_capacity_reservation" "test_bds_capacity_reservation" {
+  compartment_id = var.compartment_id
+  display_name   = "${var.bds_instance_display_name}-reservation"
+
+  compute_capacity_reservations {
+    domain1reservation_id = var.domain1reservation_id
+    domain2reservation_id = var.domain2reservation_id
+    domain3reservation_id = var.domain3reservation_id
+  }
+}
+
 resource "oci_bds_bds_instance" "test_bds_instance" {
   #Required
   cluster_admin_password = var.bds_instance_cluster_admin_password // Comment this if secret_id usage is preferred.
@@ -157,6 +180,18 @@ resource "oci_bds_bds_instance" "test_bds_instance" {
   // bootstrap_script_url = var.bootstrap_script_url
   // remove_nodes = var.nodes_instance_id
   // is_force_remove_enabled = var.is_force_remove_enabled
+
+  bds_capacity_reservation_configurations {
+    bds_capacity_reservation_id = oci_bds_bds_capacity_reservation.test_bds_capacity_reservation.id
+    display_name                = "${var.bds_instance_display_name}-association"
+  }
+
+  move_instances_into_capacity_reservation_trigger   = var.move_instances_into_capacity_reservation_trigger
+  move_instances_out_of_capacity_reservation_trigger = var.move_instances_out_of_capacity_reservation_trigger
+
+  lifecycle {
+    ignore_changes = [bds_capacity_reservation_configurations]
+  }
 
   master_node {
     #Required

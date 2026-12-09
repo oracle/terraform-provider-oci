@@ -72,11 +72,13 @@ The following attributes are exported:
 		* `email` - The email address used by Oracle to send notifications regarding databases and infrastructure.
 	* `autonomous_database_name` - Autonomous Database's name.
 	* `autonomous_vm_cluster_display_name` - Autonomous VM cluster's user-friendly name.
-	* `db_workload` - The Autonomous Database workload type. The following values are valid:
-		* OLTP - indicates an Autonomous Transaction Processing database
-		* DW - indicates an Autonomous Data Warehouse database
-		* AJD - indicates an Autonomous JSON Database
-		* APEX - indicates an Autonomous Database with the Oracle APEX Application Development workload type.
+	* `db_workload` - The Autonomous AI Database workload type. The following values are valid:
+		* OLTP - indicates an Autonomous AI Transaction Processing database
+		* DW - indicates an Autonomous AI Lakehouse database
+		* AJD - indicates an Autonomous AI JSON Database
+		* APEX - indicates an Autonomous AI Database with the Oracle APEX Application Development workload type.
+		* LH - indicates an Oracle Autonomous AI Lakehouse database
+		* VEC - indicates an Autonomous AI Vector Database
 
 		**Note** Starting December 2026, DW will not be supported as a valid value for this parameter. When creating an Autonomous AI Database, if this parameter is not specified, the default value is `OLTP`.
 
@@ -87,4 +89,3 @@ The following attributes are exported:
 * `time_started` - The date and time the backup started.
 * `type` - The type of backup.
 * `vault_id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the Oracle Cloud Infrastructure [vault](https://docs.cloud.oracle.com/iaas/Content/KeyManagement/Concepts/keyoverview.htm#concepts). This parameter and `secretId` are required for Customer Managed Keys.
-

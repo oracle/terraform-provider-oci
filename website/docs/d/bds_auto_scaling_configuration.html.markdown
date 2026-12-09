@@ -18,7 +18,7 @@ Returns details of the autoscale configuration identified by the given ID.
 ```hcl
 data "oci_bds_auto_scaling_configuration" "test_auto_scaling_configuration" {
 	#Required
-	auto_scaling_configuration_id = oci_autoscaling_auto_scaling_configuration.test_auto_scaling_configuration.id
+	auto_scaling_configuration_id = var.auto_scaling_configuration_id
 	bds_instance_id = oci_bds_bds_instance.test_bds_instance.id
 }
 ```
@@ -27,7 +27,7 @@ data "oci_bds_auto_scaling_configuration" "test_auto_scaling_configuration" {
 
 The following arguments are supported:
 
-* `auto_scaling_configuration_id` - (Required) Unique Oracle-assigned identifier of the autoscale configuration.
+* `auto_scaling_configuration_id` - (Required) Unique Oracle-assigned identifier of the BDS autoscale configuration. Supply the configuration ID returned by the BDS API, not an OCI Compute autoscaling configuration ID.
 * `bds_instance_id` - (Required) The OCID of the cluster.
 
 
@@ -110,7 +110,20 @@ The following attributes are exported:
 	* `timezone` - The time zone of the execution schedule, in IANA time zone database name format
 	* `trigger_type` - The type of autoscaling trigger.
 * `secret_id` - The secretId for the clusterAdminPassword.
+* `shape` - Shape used for autoscaling, including the generic shape name when configured.
 * `state` - The state of the autoscale configuration.
 * `time_created` - The time the cluster was created, shown as an RFC 3339 formatted datetime string.
 * `time_updated` - The time the autoscale configuration was updated, shown as an RFC 3339 formatted datetime string. 
 
+## Listing autoscaling configurations
+
+Use the plural `oci_bds_auto_scaling_configurations` data source to list configurations for a BDS cluster and compartment. The returned `auto_scaling_configurations` items include `shape` when supplied by the service, including a configured generic shape.
+
+```hcl
+data "oci_bds_auto_scaling_configurations" "test_auto_scaling_configurations" {
+  bds_instance_id = var.bds_instance_id
+  compartment_id = var.compartment_id
+}
+```
+
+The list also returns each configuration's `id`, `display_name`, `node_type`, `state`, `time_created`, and `time_updated`. For full policy details, use the singular data source above with a configuration ID from the list.

@@ -15,6 +15,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -29,6 +31,9 @@ import (
 )
 
 type ociPluginProvider struct {
+	inProcessOptions                            InProcessOptions
+	inProcess                                   bool
+	terraformVersion                            string
 	configured                                  bool
 	auth                                        string
 	tenancyOcid                                 string
@@ -38,6 +43,7 @@ type ociPluginProvider struct {
 	privateKeyPath                              string
 	privateKeyPassword                          string
 	region                                      string
+	okeWorkloadIdentityTokenPath                string
 	workloadIdentityTokenPath                   string
 	tokenExchangeDomainURL                      string
 	tokenExchangeAuth                           string
@@ -52,9 +58,9 @@ type ociPluginProvider struct {
 	retryDurationSeconds                        int64
 	configFileProfile                           string
 	ignoreDefinedTags                           []string
-	realmSpecificServiceEndpointTemplateEnabled bool
+	realmSpecificServiceEndpointTemplateEnabled string
+	dualStackEndpointEnabled                    string
 	testTimeMaintenanceRebootDue                string
-	dualStackEndpointEnabled                    bool
 	retriesConfigFile                           string
 }
 
@@ -67,6 +73,7 @@ type ociProviderModel struct {
 	PrivateKeyPath                              types.String `tfsdk:"private_key_path"`
 	PrivateKeyPassword                          types.String `tfsdk:"private_key_password"`
 	Region                                      types.String `tfsdk:"region"`
+	OKEWorkloadIdentityTokenPath                types.String `tfsdk:"oke_workload_identity_token_path"`
 	WorkloadIdentityTokenPath                   types.String `tfsdk:"workload_identity_token_path"`
 	TokenExchangeDomainURL                      types.String `tfsdk:"token_exchange_domain_url"`
 	TokenExchangeAuth                           types.String `tfsdk:"token_exchange_auth"`
@@ -89,6 +96,19 @@ type ociProviderModel struct {
 
 func New() provider.Provider {
 	return &ociPluginProvider{}
+}
+
+// NewFrameworkProviderForInProcess returns a fresh Plugin Framework provider
+// whose configuration path does not mutate Terraform Provider OCI process
+// globals. Consumers must use default values for process-global options.
+func NewFrameworkProviderForInProcess() provider.Provider {
+	return &ociPluginProvider{inProcess: true}
+}
+
+// NewFrameworkProviderForInProcessWithOptions constructs an isolated Framework
+// provider with optional authentication dependencies.
+func NewFrameworkProviderForInProcessWithOptions(options InProcessOptions) provider.Provider {
+	return &ociPluginProvider{inProcess: true, inProcessOptions: options}
 }
 
 func (p *ociPluginProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
@@ -135,6 +155,9 @@ func (p *ociPluginProvider) Schema(ctx context.Context, req provider.SchemaReque
 			globalvar.RegionAttrName: schema.StringAttribute{
 				Optional:    true,
 				Description: descriptions[globalvar.RegionAttrName],
+			},
+			globalvar.OKEWorkloadIdentityTokenPathAttrName: schema.StringAttribute{
+				Optional: true, Description: descriptions[globalvar.OKEWorkloadIdentityTokenPathAttrName],
 			},
 			globalvar.WorkloadIdentityTokenPathAttrName: schema.StringAttribute{
 				Optional:    true,
@@ -223,6 +246,7 @@ func (p *ociPluginProvider) Schema(ctx context.Context, req provider.SchemaReque
 }
 
 func (p *ociPluginProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
+	p.terraformVersion = req.TerraformVersion
 	var config ociProviderModel
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
@@ -230,11 +254,29 @@ func (p *ociPluginProvider) Configure(ctx context.Context, req provider.Configur
 		return
 	}
 
+	// An unknown file path is an explicitly selected, unresolved credential
+	// source. Do not turn it into an empty string and use the pod's identity.
+	if config.OKEWorkloadIdentityTokenPath.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(
+			path.Root(globalvar.OKEWorkloadIdentityTokenPathAttrName),
+			"Unknown OKE token file path",
+			"oke_workload_identity_token_path must be known before configuring the OCI provider",
+		)
+		return
+	}
+
 	// Set Defaults from Env variables, if not provided in tf config
 	p.SetDefaults(&config)
+	if p.inProcess {
+		resp.Diagnostics.Append(p.setIgnoreDefinedTags(ctx, config.IgnoreDefinedTags)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
 	clients, err := p.SetProviderConfig()
 	if err != nil {
 		log.Println("PluginProvider Configure err....", err)
+		resp.Diagnostics.AddError("Unable to configure OCI provider", err.Error())
 		return
 	}
 
@@ -348,6 +390,7 @@ func (p *ociPluginProvider) SetDefaults(config *ociProviderModel) {
 	p.privateKeyPath = config.PrivateKeyPath.ValueString()
 	p.privateKeyPassword = config.PrivateKeyPassword.ValueString()
 	p.region = config.Region.ValueString()
+	p.okeWorkloadIdentityTokenPath = config.OKEWorkloadIdentityTokenPath.ValueString()
 	p.workloadIdentityTokenPath = config.WorkloadIdentityTokenPath.ValueString()
 	p.tokenExchangeDomainURL = config.TokenExchangeDomainURL.ValueString()
 	p.tokenExchangeAuth = config.TokenExchangeAuth.ValueString()
@@ -361,24 +404,64 @@ func (p *ociPluginProvider) SetDefaults(config *ociProviderModel) {
 	p.disableAutoRetries = config.DisableAutoRetries.ValueBool()
 	p.retryDurationSeconds = config.RetryDurationSeconds.ValueInt64()
 	p.configFileProfile = config.ConfigFileProfile.ValueString()
-	p.configured = true
-	tf_resource.RealmSpecificServiceEndpointTemplateEnabled = getStringFromFwBool(config.RealmSpecificServiceEndpointTemplateEnabled)
-	tf_resource.DualStackEndpointTemplateEnabled = getStringFromFwBool(config.DualStackEndpointEnabled)
+	p.realmSpecificServiceEndpointTemplateEnabled = getStringFromFwBool(config.RealmSpecificServiceEndpointTemplateEnabled)
+	p.dualStackEndpointEnabled = getStringFromFwBool(config.DualStackEndpointEnabled)
 	p.retriesConfigFile = config.RetriesConfigFile.ValueString()
+	p.configured = true
 
 }
 
+func (p *ociPluginProvider) setIgnoreDefinedTags(ctx context.Context, value types.List) diag.Diagnostics {
+	p.ignoreDefinedTags = nil
+	if value.IsNull() || value.IsUnknown() {
+		return nil
+	}
+	return value.ElementsAs(ctx, &p.ignoreDefinedTags, false)
+}
+
 func (p *ociPluginProvider) SetProviderConfig() (interface{}, error) {
-	//tf_resource.DefinedTagsToSuppress = IgnoreDefinedTags(req)
+	if p.inProcess {
+		if err := p.validateInProcessProviderConfig(); err != nil {
+			return nil, err
+		}
+	} else if err := p.setTerraformCLIProcessGlobals(); err != nil {
+		return nil, err
+	}
+
 	clients := &tf_client.OracleClients{
 		SdkClientMap:  make(map[string]interface{}, len(tf_client.OracleClientRegistrationsVar.RegisteredClients)),
 		Configuration: make(map[string]string),
 	}
 
+	sdkConfigProvider, err := p._GetSdkConfigProvider(clients)
+	if err != nil {
+		return nil, err
+	}
+
+	httpClient := BuildHttpClient()
+
+	configureClient, err := buildConfigureClientFn(sdkConfigProvider, httpClient, p.terraformVersion)
+	if err != nil {
+		return nil, err
+	}
+
+	err = tf_client.CreateSDKClients(clients, sdkConfigProvider, configureClient)
+	if err != nil {
+		return nil, err
+	}
+
+	return clients, nil
+}
+
+// setTerraformCLIProcessGlobals preserves the legacy Terraform CLI
+// configuration path. These settings remain process-global and must not be
+// applied when multiple provider instances are embedded in the same process.
+func (p *ociPluginProvider) setTerraformCLIProcessGlobals() error {
+	tf_resource.RealmSpecificServiceEndpointTemplateEnabled = p.realmSpecificServiceEndpointTemplateEnabled
+	tf_resource.DualStackEndpointTemplateEnabled = p.dualStackEndpointEnabled
+
 	disableAutoRetries := p.disableAutoRetries
-
 	retryDurationSeconds := p.retryDurationSeconds
-
 	if disableAutoRetries {
 		tf_resource.ShortRetryTime = 0
 		tf_resource.LongRetryTime = 0
@@ -391,35 +474,39 @@ func (p *ociPluginProvider) SetProviderConfig() (interface{}, error) {
 		tf_resource.ConfiguredRetryDuration = &val
 	}
 
-	retriesConfigFile := p.retriesConfigFile
-	if len(retriesConfigFile) > 0 {
-		err := tf_resource.SetRetriesConfig(retriesConfigFile)
-		if err != nil {
-			return nil, err
+	if len(p.retriesConfigFile) > 0 {
+		if err := tf_resource.SetRetriesConfig(p.retriesConfigFile); err != nil {
+			return err
 		}
 	}
 
-	sdkConfigProvider, err := p._GetSdkConfigProvider(clients)
-	if err != nil {
-		return nil, err
+	return nil
+}
+
+func (p *ociPluginProvider) validateInProcessProviderConfig() error {
+	unsupported := make([]string, 0, 6)
+	if len(p.ignoreDefinedTags) != 0 {
+		unsupported = append(unsupported, globalvar.DefinedTagsToIgnore)
 	}
-
-	httpClient := BuildHttpClient()
-
-	// beware: global variable `configureClient` set here--used elsewhere outside this execution path
-	tf_client.ConfigureClientVar, err = BuildConfigureClientFn(sdkConfigProvider, httpClient)
-	if err != nil {
-		return nil, err
+	if p.realmSpecificServiceEndpointTemplateEnabled != "" {
+		unsupported = append(unsupported, globalvar.RealmSpecificServiceEndpointTemplateEnabled)
 	}
-
-	err = tf_client.CreateSDKClients(clients, sdkConfigProvider, tf_client.ConfigureClientVar)
-	if err != nil {
-		return nil, err
+	if p.dualStackEndpointEnabled != "" {
+		unsupported = append(unsupported, globalvar.DualStackEndpointEnabled)
 	}
-
-	AvoidWaitingForDeleteTarget, _ = strconv.ParseBool(utils.GetEnvSettingWithDefault("avoid_waiting_for_delete_target", "false"))
-
-	return clients, nil
+	if p.disableAutoRetries {
+		unsupported = append(unsupported, globalvar.DisableAutoRetriesAttrName)
+	}
+	if p.retryDurationSeconds != 0 {
+		unsupported = append(unsupported, globalvar.RetryDurationSecondsAttrName)
+	}
+	if p.retriesConfigFile != "" {
+		unsupported = append(unsupported, globalvar.RetriesConfigFile)
+	}
+	if len(unsupported) != 0 {
+		return fmt.Errorf("provider-global option(s) are not supported for in-process use: %s", strings.Join(unsupported, ", "))
+	}
+	return nil
 }
 
 func (p *ociPluginProvider) _GetSdkConfigProvider(clients *tf_client.OracleClients) (oci_common.ConfigurationProvider, error) {
@@ -434,6 +521,11 @@ func (p *ociPluginProvider) _GetSdkConfigProvider(clients *tf_client.OracleClien
 	configProvider := ConfigProvider{p}
 	if region, error := configProvider.Region(); error == nil {
 		clients.Configuration["region"] = region
+	}
+	if p.inProcessOptions.OKEWorkloadIdentityTokenProvider != nil || p.okeWorkloadIdentityTokenPath != "" {
+		// A selected tenant identity is exclusive: do not compose ambient
+		// credentials into this authentication path.
+		return configProviders[0], nil
 	}
 
 	//In GoSDK, the first step is to check if AuthType exists,
@@ -482,6 +574,10 @@ func (p *ociPluginProvider) CheckIncompatibleAttrsForApiKeyAuthFw() ([]string, b
 }
 
 func (p *ociPluginProvider) _getConfigProviders() ([]oci_common.ConfigurationProvider, error) {
+	optionsForInstance, err := p.inProcessOptions.withOKETokenPath(p.auth, p.okeWorkloadIdentityTokenPath)
+	if err != nil {
+		return nil, err
+	}
 	var configProviders []oci_common.ConfigurationProvider
 
 	auth := strings.ToLower(p.auth)
@@ -598,7 +694,7 @@ func (p *ociPluginProvider) _getConfigProviders() ([]oci_common.ConfigurationPro
 		}
 		configProviders = append(configProviders, resourcePrincipalAuthConfigProvider)
 	case strings.ToLower(globalvar.AuthOKEWorkloadIdentity):
-		okeWorkloadIdentityConfigProvider, err := newOKEWorkloadIdentityConfigurationProvider(p.region)
+		okeWorkloadIdentityConfigProvider, err := optionsForInstance.okeConfigurationProvider(p.region)
 		if err != nil {
 			return nil, fmt.Errorf("can not get oke workload indentity based auth config provider: %w", err)
 		}

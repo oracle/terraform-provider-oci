@@ -91,7 +91,7 @@ func (client *DatabaseRecoveryClient) ConfigurationProvider() *common.Configurat
 	return client.config
 }
 
-// CancelLongTermBackup Cancels a long-term backup that is being created or scheduled to be created. You must specify the unique identifier or OCID of the long-term backup that you want to cancel. You can cancel a long-term backup only if the current state of the backup resource is WAITING_FOR_BACKUP_FROM_DB, or SCHEDULED_FOR_ARCHIVAL, or ARCHIVAL_IN_PROGRESS.
+// CancelLongTermBackup Cancels a long-term backup that is being created or scheduled to be created. You must specify the unique identifier or OCID of the long-term backup that you want to cancel. You can cancel a long-term backup only if the current state of the backup resource is `WAITING_FOR_BACKUP_FROM_DB`, or `SCHEDULED_FOR_ARCHIVAL`, or `ARCHIVAL_IN_PROGRESS`.
 //
 // # See also
 //
@@ -533,6 +533,10 @@ func (client DatabaseRecoveryClient) createLongTermBackup(ctx context.Context, r
 }
 
 // CreateProtectedDatabase Creates a new Protected Database.
+// When a Protected Database is created using a protection policy that has cross-region replication enabled,
+// Recovery Service allocates the Protected Database in the source region and automatically creates a replica
+// in the target region. Replication begins automatically.
+// If replica creation in the target region fails, the create operation fails.
 //
 // # See also
 //
@@ -721,7 +725,7 @@ func (client DatabaseRecoveryClient) createRecoveryServiceSubnet(ctx context.Con
 	return response, err
 }
 
-// DeleteLongTermBackup Deletes a long-term backup. You can delete a long-term backup only if the current state of the backup is ACTIVE, FAILED, or CANCELED.
+// DeleteLongTermBackup Deletes a long-term backup. You can delete a long-term backup only if the current state of the backup is `ACTIVE`, `FAILED`, or `CANCELED`.
 //
 // # See also
 //
@@ -1779,7 +1783,78 @@ func (client DatabaseRecoveryClient) scheduleProtectedDatabaseDeletion(ctx conte
 	return response, err
 }
 
-// UpdateLongTermBackup Updates the specified long term backup.
+// SummarizeProtectedDatabaseAnalytics Returns aggregated metrics, grouped by requested dimensions, for protected databases in a specified compartment.
+// For example:
+//
+//	`{
+//	  "items": [
+//	    {
+//	      "dimensions": { "protectionPolicyId": "ocid1.policy.silver.." },
+//	      "metricName": "count",
+//	      "value": 21,
+//	      "metadata": { "displayName": "Silver", "retentionDays": 35, "isPredefinedPolicy": true }
+//	    },
+//	    ...
+//	  ]
+//	}`
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/recovery/SummarizeProtectedDatabaseAnalytics.go.html to see an example of how to use SummarizeProtectedDatabaseAnalytics API.
+// A default retry strategy applies to this operation SummarizeProtectedDatabaseAnalytics()
+func (client DatabaseRecoveryClient) SummarizeProtectedDatabaseAnalytics(ctx context.Context, request SummarizeProtectedDatabaseAnalyticsRequest) (response SummarizeProtectedDatabaseAnalyticsResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.DefaultRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+	ociResponse, err = common.Retry(ctx, request, client.summarizeProtectedDatabaseAnalytics, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = SummarizeProtectedDatabaseAnalyticsResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = SummarizeProtectedDatabaseAnalyticsResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(SummarizeProtectedDatabaseAnalyticsResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into SummarizeProtectedDatabaseAnalyticsResponse")
+	}
+	return
+}
+
+// summarizeProtectedDatabaseAnalytics implements the OCIOperation interface (enables retrying operations)
+func (client DatabaseRecoveryClient) summarizeProtectedDatabaseAnalytics(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodGet, "/protectedDatabaseAnalytics", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response SummarizeProtectedDatabaseAnalyticsResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "databaseRecovery", "SummarizeProtectedDatabaseAnalytics")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/recovery-service/20210216/ProtectedDatabaseAnalyticsCollection/SummarizeProtectedDatabaseAnalytics"
+		err = common.PostProcessServiceError(err, "DatabaseRecovery", "SummarizeProtectedDatabaseAnalytics", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
+// UpdateLongTermBackup Performs an update of a specified long-term backup.
 //
 // # See also
 //
@@ -1837,7 +1912,9 @@ func (client DatabaseRecoveryClient) updateLongTermBackup(ctx context.Context, r
 	return response, err
 }
 
-// UpdateProtectedDatabase Updates the Protected Database
+// UpdateProtectedDatabase Updates the Protected Database.
+// Updating an existing Protected Database from a policy without replication to a policy with replication is supported.
+// In that case, a replica is automatically created in the target region and replication begins automatically.
 //
 // # See also
 //

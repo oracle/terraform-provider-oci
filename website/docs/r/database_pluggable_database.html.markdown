@@ -4,7 +4,7 @@ layout: "oci"
 page_title: "Oracle Cloud Infrastructure: oci_database_pluggable_database"
 sidebar_current: "docs-oci-resource-database-pluggable_database"
 description: |-
-  Provides the Pluggable Database resource in Oracle Cloud Infrastructure Database service
+  Provides the Pluggable Database resource in Oracle Cloud Infrastructure Database service.
 ---
 
 # oci_database_pluggable_database
@@ -52,6 +52,15 @@ resource "oci_database_pluggable_database" "test_pluggable_database" {
 	should_create_pdb_backup = var.pluggable_database_should_create_pdb_backup
 	should_pdb_admin_account_be_locked = var.pluggable_database_should_pdb_admin_account_be_locked
 	tde_wallet_password = var.pluggable_database_tde_wallet_password
+	workload_identity_config {
+
+		#Optional
+		provider_configs {
+			#Required
+			desired_state = var.pluggable_database_workload_identity_config_provider_configs_desired_state
+			pluggable_database_provider = var.pluggable_database_workload_identity_config_provider_configs_pluggable_database_provider
+		}
+	}
 }
 ```
 
@@ -82,6 +91,10 @@ The following arguments are supported:
 * `should_create_pdb_backup` - (Optional) Indicates whether to take Pluggable Database Backup after the operation.
 * `should_pdb_admin_account_be_locked` - (Optional) The locked mode of the pluggable database admin account. If false, the user needs to provide the PDB Admin Password to connect to it. If true, the pluggable database will be locked and user cannot login to it.
 * `tde_wallet_password` - (Optional) The existing TDE wallet password of the CDB.
+* `workload_identity_config` - (Optional) (Updatable) The Workload Identity Configuration details to enable on the DB layer.
+	* `provider_configs` - (Optional) (Updatable) Zero or more cloud provider workload identity configurations for this PDB.
+		* `desired_state` - (Required) (Updatable) Whether workload identity configuration must be enabled or not.
+		* `pluggable_database_provider` - (Required) (Updatable) Cloud provider for the workload identity configuration.
 * `convert_to_regular_trigger` - (Optional) (Updatable) An optional property when incremented triggers Convert To Regular. Could be set to any integer value.
 * `refresh_trigger` - (Optional) (Updatable) An optional property when incremented triggers Refresh. Could be set to any integer value.
 * `rotate_key_trigger` - (Optional) (Updatable) An optional property when incremented triggers Rotate Key. Could be set to any integer value.
@@ -119,6 +132,10 @@ The following attributes are exported:
 * `state` - The current state of the pluggable database.
 * `system_tags` - System tags for this resource. Each key is predefined and scoped to a namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm).
 * `time_created` - The date and time the pluggable database was created.
+* `workload_identity_config` - The Workload Identity Configuration details to enable on the DB layer. 
+	* `provider_configs` - Zero or more cloud provider workload identity configurations for this PDB. 
+		* `desired_state` - Whether workload identity configuration must be enabled or not. 
+		* `pluggable_database_provider` - Cloud provider for the workload identity configuration.
 * `patch_version` - The patch version of the pluggable database.
 
 ## Timeouts

@@ -49,6 +49,7 @@ var (
 		"display_name":    acctest.Representation{RepType: acctest.Required, Create: `displayName18-test-1`, Update: `displayName19-test`},
 		"parent_id":       acctest.Representation{RepType: acctest.Required, Create: `${var.report_ocid}`},
 		"summary":         acctest.RepresentationGroup{RepType: acctest.Required, Group: reportDefinitionSummaryRepresentation},
+		"attestations":    acctest.RepresentationGroup{RepType: acctest.Optional, Group: DataSafeReportDefinitionAttestationsRepresentation},
 		"description":     acctest.Representation{RepType: acctest.Optional, Create: `description`, Update: `description2`},
 		"lifecycle":       acctest.RepresentationGroup{RepType: acctest.Required, Group: ignoreReportDefinitionSystemTagsChangesRep},
 	}
@@ -81,6 +82,9 @@ var (
 	}
 	ignoreReportDefinitionSystemTagsChangesRep = map[string]interface{}{
 		"ignore_changes": acctest.Representation{RepType: acctest.Required, Create: []string{`system_tags`, `defined_tags`, `compliance_standards`}},
+	}
+	DataSafeReportDefinitionAttestationsRepresentation = map[string]interface{}{
+		"text": acctest.Representation{RepType: acctest.Required, Create: `text`, Update: `text2`},
 	}
 
 	DataSafeReportDefinitionResourceDependencies = ""
@@ -119,7 +123,6 @@ func TestDataSafeReportDefinitionResource_basic(t *testing.T) {
 		{
 			Config: config + compartmentIdVariableStr + reportDefIdVariableStr + targetIdVariableStr + DataSafeReportDefinitionResourceDependencies +
 				acctest.GenerateResourceFromRepresentationMap("oci_data_safe_report_definition", "test_report_definition", acctest.Required, acctest.Create, reportDefinitionRepresentation),
-			ExpectNonEmptyPlan: true,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "column_filters.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.0.expressions.#", "1"),
@@ -158,8 +161,9 @@ func TestDataSafeReportDefinitionResource_basic(t *testing.T) {
 		{
 			Config: config + compartmentIdVariableStr + reportDefIdVariableStr + targetIdVariableStr + DataSafeReportDefinitionResourceDependencies +
 				acctest.GenerateResourceFromRepresentationMap("oci_data_safe_report_definition", "test_report_definition", acctest.Optional, acctest.Create, reportDefinitionRepresentation),
-			ExpectNonEmptyPlan: true,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "attestations.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "attestations.0.text", "text"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.0.expressions.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.0.field_name", "targetId"),
@@ -209,8 +213,9 @@ func TestDataSafeReportDefinitionResource_basic(t *testing.T) {
 					acctest.RepresentationCopyWithNewProperties(reportDefinitionRepresentation, map[string]interface{}{
 						"compartment_id": acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id_for_update}`},
 					})),
-			ExpectNonEmptyPlan: true,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "attestations.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "attestations.0.text", "text"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.0.expressions.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.0.field_name", "targetId"),
@@ -255,8 +260,9 @@ func TestDataSafeReportDefinitionResource_basic(t *testing.T) {
 		{
 			Config: config + compartmentIdVariableStr + reportDefIdVariableStr + targetIdVariableStr + DataSafeReportDefinitionResourceDependencies +
 				acctest.GenerateResourceFromRepresentationMap("oci_data_safe_report_definition", "test_report_definition", acctest.Optional, acctest.Update, reportDefinitionRepresentation),
-			ExpectNonEmptyPlan: true,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "attestations.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "attestations.0.text", "text2"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.0.expressions.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "column_filters.0.field_name", "targetId"),
@@ -302,7 +308,6 @@ func TestDataSafeReportDefinitionResource_basic(t *testing.T) {
 				acctest.GenerateDataSourceFromRepresentationMap("oci_data_safe_report_definitions", "test_report_definitions", acctest.Optional, acctest.Update, DataSafereportDefinitionDataSourceRepresentation) +
 				compartmentIdVariableStr + reportDefIdVariableStr + targetIdVariableStr + DataSafeReportDefinitionResourceDependencies +
 				acctest.GenerateResourceFromRepresentationMap("oci_data_safe_report_definition", "test_report_definition", acctest.Optional, acctest.Update, reportDefinitionRepresentation),
-			ExpectNonEmptyPlan: true,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 
 				resource.TestCheckResourceAttr(datasourceName, "compartment_id", compartmentId),
@@ -315,10 +320,12 @@ func TestDataSafeReportDefinitionResource_basic(t *testing.T) {
 			Config: config +
 				acctest.GenerateDataSourceFromRepresentationMap("oci_data_safe_report_definition", "test_report_definition", acctest.Required, acctest.Create, DataSafereportDefinitionSingularDataSourceRepresentation) +
 				compartmentIdVariableStr + reportDefIdVariableStr + targetIdVariableStr + DataSafeReportDefinitionResourceConfig,
-			ExpectNonEmptyPlan: true,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "report_definition_id"),
 
+				resource.TestCheckResourceAttr(singularDatasourceName, "attestations.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "attestations.0.text", "text2"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "category"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "column_filters.#", "1"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "column_filters.0.expressions.#", "1"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "column_filters.0.field_name", "targetId"),
@@ -354,8 +361,7 @@ func TestDataSafeReportDefinitionResource_basic(t *testing.T) {
 		},
 		// remove singular datasource from previous step so that it doesn't conflict with import tests
 		{
-			Config:             config + compartmentIdVariableStr + reportDefIdVariableStr + targetIdVariableStr + DataSafeReportDefinitionResourceConfig,
-			ExpectNonEmptyPlan: true,
+			Config: config + compartmentIdVariableStr + reportDefIdVariableStr + targetIdVariableStr + DataSafeReportDefinitionResourceConfig,
 		},
 		// verify resource import
 		{

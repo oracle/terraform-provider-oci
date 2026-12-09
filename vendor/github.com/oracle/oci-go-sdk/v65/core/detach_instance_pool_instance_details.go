@@ -38,6 +38,11 @@ type DetachInstancePoolInstanceDetails struct {
 	// Whether to permanently terminate (delete) the instance and its attached boot volume
 	// when detaching it from the instance pool. Default is `false`.
 	IsAutoTerminate *bool `mandatory:"false" json:"isAutoTerminate"`
+
+	// The detach mode. `STANDARD` preserves the existing detach behavior. `RECOVERY` permits
+	// recovery detach for an enabled tenancy and an eligible non-running pool instance.
+	// Default is `STANDARD`.
+	DetachMode DetachInstancePoolInstanceDetailsDetachModeEnum `mandatory:"false" json:"detachMode,omitempty"`
 }
 
 func (m DetachInstancePoolInstanceDetails) String() string {
@@ -50,8 +55,53 @@ func (m DetachInstancePoolInstanceDetails) String() string {
 func (m DetachInstancePoolInstanceDetails) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingDetachInstancePoolInstanceDetailsDetachModeEnum(string(m.DetachMode)); !ok && m.DetachMode != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for DetachMode: %s. Supported values are: %s.", m.DetachMode, strings.Join(GetDetachInstancePoolInstanceDetailsDetachModeEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}
 	return false, nil
+}
+
+// DetachInstancePoolInstanceDetailsDetachModeEnum Enum with underlying type: string
+type DetachInstancePoolInstanceDetailsDetachModeEnum string
+
+// Set of constants representing the allowable values for DetachInstancePoolInstanceDetailsDetachModeEnum
+const (
+	DetachInstancePoolInstanceDetailsDetachModeStandard DetachInstancePoolInstanceDetailsDetachModeEnum = "STANDARD"
+	DetachInstancePoolInstanceDetailsDetachModeRecovery DetachInstancePoolInstanceDetailsDetachModeEnum = "RECOVERY"
+)
+
+var mappingDetachInstancePoolInstanceDetailsDetachModeEnum = map[string]DetachInstancePoolInstanceDetailsDetachModeEnum{
+	"STANDARD": DetachInstancePoolInstanceDetailsDetachModeStandard,
+	"RECOVERY": DetachInstancePoolInstanceDetailsDetachModeRecovery,
+}
+
+var mappingDetachInstancePoolInstanceDetailsDetachModeEnumLowerCase = map[string]DetachInstancePoolInstanceDetailsDetachModeEnum{
+	"standard": DetachInstancePoolInstanceDetailsDetachModeStandard,
+	"recovery": DetachInstancePoolInstanceDetailsDetachModeRecovery,
+}
+
+// GetDetachInstancePoolInstanceDetailsDetachModeEnumValues Enumerates the set of values for DetachInstancePoolInstanceDetailsDetachModeEnum
+func GetDetachInstancePoolInstanceDetailsDetachModeEnumValues() []DetachInstancePoolInstanceDetailsDetachModeEnum {
+	values := make([]DetachInstancePoolInstanceDetailsDetachModeEnum, 0)
+	for _, v := range mappingDetachInstancePoolInstanceDetailsDetachModeEnum {
+		values = append(values, v)
+	}
+	return values
+}
+
+// GetDetachInstancePoolInstanceDetailsDetachModeEnumStringValues Enumerates the set of values in String for DetachInstancePoolInstanceDetailsDetachModeEnum
+func GetDetachInstancePoolInstanceDetailsDetachModeEnumStringValues() []string {
+	return []string{
+		"STANDARD",
+		"RECOVERY",
+	}
+}
+
+// GetMappingDetachInstancePoolInstanceDetailsDetachModeEnum performs case Insensitive comparison on enum value and return the desired enum
+func GetMappingDetachInstancePoolInstanceDetailsDetachModeEnum(val string) (DetachInstancePoolInstanceDetailsDetachModeEnum, bool) {
+	enum, ok := mappingDetachInstancePoolInstanceDetailsDetachModeEnumLowerCase[strings.ToLower(val)]
+	return enum, ok
 }

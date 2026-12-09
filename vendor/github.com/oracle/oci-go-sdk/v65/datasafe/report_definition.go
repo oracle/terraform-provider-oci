@@ -57,6 +57,9 @@ type ReportDefinition struct {
 	// Additional SCIM filters used to define the report.
 	ScimFilter *string `mandatory:"false" json:"scimFilter"`
 
+	// Ordered attestation statements to persist with the report definition.
+	Attestations []ReportDefinitionAttestation `mandatory:"false" json:"attestations"`
+
 	// An array of column objects in the order (left to right) displayed in the report. A column object stores all information about a column, including the name displayed on the UI, corresponding field name in the data source, data type of the column, and column visibility (if the column is visible to the user).
 	ColumnInfo []Column `mandatory:"false" json:"columnInfo"`
 

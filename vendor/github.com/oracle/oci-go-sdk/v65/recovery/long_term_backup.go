@@ -66,14 +66,14 @@ type LongTermBackup struct {
 	// More details on the state of the backup when it is in Creating lifecycleState.
 	LifecycleSubstate LongTermBackupLifecycleSubstateEnum `mandatory:"false" json:"lifecycleSubstate,omitempty"`
 
-	// A detailed message about the current lifecycle state of the long-term backup. For example, it can be used to provide actionable information for a resource in a Failed state.
+	// A detailed message about the current lifecycle state of the long-term backup.
 	LifecycleDetails *string `mandatory:"false" json:"lifecycleDetails"`
 
 	// Recovery Manager (RMAN) assigned unique identifier for the long-term backup.
 	RmanTag *string `mandatory:"false" json:"rmanTag"`
 
-	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
-	// Example: `{"bar-key": "value"}`
+	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm).
+	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
 
 	// Defined tags for this resource. Each key is predefined and scoped to a namespace.

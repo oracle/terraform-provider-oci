@@ -51,7 +51,7 @@ The following arguments are supported:
 
 * `autonomous_database_id` - (Required) The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the Autonomous AI Database backup.
 * `backup_destination_details` - (Optional) Backup destination details
-	* `backup_retention_policy_on_terminate` - (Optional) Defines the automatic and manual backup retention policy for the Autonomous Database termination.  The retention policy set on the Autonomous Container Database is not applicable for cross region remote backups and backups hosted on recovery Appliance backup destination. Options are 'RETAIN_PER_RETENTION_WINDOW' or 'RETAIN_FOR_72_HOURS'.The default value is 'RETAIN_FOR_72_HOURS'. 
+	* `backup_retention_policy_on_terminate` - (Optional) Defines the automatic and manual backup retention policy for the Autonomous AI Database termination.  The retention policy set on the Autonomous Container Database is not applicable for cross region remote backups and backups hosted on recovery Appliance backup destination. Options are 'RETAIN_PER_RETENTION_WINDOW' or 'RETAIN_FOR_72_HOURS'.The default value is 'RETAIN_FOR_72_HOURS'. 
 	* `dbrs_policy_id` - (Optional) The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the DBRS policy used for backup.
 	* `id` - (Optional) The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the backup destination.
 	* `internet_proxy` - (Optional) Proxy URL to connect to object store.
@@ -75,7 +75,7 @@ The following attributes are exported:
 
 * `autonomous_database_id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the Autonomous AI Database.
 * `backup_destination_details` - Backup destination details
-	* `backup_retention_policy_on_terminate` - Defines the automatic and manual backup retention policy for the Autonomous Database termination.  The retention policy set on the Autonomous Container Database is not applicable for cross region remote backups and backups hosted on recovery Appliance backup destination. Options are 'RETAIN_PER_RETENTION_WINDOW' or 'RETAIN_FOR_72_HOURS'.The default value is 'RETAIN_FOR_72_HOURS'. 
+	* `backup_retention_policy_on_terminate` - Defines the automatic and manual backup retention policy for the Autonomous AI Database termination.  The retention policy set on the Autonomous Container Database is not applicable for cross region remote backups and backups hosted on recovery Appliance backup destination. Options are 'RETAIN_PER_RETENTION_WINDOW' or 'RETAIN_FOR_72_HOURS'.The default value is 'RETAIN_FOR_72_HOURS'. 
 	* `dbrs_policy_id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the DBRS policy used for backup.
 	* `id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the backup destination.
 	* `internet_proxy` - Proxy URL to connect to object store.
@@ -103,21 +103,23 @@ The following attributes are exported:
 * `region` - Name of the region in which backup is taken in.
 * `retention_period_in_days` - Retention period, in days, for long-term backups
 * `size_in_tbs` - The backup size in terrabytes (TB).
-* `source_database_details` - Source Autonomous Database details.
+* `source_database_details` - Source Autonomous AI Database details.
 	* `autonomous_container_database_customer_contacts` - Customer Contacts for the Autonomous Container Database. Setting this to an empty list removes all customer contacts. 
 		* `email` - The email address used by Oracle to send notifications regarding databases and infrastructure.
 	* `autonomous_container_database_display_name` - The user-provided name for the Autonomous Container Database.
 	* `autonomous_container_database_dst_file_version` - DST Time-Zone File version of the Autonomous Container Database.
 	* `autonomous_container_database_name` - Autonomous Container Database name.
-	* `autonomous_database_customer_contacts` - Customer Contacts for the Autonomous Database.
+	* `autonomous_database_customer_contacts` - Customer Contacts for the Autonomous AI Database.
 		* `email` - The email address used by Oracle to send notifications regarding databases and infrastructure.
-	* `autonomous_database_name` - Autonomous Database's name.
+	* `autonomous_database_name` - Autonomous AI Database's name.
 	* `autonomous_vm_cluster_display_name` - Autonomous VM cluster's user-friendly name.
-	* `db_workload` - The Autonomous Database workload type. The following values are valid:
-		* OLTP - indicates an Autonomous Transaction Processing database
-		* DW - indicates an Autonomous Data Warehouse database
-		* AJD - indicates an Autonomous JSON Database
-		* APEX - indicates an Autonomous Database with the Oracle APEX Application Development workload type.
+	* `db_workload` - The Autonomous AI Database workload type. The following values are valid:
+		* OLTP - indicates an Autonomous AI Transaction Processing database
+		* DW - indicates an Autonomous AI Lakehouse database
+		* AJD - indicates an Autonomous AI JSON Database
+		* APEX - indicates an Autonomous AI Database with the Oracle APEX Application Development workload type.
+		* LH - indicates an Oracle Autonomous AI Lakehouse database
+		* VEC - indicates an Autonomous AI Vector Database
 
 		**Note** Starting December 2026, DW will not be supported as a valid value for this parameter. When creating an Autonomous AI Database, if this parameter is not specified, the default value is `OLTP`.
 

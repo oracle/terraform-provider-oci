@@ -27,6 +27,8 @@ type UpdatePluggableDatabaseDetails struct {
 	// Defined tags for this resource. Each key is predefined and scoped to a namespace.
 	// For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm).
 	DefinedTags map[string]map[string]interface{} `mandatory:"false" json:"definedTags"`
+
+	WorkloadIdentityConfig *WorkloadIdentityConfigDetails `mandatory:"false" json:"workloadIdentityConfig"`
 }
 
 func (m UpdatePluggableDatabaseDetails) String() string {

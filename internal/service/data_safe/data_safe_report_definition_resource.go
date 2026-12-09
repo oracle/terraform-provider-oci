@@ -196,6 +196,24 @@ func DataSafeReportDefinitionResource() *schema.Resource {
 			},
 
 			// Optional
+			"attestations": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						// Required
+						"text": {
+							Type:     schema.TypeString,
+							Required: true,
+						},
+
+						// Optional
+
+						// Computed
+					},
+				},
+			},
 			"defined_tags": {
 				Type:             schema.TypeMap,
 				Optional:         true,
@@ -366,6 +384,23 @@ func (s *DataSafeReportDefinitionResourceCrud) DeletedTarget() []string {
 
 func (s *DataSafeReportDefinitionResourceCrud) CreateWithContext(ctx context.Context) error {
 	request := oci_data_safe.CreateReportDefinitionRequest{}
+
+	if attestations, ok := s.D.GetOkExists("attestations"); ok {
+		interfaces := attestations.([]interface{})
+		tmp := make([]oci_data_safe.ReportDefinitionAttestation, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "attestations", stateDataIndex)
+			converted, err := s.mapToreportDefinitionAttestation(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange("attestations") {
+			request.Attestations = tmp
+		}
+	}
 
 	if columnFilters, ok := s.D.GetOkExists("column_filters"); ok {
 		interfaces := columnFilters.([]interface{})
@@ -624,6 +659,23 @@ func (s *DataSafeReportDefinitionResourceCrud) UpdateWithContext(ctx context.Con
 	}
 	request := oci_data_safe.UpdateReportDefinitionRequest{}
 
+	if attestations, ok := s.D.GetOkExists("attestations"); ok {
+		interfaces := attestations.([]interface{})
+		tmp := make([]oci_data_safe.ReportDefinitionAttestation, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "attestations", stateDataIndex)
+			converted, err := s.mapToreportDefinitionAttestation(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange("attestations") {
+			request.Attestations = tmp
+		}
+	}
+
 	if columnFilters, ok := s.D.GetOkExists("column_filters"); ok {
 		interfaces := columnFilters.([]interface{})
 		tmp := make([]oci_data_safe.ColumnFilter, len(interfaces))
@@ -745,6 +797,12 @@ func (s *DataSafeReportDefinitionResourceCrud) DeleteWithContext(ctx context.Con
 }
 
 func (s *DataSafeReportDefinitionResourceCrud) SetData() error {
+	attestations := []interface{}{}
+	for _, item := range s.Res.Attestations {
+		attestations = append(attestations, reportDefinitionAttestationToMap(item))
+	}
+	s.D.Set("attestations", attestations)
+
 	s.D.Set("category", s.Res.Category)
 
 	columnFilters := []interface{}{}
@@ -1094,6 +1152,27 @@ func columnSortingToMap(obj oci_data_safe.ColumnSorting) map[string]interface{} 
 
 	if obj.SortingOrder != nil {
 		result["sorting_order"] = int(*obj.SortingOrder)
+	}
+
+	return result
+}
+
+func (s *DataSafeReportDefinitionResourceCrud) mapToreportDefinitionAttestation(fieldKeyFormat string) (oci_data_safe.ReportDefinitionAttestation, error) {
+	result := oci_data_safe.ReportDefinitionAttestation{}
+
+	if text, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "text")); ok {
+		tmp := text.(string)
+		result.Text = &tmp
+	}
+
+	return result, nil
+}
+
+func reportDefinitionAttestationToMap(obj oci_data_safe.ReportDefinitionAttestation) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.Text != nil {
+		result["text"] = string(*obj.Text)
 	}
 
 	return result

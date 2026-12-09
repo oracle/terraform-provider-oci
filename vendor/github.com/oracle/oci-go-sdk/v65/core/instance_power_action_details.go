@@ -71,6 +71,10 @@ func (m *instancepoweractiondetails) UnmarshalPolymorphicJSON(data []byte) (inte
 		mm := SoftResetActionDetails{}
 		err = json.Unmarshal(data, &mm)
 		return mm, err
+	case "diagnosticReboot":
+		mm := DiagnosticRebootActionDetails{}
+		err = json.Unmarshal(data, &mm)
+		return mm, err
 	default:
 		common.Logf("Received unsupported enum value for InstancePowerActionDetails: %s.", m.ActionType)
 		return *m, nil

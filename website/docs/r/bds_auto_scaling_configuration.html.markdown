@@ -75,6 +75,7 @@ resource "oci_bds_auto_scaling_configuration" "test_auto_scaling_configuration" 
 		}
 	}
 	secret_id = oci_vault_secret.test_secret.id
+	shape = var.auto_scaling_configuration_shape
 }
 ```
 
@@ -161,6 +162,7 @@ The following arguments are supported:
 			* `time_recurrence` - (Optional) (Updatable) Day/time recurrence (specified following RFC 5545) at which to trigger autoscaling action. Currently only WEEKLY frequency is supported. Days of the week are specified using BYDAY field. Time of the day is specified using BYHOUR and BYMINUTE fields. Other fields are not supported. 
 	* `timezone` - (Applicable when policy_type=SCHEDULE_BASED_HORIZONTAL_SCALING_POLICY | SCHEDULE_BASED_VERTICAL_SCALING_POLICY) (Updatable) The time zone of the execution schedule, in IANA time zone database name format
 * `secret_id` - (Optional) (Updatable) The secretId for the clusterAdminPassword.
+* `shape` - (Optional) (Updatable) Shape to use for autoscaling. Supports service-compatible generic shapes, such as `VM.Standard.Generic`, and `DEFAULT`. This is the top-level configuration shape, distinct from a scheduled policy's `target_shape`; it does not replace the `policy_details` definition. The service validates shape compatibility with the cluster and node type.
 
 
 ** IMPORTANT **
@@ -245,6 +247,7 @@ The following attributes are exported:
 	* `timezone` - The time zone of the execution schedule, in IANA time zone database name format
 	* `trigger_type` - The type of autoscaling trigger.
 * `secret_id` - The secretId for the clusterAdminPassword.
+* `shape` - Shape used for autoscaling, including the generic shape name when configured.
 * `state` - The state of the autoscale configuration.
 * `time_created` - The time the cluster was created, shown as an RFC 3339 formatted datetime string.
 * `time_updated` - The time the autoscale configuration was updated, shown as an RFC 3339 formatted datetime string. 
@@ -264,4 +267,3 @@ AutoScalingConfiguration can be imported using the `id`, e.g.
 ```
 $ terraform import oci_bds_auto_scaling_configuration.test_auto_scaling_configuration "bdsInstances/{bdsInstanceId}/autoScalingConfiguration/{autoScalingConfigurationId}" 
 ```
-

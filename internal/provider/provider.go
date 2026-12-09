@@ -15,9 +15,6 @@ import (
 	"strings"
 	"time"
 
-	tf_core "github.com/oracle/terraform-provider-oci/internal/service/core"
-	tf_load_balancer "github.com/oracle/terraform-provider-oci/internal/service/load_balancer"
-
 	"github.com/oracle/terraform-provider-oci/internal/globalvar"
 
 	"crypto/tls"
@@ -26,6 +23,7 @@ import (
 	"net/http"
 	"runtime"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	sdkMeta "github.com/hashicorp/terraform-plugin-sdk/v2/meta"
@@ -41,8 +39,6 @@ import (
 
 var descriptions map[string]string
 var ApiKeyConfigAttributes = [5]string{globalvar.UserOcidAttrName, globalvar.FingerprintAttrName, globalvar.PrivateKeyAttrName, globalvar.PrivateKeyPathAttrName, globalvar.PrivateKeyPasswordAttrName}
-var ociProvider *schema.Provider
-
 var TerraformCLIVersion = globalvar.UnknownTerraformCLIVersion
 var schemaMultiEnvDefaultFuncVar = schema.MultiEnvDefaultFunc
 var AvoidWaitingForDeleteTarget bool
@@ -95,6 +91,7 @@ func init() {
 		globalvar.UserOcidAttrName:                        fmt.Sprintf("(Optional) The user OCID. This can be found in user settings in the Oracle Cloud Infrastructure console. Required if auth is set to '%s', ignored otherwise.", globalvar.AuthAPIKeySetting),
 		globalvar.FingerprintAttrName:                     fmt.Sprintf("(Optional) The fingerprint for the user's RSA key. This can be found in user settings in the Oracle Cloud Infrastructure console. Required if auth is set to '%s', ignored otherwise.", globalvar.AuthAPIKeySetting),
 		globalvar.RegionAttrName:                          "(Required) The region for API connections (e.g. us-ashburn-1).",
+		globalvar.OKEWorkloadIdentityTokenPathAttrName:    "(Optional) Absolute path to a renewable ServiceAccount JWT file for OKEWorkloadIdentity. The token producer must rotate this file before expiration.",
 		globalvar.WorkloadIdentityTokenPathAttrName:       fmt.Sprintf("(Optional) Path to the projected Kubernetes service account token. Required if auth is set to '%s', ignored otherwise.", globalvar.AuthWorkloadIdentityFederation),
 		globalvar.TokenExchangeDomainUrlAttrName:          fmt.Sprintf("(Optional) OCI IAM identity domain URL for token exchange. Required if auth is set to '%s', ignored otherwise.", globalvar.AuthWorkloadIdentityFederation),
 		globalvar.TokenExchangeAuthAttrName:               fmt.Sprintf("(Optional) Authentication method for the token-exchange client. Valid values are '%s' and '%s'. Used only if auth is set to '%s'. Defaults to '%s'.", globalvar.WorkloadIdentityTokenExchangeAuthOAuthClient, globalvar.WorkloadIdentityTokenExchangeAuthInstancePrincipal, globalvar.AuthWorkloadIdentityFederation, globalvar.WorkloadIdentityTokenExchangeAuthOAuthClient),
@@ -123,13 +120,64 @@ func init() {
 }
 
 func Provider() *schema.Provider {
-	ociProvider = &schema.Provider{
-		DataSourcesMap: DataSourcesMap(),
-		Schema:         SchemaMap(),
-		ResourcesMap:   ResourcesMap(),
-		ConfigureFunc:  ProviderConfig,
+	return newSDKv2Provider(false)
+}
+
+// NewSDKv2ProviderForInProcess returns a fresh SDKv2 provider whose
+// configuration path does not mutate Terraform Provider OCI process globals.
+// Consumers must use default values for options backed by process-global state.
+func NewSDKv2ProviderForInProcess() *schema.Provider {
+	return newSDKv2Provider(true)
+}
+
+// NewSDKv2ProviderForInProcessResources returns a fresh in-process SDKv2
+// provider containing only the requested resource schemas and no data-source
+// schemas.
+func NewSDKv2ProviderForInProcessResources(resourceNames ...string) (*schema.Provider, error) {
+	registerProviderAliases()
+	resources, err := tf_resource.BuildResources(resourceNames...)
+	if err != nil {
+		return nil, err
 	}
-	return ociProvider
+	return newSDKv2ProviderWithMaps(true, cloneSDKv2ResourceMap(resources), nil), nil
+}
+
+// NewSDKv2ProviderForInProcessConfiguration returns a fresh in-process SDKv2
+// provider with provider configuration schema but without resource or
+// data-source schemas.
+func NewSDKv2ProviderForInProcessConfiguration() *schema.Provider {
+	return newSDKv2ProviderWithMaps(true, nil, nil)
+}
+
+// NewSDKv2ProviderForInProcessConfigurationWithOptions constructs an isolated
+// configuration-only provider with optional authentication dependencies.
+func NewSDKv2ProviderForInProcessConfigurationWithOptions(options InProcessOptions) *schema.Provider {
+	return newSDKv2ProviderWithMaps(true, nil, nil, options)
+}
+
+func newSDKv2Provider(inProcess bool) *schema.Provider {
+	if inProcess {
+		registerProviderAliases()
+		return newSDKv2ProviderWithMaps(
+			true,
+			cloneSDKv2ResourceMap(tf_resource.BuildAllResources()),
+			cloneSDKv2ResourceMap(tf_resource.BuildAllDatasources()),
+		)
+	}
+	resources, dataSources := terraformCLISchemaMaps()
+	return newSDKv2ProviderWithMaps(false, resources, dataSources)
+}
+
+func newSDKv2ProviderWithMaps(inProcess bool, resources, dataSources map[string]*schema.Resource, options ...InProcessOptions) *schema.Provider {
+	p := &schema.Provider{
+		DataSourcesMap: dataSources,
+		Schema:         SchemaMap(),
+		ResourcesMap:   resources,
+	}
+	p.ConfigureFunc = func(d *schema.ResourceData) (any, error) {
+		return providerConfig(d, p.TerraformVersion, inProcess, options...)
+	}
+	return p
 }
 
 func SchemaMap() map[string]*schema.Schema {
@@ -185,6 +233,10 @@ func SchemaMap() map[string]*schema.Schema {
 			Optional:    true,
 			Description: descriptions[globalvar.RegionAttrName],
 			DefaultFunc: schema.MultiEnvDefaultFunc([]string{tfVarName(globalvar.RegionAttrName), ociVarName(globalvar.RegionAttrName)}, nil),
+		},
+		globalvar.OKEWorkloadIdentityTokenPathAttrName: {
+			Type: schema.TypeString, Optional: true,
+			Description: descriptions[globalvar.OKEWorkloadIdentityTokenPathAttrName],
 		},
 		globalvar.WorkloadIdentityTokenPathAttrName: {
 			Type:        schema.TypeString,
@@ -297,45 +349,70 @@ func SchemaMap() map[string]*schema.Schema {
 	}
 }
 
-// This returns a map of all data sources to register with Terraform
-// The OciDatasources map is populated by each datasource's init function being invoked before it gets here
+// DataSourcesMap returns all data sources registered for the Terraform CLI.
 func DataSourcesMap() map[string]*schema.Resource {
-	// Register some aliases of registered datasources. These are registered for convenience and legacy reasons.
-	if oci_common.CheckForEnabledServices(globalvar.CoreService) {
-		tf_resource.RegisterDatasource("oci_core_listing_resource_version", tf_core.CoreAppCatalogListingResourceVersionDataSource())
-		tf_resource.RegisterDatasource("oci_core_listing_resource_versions", tf_core.CoreAppCatalogListingResourceVersionsDataSource())
-		tf_resource.RegisterDatasource("oci_core_shape", tf_core.CoreShapesDataSource())
-		tf_resource.RegisterDatasource("oci_core_virtual_networks", tf_core.CoreVcnsDataSource())
-	}
-	if oci_common.CheckForEnabledServices(globalvar.LoadBalancerService) {
-		tf_resource.RegisterDatasource("oci_load_balancers", tf_load_balancer.LoadBalancerLoadBalancersDataSource())
-		tf_resource.RegisterDatasource("oci_load_balancer_backendsets", tf_load_balancer.LoadBalancerBackendSetsDataSource())
-	}
-	return globalvar.OciDatasources
+	return terraformCLIDataSourceSchemas()
 }
 
-// This returns a map of all resources to register with Terraform
-// The OciResource map is populated by each resource's init function being invoked before it gets here
+// ResourcesMap returns all resources registered for the Terraform CLI.
 func ResourcesMap() map[string]*schema.Resource {
-	// Register some aliases of registered resources. These are registered for convenience and legacy reasons.
-	if oci_common.CheckForEnabledServices(globalvar.CoreService) {
-		tf_resource.RegisterResource("oci_core_virtual_network", tf_core.CoreVcnResource())
-	}
-	if oci_common.CheckForEnabledServices(globalvar.LoadBalancerService) {
-		tf_resource.RegisterResource("oci_load_balancer", tf_load_balancer.LoadBalancerLoadBalancerResource())
-		tf_resource.RegisterResource("oci_load_balancer_backendset", tf_load_balancer.LoadBalancerBackendSetResource())
-	}
-	return globalvar.OciResources
+	return terraformCLIResourceSchemas()
 }
 
 func ProviderConfig(d *schema.ResourceData) (interface{}, error) {
+	return providerConfig(d, TerraformCLIVersion, false)
+}
+
+func providerConfig(d *schema.ResourceData, terraformVersion string, inProcess bool, options ...InProcessOptions) (any, error) {
+	if inProcess {
+		if err := validateInProcessProviderConfig(d); err != nil {
+			return nil, err
+		}
+	} else if err := setSDKv2TerraformCLIProcessGlobals(d); err != nil {
+		return nil, err
+	}
+	sdkClientCapacity := len(tf_client.OracleClientRegistrationsVar.RegisteredClients)
+	if inProcess {
+		// In-process clients are initialized lazily; reserve space only as used.
+		sdkClientCapacity = 0
+	}
+	clients := &tf_client.OracleClients{
+		SdkClientMap:  make(map[string]interface{}, sdkClientCapacity),
+		Configuration: make(map[string]string),
+	}
+
+	sdkConfigProvider, err := getSdkConfigProvider(d, clients, inProcess, options...)
+	if err != nil {
+		return nil, err
+	}
+
+	httpClient := BuildHttpClient()
+
+	configureClient, err := buildConfigureClientFn(sdkConfigProvider, httpClient, terraformVersion)
+	if err != nil {
+		return nil, err
+	}
+
+	createSDKClients := tf_client.CreateSDKClients
+	if inProcess {
+		createSDKClients = tf_client.CreateSDKClientsLazy
+	}
+	err = createSDKClients(clients, sdkConfigProvider, configureClient)
+	if err != nil {
+		return nil, err
+	}
+	setAvoidWaitingForDeleteTargetFromEnv(inProcess)
+
+	return clients, nil
+}
+
+// setSDKv2TerraformCLIProcessGlobals preserves the legacy Terraform CLI
+// configuration path. These settings remain process-global and must not be
+// applied when multiple provider instances are embedded in the same process.
+func setSDKv2TerraformCLIProcessGlobals(d *schema.ResourceData) error {
 	tf_resource.DefinedTagsToSuppress = IgnoreDefinedTags(d)
 	tf_resource.RealmSpecificServiceEndpointTemplateEnabled = realmSpecificServiceEndpointTemplateEnabled(d)
 	tf_resource.DualStackEndpointTemplateEnabled = dualStackEndpointEnabled(d)
-	clients := &tf_client.OracleClients{
-		SdkClientMap:  make(map[string]interface{}, len(tf_client.OracleClientRegistrationsVar.RegisteredClients)),
-		Configuration: make(map[string]string),
-	}
 
 	if d.Get(globalvar.DisableAutoRetriesAttrName).(bool) {
 		tf_resource.ShortRetryTime = 0
@@ -350,42 +427,58 @@ func ProviderConfig(d *schema.ResourceData) (interface{}, error) {
 	}
 
 	if retriesConfigFile, exists := d.GetOkExists(globalvar.RetriesConfigFile); exists {
-		err := tf_resource.SetRetriesConfig(retriesConfigFile.(string))
-		if err != nil {
-			return nil, err
+		if err := tf_resource.SetRetriesConfig(retriesConfigFile.(string)); err != nil {
+			return err
 		}
 	}
 
-	sdkConfigProvider, err := GetSdkConfigProvider(d, clients)
-	if err != nil {
-		return nil, err
+	return nil
+}
+
+func setAvoidWaitingForDeleteTargetFromEnv(inProcess bool) {
+	if inProcess {
+		return
 	}
-
-	httpClient := BuildHttpClient()
-
-	// beware: global variable `configureClient` set here--used elsewhere outside this execution path
-	tf_client.ConfigureClientVar, err = BuildConfigureClientFn(sdkConfigProvider, httpClient)
-	if err != nil {
-		return nil, err
-	}
-
-	err = tf_client.CreateSDKClients(clients, sdkConfigProvider, tf_client.ConfigureClientVar)
-	if err != nil {
-		return nil, err
-	}
-
 	AvoidWaitingForDeleteTarget, _ = strconv.ParseBool(utils.GetEnvSettingWithDefault("avoid_waiting_for_delete_target", "false"))
+}
 
-	return clients, nil
+func validateInProcessProviderConfig(d *schema.ResourceData) error {
+	unsupported := make([]string, 0, 6)
+	if len(IgnoreDefinedTags(d)) != 0 {
+		unsupported = append(unsupported, globalvar.DefinedTagsToIgnore)
+	}
+	if realmSpecificServiceEndpointTemplateEnabled(d) != "" {
+		unsupported = append(unsupported, globalvar.RealmSpecificServiceEndpointTemplateEnabled)
+	}
+	if dualStackEndpointEnabled(d) != "" {
+		unsupported = append(unsupported, globalvar.DualStackEndpointEnabled)
+	}
+	if d.Get(globalvar.DisableAutoRetriesAttrName).(bool) {
+		unsupported = append(unsupported, globalvar.DisableAutoRetriesAttrName)
+	}
+	if value, exists := d.GetOkExists(globalvar.RetryDurationSecondsAttrName); exists && value.(int) != 0 {
+		unsupported = append(unsupported, globalvar.RetryDurationSecondsAttrName)
+	}
+	if value, exists := d.GetOkExists(globalvar.RetriesConfigFile); exists && value.(string) != "" {
+		unsupported = append(unsupported, globalvar.RetriesConfigFile)
+	}
+	if len(unsupported) != 0 {
+		return fmt.Errorf("provider-global option(s) are not supported for in-process use: %s", strings.Join(unsupported, ", "))
+	}
+	return nil
 }
 
 func GetSdkConfigProvider(d *schema.ResourceData, clients *tf_client.OracleClients) (oci_common.ConfigurationProvider, error) {
+	return getSdkConfigProvider(d, clients, false)
+}
+
+func getSdkConfigProvider(d *schema.ResourceData, clients *tf_client.OracleClients, inProcess bool, options ...InProcessOptions) (oci_common.ConfigurationProvider, error) {
 
 	auth := strings.ToLower(d.Get(globalvar.AuthAttrName).(string))
 	profile := d.Get(globalvar.ConfigFileProfileAttrName).(string)
 	clients.Configuration[globalvar.AuthAttrName] = auth
 
-	configProviders, err := getConfigProviders(d, auth)
+	configProviders, err := getConfigProvidersForMode(d, auth, inProcess, options...)
 	if err != nil {
 		return nil, err
 	}
@@ -393,13 +486,24 @@ func GetSdkConfigProvider(d *schema.ResourceData, clients *tf_client.OracleClien
 	if region, error := resourceDataConfigProvider.Region(); error == nil {
 		clients.Configuration["region"] = region
 	}
+	if firstInProcessOptions(options).OKEWorkloadIdentityTokenProvider != nil || getStringFromResourceData(d, globalvar.OKEWorkloadIdentityTokenPathAttrName) != "" {
+		// Explicit tenant identity must never fall back to config-file or
+		// environment credentials if its token exchange fails.
+		return configProviders[0], nil
+	}
 
 	//In GoSDK, the first step is to check if AuthType exists,
 	//for composite provider, we only check the first provider in the list for the AuthType.
 	//Then SDK will based on the AuthType to Create the actual provider if it's a valid value.
 	//If not, then SDK will base on the order in the composite provider list to check for necessary info (tenancyid, userID, fingerprint, region, keyID).
 	configProviders = append(configProviders, resourceDataConfigProvider)
-	if profile == "" {
+	if inProcess && usesInProcessFileConfiguration(auth) {
+		fileProviders, err := inProcessFileConfigurationProviders(profile)
+		if err != nil && profile != "" {
+			return nil, err
+		}
+		configProviders = append(configProviders, fileProviders...)
+	} else if profile == "" {
 		configProviders = append(configProviders, oci_common.DefaultConfigProvider())
 	} else {
 		defaultPath := path.Join(utils.GetHomeFolder(), globalvar.DefaultConfigDirName, globalvar.DefaultConfigFileName)
@@ -418,6 +522,30 @@ func GetSdkConfigProvider(d *schema.ResourceData, clients *tf_client.OracleClien
 }
 
 func getConfigProviders(d *schema.ResourceData, auth string) ([]oci_common.ConfigurationProvider, error) {
+	return getConfigProvidersForMode(d, auth, false)
+}
+
+// SDKv2 string accessors collapse unknown configuration to an empty string.
+// Check protocol values first so an unresolved file cannot select pod identity.
+func okeTokenPathFromResourceData(d *schema.ResourceData) (string, error) {
+	raw := d.GetRawConfig()
+	if raw != cty.NilVal && !raw.IsNull() && raw.Type().HasAttribute(globalvar.OKEWorkloadIdentityTokenPathAttrName) {
+		if !raw.GetAttr(globalvar.OKEWorkloadIdentityTokenPathAttrName).IsKnown() {
+			return "", fmt.Errorf("oke_workload_identity_token_path must be known before configuring the OCI provider")
+		}
+	}
+	return getStringFromResourceData(d, globalvar.OKEWorkloadIdentityTokenPathAttrName), nil
+}
+
+func getConfigProvidersForMode(d *schema.ResourceData, auth string, inProcess bool, options ...InProcessOptions) ([]oci_common.ConfigurationProvider, error) {
+	tokenPath, err := okeTokenPathFromResourceData(d)
+	if err != nil {
+		return nil, err
+	}
+	optionsForInstance, err := firstInProcessOptions(options).withOKETokenPath(auth, tokenPath)
+	if err != nil {
+		return nil, err
+	}
 	var configProviders []oci_common.ConfigurationProvider
 
 	switch auth {
@@ -512,9 +640,15 @@ func getConfigProviders(d *schema.ResourceData, auth string) ([]oci_common.Confi
 		if err := utils.CheckProfile(profileString, defaultPath); err != nil {
 			return nil, err
 		}
-		securityTokenBasedAuthConfigProvider, err := oci_common.ConfigurationProviderForSessionTokenWithProfile(defaultPath, profileString, privateKeyPasswordString)
+		var securityTokenBasedAuthConfigProvider oci_common.ConfigurationProvider
+		var err error
+		if inProcess {
+			securityTokenBasedAuthConfigProvider, err = loadSessionTokenCredentialSnapshot(defaultPath, profileString, privateKeyPasswordString)
+		} else {
+			securityTokenBasedAuthConfigProvider, err = oci_common.ConfigurationProviderForSessionTokenWithProfile(defaultPath, profileString, privateKeyPasswordString)
+		}
 		if err != nil {
-			return nil, fmt.Errorf("could not create security token based auth config provider %v", err)
+			return nil, fmt.Errorf("could not create security token based auth config provider: %w", err)
 		}
 		configProviders = append(configProviders, securityTokenBasedAuthConfigProvider)
 	case strings.ToLower(globalvar.ResourcePrincipal):
@@ -532,11 +666,7 @@ func getConfigProviders(d *schema.ResourceData, auth string) ([]oci_common.Confi
 		}
 		configProviders = append(configProviders, resourcePrincipalAuthConfigProvider)
 	case strings.ToLower(globalvar.AuthOKEWorkloadIdentity):
-		targetRegion := ""
-		if region, ok := d.GetOk(globalvar.RegionAttrName); ok {
-			targetRegion = region.(string)
-		}
-		okeWorkloadIdentityConfigProvider, err := newOKEWorkloadIdentityConfigurationProvider(targetRegion)
+		okeWorkloadIdentityConfigProvider, err := optionsForInstance.okeConfigurationProvider(getStringFromResourceData(d, globalvar.RegionAttrName))
 		if err != nil {
 			return nil, fmt.Errorf("can not get oke workload indentity based auth config provider: %w", err)
 		}
@@ -723,12 +853,12 @@ func UserAgentFromEnv() string {
 }
 
 func BuildConfigureClientFn(configProvider oci_common.ConfigurationProvider, httpClient *http.Client) (tf_client.ConfigureClient, error) {
+	return buildConfigureClientFn(configProvider, httpClient, TerraformCLIVersion)
+}
 
-	if ociProvider != nil && len(ociProvider.TerraformVersion) > 0 {
-		TerraformCLIVersion = ociProvider.TerraformVersion
-	}
+func buildConfigureClientFn(configProvider oci_common.ConfigurationProvider, httpClient *http.Client, terraformVersion string) (tf_client.ConfigureClient, error) {
 	userAgentProviderName := UserAgentFromEnv()
-	userAgent := fmt.Sprintf(globalvar.UserAgentFormatter, oci_common.Version(), runtime.Version(), runtime.GOOS, runtime.GOARCH, sdkMeta.SDKVersionString(), TerraformCLIVersion, userAgentProviderName, globalvar.Version)
+	userAgent := fmt.Sprintf(globalvar.UserAgentFormatter, oci_common.Version(), runtime.Version(), runtime.GOOS, runtime.GOARCH, sdkMeta.SDKVersionString(), terraformVersion, userAgentProviderName, globalvar.Version)
 
 	useOboToken, err := strconv.ParseBool(utils.GetEnvSettingWithDefault("use_obo_token", "false"))
 	if err != nil {
@@ -740,6 +870,10 @@ func BuildConfigureClientFn(configProvider oci_common.ConfigurationProvider, htt
 	simulateDbForDbSystemUpgrade, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("simulate_db_db_system_upgrade", "false"))
 
 	OpcDryRun, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("opc_dry_run", "false"))
+
+	if err := prepareHTTPClient(httpClient); err != nil {
+		return nil, err
+	}
 
 	requestSigner := oci_common.DefaultRequestSigner(configProvider)
 	var oboTokenProvider OboTokenProvider
@@ -820,37 +954,53 @@ func BuildConfigureClientFn(configProvider oci_common.ConfigurationProvider, htt
 			}
 		}
 
-		customCertLoc := utils.GetEnvSettingWithBlankDefault(globalvar.CustomCertLocationEnv)
-
-		if customCertLoc != "" {
-			cert, err := ioutil.ReadFile(customCertLoc)
-			if err != nil {
-				return err
-			}
-			pool := x509.NewCertPool()
-			if ok := pool.AppendCertsFromPEM(cert); !ok {
-				return fmt.Errorf("failed to append custom cert to the pool")
-			}
-			// install the certificates in the client
-			httpClient.Transport.(*http.Transport).TLSClientConfig.RootCAs = pool
-		}
-
-		if acceptLocalCerts := utils.GetEnvSettingWithBlankDefault(globalvar.AcceptLocalCerts); acceptLocalCerts != "" {
-			if bool, err := strconv.ParseBool(acceptLocalCerts); err == nil {
-				httpClient.Transport.(*http.Transport).TLSClientConfig.InsecureSkipVerify = bool
-			}
-		}
-
-		// install the hook for HTTP replaying
-		if h, ok := client.HTTPClient.(*http.Client); ok {
-			_, err := httpreplay.InstallRecorder(h)
-			if err != nil {
-				return err
-			}
-		}
-
 		return nil
 	}
 
 	return configureClientFn, nil
+}
+
+// prepareHTTPClient applies provider-wide transport settings before the client
+// is shared by eager and lazy SDK clients. A tls.Config must not be modified
+// after it has been used for a TLS connection.
+func prepareHTTPClient(httpClient *http.Client) error {
+	if customCertLoc := utils.GetEnvSettingWithBlankDefault(globalvar.CustomCertLocationEnv); customCertLoc != "" {
+		cert, err := ioutil.ReadFile(customCertLoc)
+		if err != nil {
+			return err
+		}
+		pool := x509.NewCertPool()
+		if ok := pool.AppendCertsFromPEM(cert); !ok {
+			return fmt.Errorf("failed to append custom cert to the pool")
+		}
+		tlsConfig, err := httpClientTLSConfig(httpClient)
+		if err != nil {
+			return err
+		}
+		tlsConfig.RootCAs = pool
+	}
+
+	if acceptLocalCerts := utils.GetEnvSettingWithBlankDefault(globalvar.AcceptLocalCerts); acceptLocalCerts != "" {
+		if allowLocalCerts, err := strconv.ParseBool(acceptLocalCerts); err == nil {
+			tlsConfig, err := httpClientTLSConfig(httpClient)
+			if err != nil {
+				return err
+			}
+			tlsConfig.InsecureSkipVerify = allowLocalCerts
+		}
+	}
+
+	_, err := httpreplay.InstallRecorder(httpClient)
+	return err
+}
+
+func httpClientTLSConfig(httpClient *http.Client) (*tls.Config, error) {
+	if httpClient == nil {
+		return nil, fmt.Errorf("cannot configure TLS on a nil HTTP client")
+	}
+	transport, ok := httpClient.Transport.(*http.Transport)
+	if !ok || transport.TLSClientConfig == nil {
+		return nil, fmt.Errorf("cannot configure TLS on HTTP transport %T", httpClient.Transport)
+	}
+	return transport.TLSClientConfig, nil
 }

@@ -7,7 +7,6 @@ variable "fingerprint" {}
 variable "private_key_path" {}
 variable "region" {}
 variable "compartment_id" {}
-
 variable "assessment_assessor_check_assessor_name" {
   default = "assessorName"
 }

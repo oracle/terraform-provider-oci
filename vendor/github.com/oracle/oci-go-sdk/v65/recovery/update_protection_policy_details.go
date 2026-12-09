@@ -33,8 +33,8 @@ type UpdateProtectionPolicyDetails struct {
 	// * You cannot change the value of policyLockedDateTime if the retention lock is already in effect.
 	PolicyLockedDateTime *string `mandatory:"false" json:"policyLockedDateTime"`
 
-	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
-	// Example: `{"bar-key": "value"}`
+	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm).
+	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
 
 	// Defined tags for this resource. Each key is predefined and scoped to a namespace.

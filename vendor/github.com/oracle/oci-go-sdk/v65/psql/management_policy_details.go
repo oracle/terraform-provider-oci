@@ -28,6 +28,8 @@ type ManagementPolicyDetails struct {
 
 	BackupPolicy BackupPolicy `mandatory:"false" json:"backupPolicy"`
 
+	AutoscalingPolicy *AutoscalingPolicy `mandatory:"false" json:"autoscalingPolicy"`
+
 	PitrPolicy PitrPolicy `mandatory:"false" json:"pitrPolicy"`
 }
 
@@ -50,9 +52,10 @@ func (m ManagementPolicyDetails) ValidateEnumValue() (bool, error) {
 // UnmarshalJSON unmarshals from json
 func (m *ManagementPolicyDetails) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
-		MaintenanceWindowStart *string      `json:"maintenanceWindowStart"`
-		BackupPolicy           backuppolicy `json:"backupPolicy"`
-		PitrPolicy             pitrpolicy   `json:"pitrPolicy"`
+		MaintenanceWindowStart *string            `json:"maintenanceWindowStart"`
+		BackupPolicy           backuppolicy       `json:"backupPolicy"`
+		AutoscalingPolicy      *AutoscalingPolicy `json:"autoscalingPolicy"`
+		PitrPolicy             pitrpolicy         `json:"pitrPolicy"`
 	}{}
 
 	e = json.Unmarshal(data, &model)
@@ -71,6 +74,8 @@ func (m *ManagementPolicyDetails) UnmarshalJSON(data []byte) (e error) {
 	} else {
 		m.BackupPolicy = nil
 	}
+
+	m.AutoscalingPolicy = model.AutoscalingPolicy
 
 	nn, e = model.PitrPolicy.UnmarshalPolymorphicJSON(model.PitrPolicy.JsonData)
 	if e != nil {

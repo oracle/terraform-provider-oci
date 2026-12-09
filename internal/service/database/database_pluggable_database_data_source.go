@@ -134,5 +134,11 @@ func (s *DatabasePluggableDatabaseDataSourceCrud) SetData() error {
 		s.D.Set("time_created", s.Res.TimeCreated.String())
 	}
 
+	if s.Res.WorkloadIdentityConfig != nil {
+		s.D.Set("workload_identity_config", []interface{}{WorkloadIdentityConfigDetailsToMap(s.Res.WorkloadIdentityConfig)})
+	} else {
+		s.D.Set("workload_identity_config", nil)
+	}
+
 	return nil
 }

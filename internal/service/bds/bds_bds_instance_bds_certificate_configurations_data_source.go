@@ -119,15 +119,16 @@ func (s *BdsBdsInstanceBdsCertificateConfigurationsDataSourceCrud) SetData() err
 			bdsInstanceBdsCertificateConfiguration["compartment_id"] = *r.CompartmentId
 		}
 
-		if r.DefinedTags != nil {
-			bdsInstanceBdsCertificateConfiguration["defined_tags"] = tfresource.DefinedTagsToMap(r.DefinedTags)
-		}
+		// Tags are not defined in the certificate configuration item schema.
+		// if r.DefinedTags != nil {
+		// 	bdsInstanceBdsCertificateConfiguration["defined_tags"] = tfresource.DefinedTagsToMap(r.DefinedTags)
+		// }
 
 		if r.DisplayName != nil {
 			bdsInstanceBdsCertificateConfiguration["display_name"] = *r.DisplayName
 		}
 
-		bdsInstanceBdsCertificateConfiguration["freeform_tags"] = r.FreeformTags
+		// bdsInstanceBdsCertificateConfiguration["freeform_tags"] = r.FreeformTags
 
 		if r.Id != nil {
 			bdsInstanceBdsCertificateConfiguration["id"] = *r.Id

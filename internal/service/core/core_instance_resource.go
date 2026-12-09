@@ -27,6 +27,8 @@ import (
 	oci_work_requests "github.com/oracle/oci-go-sdk/v65/workrequests"
 )
 
+const instanceActionDiagnosticReboot = "DIAGNOSTICREBOOT"
+
 func CoreInstanceResource() *schema.Resource {
 	return &schema.Resource{
 		Importer: &schema.ResourceImporter{
@@ -55,6 +57,12 @@ func CoreInstanceResource() *schema.Resource {
 			},
 
 			// Optional
+			"is_local_nvme_data_loss_acknowledged": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Default:     false,
+				Description: "Acknowledges permanent loss of all local NVMe data during diagnostic reboot migration of a supported DenseIO VM. Applies to state DIAGNOSTICREBOOT. Back up required data before setting this to true.",
+			},
 			"async": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -1033,6 +1041,7 @@ func CoreInstanceResource() *schema.Resource {
 				ValidateFunc: validation.StringInSlice([]string{
 					string(oci_core.InstanceLifecycleStateStopped),
 					string(oci_core.InstanceLifecycleStateRunning),
+					instanceActionDiagnosticReboot,
 				}, true),
 			},
 			"system_tags": {
@@ -1089,19 +1098,33 @@ func createCoreInstanceWithContext(ctx context.Context, d *schema.ResourceData, 
 	sync.VirtualNetworkClient = m.(*client.OracleClients).VirtualNetworkClient()
 	sync.BlockStorageClient = m.(*client.OracleClients).BlockstorageClient()
 
-	var powerOff = false
+	powerOff, diagnosticReboot := false, false
 	if powerState, ok := sync.D.GetOkExists("state"); ok {
-		wantedPowerState := oci_core.InstanceLifecycleStateEnum(strings.ToUpper(powerState.(string)))
-		if wantedPowerState == oci_core.InstanceLifecycleStateStopped {
+		wantedPowerState := strings.ToUpper(powerState.(string))
+		if wantedPowerState == string(oci_core.InstanceLifecycleStateStopped) {
 			powerOff = true
+		} else if wantedPowerState == instanceActionDiagnosticReboot {
+			diagnosticReboot = true
 		}
 	}
 
 	if e := tfresource.CreateResourceUsingHybridPolling(sync); e != nil {
+		if diagnosticReboot && sync.Res != nil {
+			sync.D.Set("state", sync.Res.LifecycleState)
+		}
 		return tfresource.HandleDiagError(m, e)
 	}
 
-	return tfresource.HandleDiagError(m, powerOffIfNeeded(ctx, sync.D, sync, powerOff))
+	if err := powerOffIfNeeded(ctx, sync.D, sync, powerOff); err != nil {
+		return tfresource.HandleDiagError(m, err)
+	}
+	if diagnosticReboot {
+		if err := sync.InstanceAction(ctx, instanceActionDiagnosticReboot, oci_core.InstanceLifecycleStateRunning); err != nil {
+			sync.D.Set("state", sync.Res.LifecycleState)
+			return tfresource.HandleDiagError(m, err)
+		}
+	}
+	return nil
 }
 
 func powerOffIfNeeded(ctx context.Context, d *schema.ResourceData, sync *CoreInstanceResourceCrud, powerOff bool) error {
@@ -1133,15 +1156,17 @@ func updateCoreInstanceWithContext(ctx context.Context, d *schema.ResourceData, 
 	sync.VirtualNetworkClient = m.(*client.OracleClients).VirtualNetworkClient()
 	sync.BlockStorageClient = m.(*client.OracleClients).BlockstorageClient()
 
-	// switch to power on
-	powerOn, powerOff := false, false
+	powerOn, powerOff, diagnosticReboot := false, false, false
 
 	if sync.D.HasChange("state") {
 		wantedState := strings.ToUpper(sync.D.Get("state").(string))
-		if oci_core.InstanceLifecycleStateRunning == oci_core.InstanceLifecycleStateEnum(wantedState) {
+		switch wantedState {
+		case string(oci_core.InstanceLifecycleStateRunning):
 			powerOn = true
-		} else if oci_core.InstanceLifecycleStateStopped == oci_core.InstanceLifecycleStateEnum(wantedState) {
+		case string(oci_core.InstanceLifecycleStateStopped):
 			powerOff = true
+		case instanceActionDiagnosticReboot:
+			diagnosticReboot = true
 		}
 	}
 
@@ -1152,14 +1177,24 @@ func updateCoreInstanceWithContext(ctx context.Context, d *schema.ResourceData, 
 		sync.D.Set("state", oci_core.InstanceLifecycleStateRunning)
 	}
 	if err := tfresource.UpdateResourceWithContext(ctx, d, sync); err != nil {
+		if diagnosticReboot {
+			previous, _ := sync.D.GetChange("state")
+			sync.D.Set("state", previous)
+		}
 		return tfresource.HandleDiagError(m, err)
 	}
-	// switch to power off
 	if powerOff {
 		if err := sync.InstanceAction(ctx, oci_core.InstanceActionActionStop, oci_core.InstanceLifecycleStateStopped); err != nil {
 			return tfresource.HandleDiagError(m, err)
 		}
 		sync.D.Set("state", oci_core.InstanceLifecycleStateStopped)
+	}
+	if diagnosticReboot {
+		if err := sync.InstanceAction(ctx, instanceActionDiagnosticReboot, oci_core.InstanceLifecycleStateRunning); err != nil {
+			previous, _ := sync.D.GetChange("state")
+			sync.D.Set("state", previous)
+			return tfresource.HandleDiagError(m, err)
+		}
 	}
 	return nil
 }
@@ -1768,10 +1803,18 @@ func (s *CoreInstanceResourceCrud) InstanceAction(ctx context.Context, action oc
 	request.InstanceId = &tmp
 
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "core")
+	if action == instanceActionDiagnosticReboot {
+		request.InstancePowerActionDetails = oci_core.DiagnosticRebootActionDetails{
+			IsLocalNvmeDataLossAcknowledged: common.Bool(s.D.Get("is_local_nvme_data_loss_acknowledged").(bool)),
+		}
+	}
 
 	_, err := s.Client.InstanceAction(ctx, request)
 	if err != nil {
 		return err
+	}
+	if action == instanceActionDiagnosticReboot {
+		return nil
 	}
 
 	retentionPolicyFunc := func() bool { return s.Res.LifecycleState == state }
@@ -1980,7 +2023,9 @@ func (s *CoreInstanceResourceCrud) SetData() error {
 		s.D.Set("boot_volume_id", *bootVolume.Id)
 	}
 
-	s.D.Set("state", s.Res.LifecycleState)
+	if !strings.EqualFold(s.D.Get("state").(string), instanceActionDiagnosticReboot) {
+		s.D.Set("state", s.Res.LifecycleState)
+	}
 
 	if s.Res.SystemTags != nil {
 		s.D.Set("system_tags", tfresource.SystemTagsToMap(s.Res.SystemTags))

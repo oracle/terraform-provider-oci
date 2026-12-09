@@ -54,6 +54,24 @@ The following attributes are exported:
 * `defined_tags` - Defined tags for this resource. Each key is predefined and scoped to a namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm).  Example: `{"Operations.CostCenter": "42"}` 
 * `display_name` - A user-friendly name. It does not have to be unique, and it is changeable.  Example: `example_load_balancer` 
 * `freeform_tags` - Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm).  Example: `{"Department": "Finance"}` 
+* `icmp_backend_set_names` - The list of backend set names that control whether the load balancer responds to ICMP echo (ping) requests. Ping requests are commonly used to verify that a network endpoint is reachable.
+
+	Each backend set specified in this field controls whether the load balancer responds to ping requests.
+
+	This field is present only when `icmpResponseBasedOn` is `BACKEND_SET`. When `icmpResponseBasedOn` is `VIP`, this field is omitted.
+
+	Example: `["example_backend_set"]`
+* `icmp_config` - The ICMP ping response configuration for the load balancer. 
+	* `icmp_backend_set_names` - The list of backend set names that control whether the load balancer responds to ICMP echo (ping) requests. Ping requests are commonly used to verify that a network endpoint is reachable.
+
+		Each backend set specified in this field controls whether the load balancer responds to ping requests.
+
+		This field is present only when `icmpResponseBasedOn` is `BACKEND_SET`. When `icmpResponseBasedOn` is `VIP`, this field is omitted.
+
+		Example: `["example_backend_set"]` 
+	* `icmp_response_based_on` - The source used to determine whether the load balancer responds to ICMP echo (ping) requests.
+		* `VIP` - VIP refers to the load balancer's IP address. No ICMP backend set is configured, so the load balancer uses the VIP's default reachability behavior.
+		* `BACKEND_SET` - The backend set in `icmpBackendSetNames` controls whether the load balancer responds to ICMP echo requests. 
 * `id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the load balancer.
 * `ip_address_details` - An array of IP addresses. 
 	* `ip_address` - An IP address.  Example: `192.168.0.3` 
@@ -114,17 +132,18 @@ The following attributes are exported:
 	If a request to the load balancer already contains a header with same name as specified in requestIdHeader then the load balancer will not change the value of that field.
 
 	If this field is set to "" this field defaults to X-Request-Id. 
-* `routing_policies` - A named ordered list of routing rules that is applied to a listener.
+* `reserved_ip_addresses` - An array of reservedIP addresses. 
+	* `id` - Ocid of the Reserved IP (Public IP or Private IP) created with VCN.
 
-	**Warning:** Oracle recommends that you avoid using any confidential information when you supply string values using the API. 
-	* `condition_language_version` - The version of the language in which `condition` of `rules` are composed. 
-	* `name` - The unique name for this list of routing rules. Avoid entering confidential information.  Example: `example_routing_policy` 
-	* `rules` - The ordered list of routing rules.
-		* `actions` - A list of actions to be applied when conditions of the routing rule are met. 
-			* `backend_set_name` - Name of the backend set the listener will forward the traffic to.  Example: `backendSetForImages` 
-			* `name` - The name can be one of these values: `FORWARD_TO_BACKENDSET`
-		* `condition` - A routing rule to evaluate defined conditions against the incoming HTTP request and perform an action. 
-		* `name` - A unique name for the routing policy rule. Avoid entering confidential information. 
+		Reserved IPs are IPs which already registered using VCN API.
+
+		For public load balancers, create a reserved Public IP and pass the OCID in this field. For private load balancers, create a reserved Private IP and pass the OCID in this field. Load balancer will be configured to listen to traffic on this IP.
+
+		Reserved IPs will not be deleted when the Load balancer is deleted. They will be unattached from the Load balancer.
+
+		Public IP Example: "ocid1.publicip.oc1.phx.unique_ID" Private IP Example: "ocid1.privateip.oc1.phx.unique_ID"
+
+		IPV6 example: "ocid1.ipv6.oc1.phx.unique_ID" 
 * `security_attributes` - Extended Defined tags for ZPR for this resource. Each key is predefined and scoped to a namespace.  Example: `{"Oracle-ZPR": {"MaxEgressCount": {"value":"42","mode":"audit", "usagetype" : "zpr"}}}` 
 * `shape` - A template that determines the total pre-provisioned bandwidth (ingress plus egress). To get a list of available shapes, use the [ListShapes](https://docs.cloud.oracle.com/iaas/api/#/en/loadbalancer/20170115/LoadBalancerShape/ListShapes) operation.  Example: `100Mbps` 
 * `shape_details` - The configuration details to update load balancer to a different shape. 

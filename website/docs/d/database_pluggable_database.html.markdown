@@ -58,4 +58,8 @@ The following attributes are exported:
 * `state` - The current state of the pluggable database.
 * `system_tags` - System tags for this resource. Each key is predefined and scoped to a namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm). 
 * `time_created` - The date and time the pluggable database was created.
+* `workload_identity_config` - The Workload Identity Configuration details to enable on the DB layer.
+	* `provider_configs` - Zero or more cloud provider workload identity configurations for this PDB.
+		* `desired_state` - Whether workload identity configuration must be enabled or not.
+		* `pluggable_database_provider` - Cloud provider for the workload identity configuration.
 

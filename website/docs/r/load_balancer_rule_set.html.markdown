@@ -108,7 +108,7 @@ The following arguments are supported:
 		*  value cannot contain patterns like `{variable_name}`. They are reserved for future extensions. Currently, such values are invalid.
 
 		Example: `example_prefix_value` 
-	* `redirect_uri` - (Applicable when action=REDIRECT) (Updatable) An object that defines the redirect URI applied to the original request. The object property values compose the redirect URI.
+	* `redirect_uri` - (Required when action=REDIRECT) (Updatable) An object that defines the redirect URI applied to the original request. The object property values compose the redirect URI.
 
 		**NOTE:** The Load Balancing service cannot automatically detect or avoid infinite redirects. Be sure to provide meaningful, complete, and correct field values. If any component field of this object has no value, the system retains the value from the incoming HTTP request URI.
 

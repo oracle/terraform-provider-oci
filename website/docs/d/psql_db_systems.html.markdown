@@ -10,7 +10,7 @@ description: |-
 # Data Source: oci_psql_db_systems
 This data source provides the list of Db Systems in Oracle Cloud Infrastructure Psql service.
 
-Returns a list of database systems.
+Returns database system summaries without `management_policy`. Use the [oci_psql_db_system](psql_db_system.html) data source to read management policies, including autoscaling settings.
 
 
 ## Example Usage
@@ -80,22 +80,6 @@ The following attributes are exported:
 		* `realm_name` - Kerberos realm name.  https://docs.oracle.com/cd/E36784_01/html/E37126/kplanning-27.html Realm names can consist of any ASCII string. Usually, the realm name is the same as your DNS domain name  except that the realm name is in uppercase. This convention helps differentiate problems with the Kerberos  service from problems with the DNS namespace, while keeping a name that is familiar. You can use any string,  but configuration and maintenance might then require more work. Use realm names that follow the standard  Internet naming structure.
 	* `kind` - Specifies the management of Kerberos Authentication for the dbSystem.
 * `lifecycle_details` - A message describing the current state in more detail. For example, can be used to provide actionable information for a resource in Failed state.
-* `management_policy` - PostgreSQL database system management policy.
-	* `backup_policy` - PostgreSQL database system backup policy.
-		* `backup_start` - Hour of the day when the backup starts.
-		* `copy_policy` - Backup copy details
-			* `compartment_id` - target compartment to place a new backup
-			* `kms_key_ids` - List of key ids of the remote regions
-			* `regions` - List of region names of the remote region
-			* `retention_period` - Retention period in days of the backup copy.
-		* `days_of_the_month` - Day of the month when the backup should start. To ensure that the backup runs monthly, the latest day of the month that you can use to schedule a backup is the the 28th day.
-		* `days_of_the_week` - The day of the week that the backup starts.
-		* `kind` - The kind of backup policy.
-		* `retention_days` - How many days the data should be stored after the database system deletion.
-	* `maintenance_window_start` - The start of the maintenance window.
-	* `pitr_policy` - Point-in-time recovery policy.
-		* `kind` - The kind of recovery policy.
-		* `restore_days` - The number of days the database system retains backups required for point-in-time recovery.
 * `network_details` - Network details for the database system.
 	* `is_reader_endpoint_enabled` - Specifies if the reader endpoint is enabled on the dbSystem.
 	* `nsg_ids` - List of customer Network Security Group [OCIDs](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) associated with the database system.

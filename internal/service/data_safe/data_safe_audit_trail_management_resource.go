@@ -27,13 +27,12 @@ func DataSafeAuditTrailManagementResource() *schema.Resource {
 		UpdateContext: updateDataSafeAuditTrailManagementWithContext,
 		DeleteContext: deleteDataSafeAuditTrailManagementWithContext,
 		Schema: map[string]*schema.Schema{
-			"can_update_last_archive_time_on_target": {
-				Type:     schema.TypeBool,
-				Optional: true,
+			"audit_trail_id": {
+				Type:     schema.TypeString,
 				Computed: true,
 			},
-			"compartment_id": {
-				Type:     schema.TypeString,
+			"can_update_last_archive_time_on_target": {
+				Type:     schema.TypeBool,
 				Optional: true,
 				Computed: true,
 			},
@@ -79,6 +78,10 @@ func DataSafeAuditTrailManagementResource() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
+			"audit_collection_start_time": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"stop_trigger": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -87,26 +90,33 @@ func DataSafeAuditTrailManagementResource() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
-			"audit_collection_start_time": {
-				Type:     schema.TypeString,
-				Optional: true,
-			},
-			"target_id": {
-				Type:     schema.TypeString,
-				Optional: true,
-			},
-			"trail_location": {
-				Type:     schema.TypeString,
-				Optional: true,
-			},
-
-			// Computed
-
 			"audit_profile_id": {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"compartment_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 			"lifecycle_details": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			// Computed
+			"peer_target_database_key": {
+				Type:     schema.TypeInt,
+				Computed: true,
+			},
+			"purge_job_details": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"purge_job_status": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"purge_job_time": {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
@@ -119,6 +129,14 @@ func DataSafeAuditTrailManagementResource() *schema.Resource {
 				Computed: true,
 				Elem:     schema.TypeString,
 			},
+			"target_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
+			"target_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"time_created": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -128,6 +146,14 @@ func DataSafeAuditTrailManagementResource() *schema.Resource {
 				Computed: true,
 			},
 			"time_updated": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"trail_location": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
+			"trail_source": {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
@@ -453,6 +479,10 @@ func (s *DataSafeAuditTrailManagementResourceCrud) DeleteWithContext(ctx context
 }
 
 func (s *DataSafeAuditTrailManagementResourceCrud) SetData() error {
+	if s.Res.Id != nil {
+		s.D.Set("audit_trail_id", *s.Res.Id)
+	}
+
 	if s.Res.AuditCollectionStartTime != nil {
 		s.D.Set("audit_collection_start_time", s.Res.AuditCollectionStartTime.String())
 	}
@@ -491,6 +521,20 @@ func (s *DataSafeAuditTrailManagementResourceCrud) SetData() error {
 		s.D.Set("lifecycle_details", *s.Res.LifecycleDetails)
 	}
 
+	if s.Res.PeerTargetDatabaseKey != nil {
+		s.D.Set("peer_target_database_key", *s.Res.PeerTargetDatabaseKey)
+	}
+
+	if s.Res.PurgeJobDetails != nil {
+		s.D.Set("purge_job_details", *s.Res.PurgeJobDetails)
+	}
+
+	s.D.Set("purge_job_status", s.Res.PurgeJobStatus)
+
+	if s.Res.PurgeJobTime != nil {
+		s.D.Set("purge_job_time", s.Res.PurgeJobTime.String())
+	}
+
 	s.D.Set("state", s.Res.LifecycleState)
 
 	s.D.Set("status", s.Res.Status)
@@ -502,6 +546,8 @@ func (s *DataSafeAuditTrailManagementResourceCrud) SetData() error {
 	if s.Res.TargetId != nil {
 		s.D.Set("target_id", *s.Res.TargetId)
 	}
+
+	s.D.Set("target_type", s.Res.TargetType)
 
 	if s.Res.TimeCreated != nil {
 		s.D.Set("time_created", s.Res.TimeCreated.String())
@@ -518,6 +564,8 @@ func (s *DataSafeAuditTrailManagementResourceCrud) SetData() error {
 	if s.Res.TrailLocation != nil {
 		s.D.Set("trail_location", *s.Res.TrailLocation)
 	}
+
+	s.D.Set("trail_source", s.Res.TrailSource)
 
 	if s.Res.WorkRequestId != nil {
 		s.D.Set("work_request_id", *s.Res.WorkRequestId)

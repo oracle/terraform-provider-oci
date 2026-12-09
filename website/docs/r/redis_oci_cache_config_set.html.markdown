@@ -40,13 +40,33 @@ resource "oci_redis_oci_cache_config_set" "test_oci_cache_config_set" {
 }
 ```
 
+### Configuration item ordering
+
+`configuration_details[0].items` is an unordered set. Reordering the same items does not recreate the config set. Adding, removing, or changing an item still requires replacement because configuration parameters cannot be updated in place.
+
+To read a specific value, use `config_key` instead of a numeric item index:
+
+```hcl
+locals {
+  config_values = {
+    for item in oci_redis_oci_cache_config_set.test_oci_cache_config_set.configuration_details[0].items :
+    item.config_key => item.config_value
+  }
+}
+
+# For a config set that includes maxmemory-policy:
+output "eviction_policy" {
+  value = local.config_values["maxmemory-policy"]
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
 
 * `compartment_id` - (Required) (Updatable) The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm#Oracle) of the compartment that contains the Oracle Cloud Infrastructure Cache Config Set.
 * `configuration_details` - (Required) List of Oracle Cloud Infrastructure Cache Config Set Values.
-	* `items` - (Required) List of ConfigurationInfo objects.
+	* `items` - (Required) Set of ConfigurationInfo objects. Item ordering is not significant.
 		* `config_key` - (Required) Key is the configuration key.
 		* `config_value` - (Required) Value of the configuration as a string. Can represent a string, boolean, or number. Example: "true", "42", or "someString". 
 * `defined_tags` - (Optional) (Updatable) Defined tags for this resource. Each key is predefined and scoped to a namespace. Example: `{"foo-namespace.bar-key": "value"}` 
@@ -65,7 +85,7 @@ The following attributes are exported:
 
 * `compartment_id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm#Oracle) of the compartment that contains the Oracle Cloud Infrastructure Cache Config Set.
 * `configuration_details` - List of Oracle Cloud Infrastructure Cache Config Set Values.
-	* `items` - List of ConfigurationInfo objects.
+	* `items` - Set of ConfigurationInfo objects. Item ordering is not significant.
 		* `config_key` - Key is the configuration key.
 		* `config_value` - Value of the configuration as a string. Can represent a string, boolean, or number. Example: "true", "42", or "someString". 
 * `default_config_set_id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm#Oracle) of the default Oracle Cloud Infrastructure Cache Config Set which the custom Oracle Cloud Infrastructure Cache Config Set is based upon.

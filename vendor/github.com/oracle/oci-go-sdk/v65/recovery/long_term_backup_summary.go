@@ -18,62 +18,62 @@ import (
 // LongTermBackupSummary Generate an on-demand backup and retain it long-term as per the LTR backup retention period specified.
 type LongTermBackupSummary struct {
 
-	// The Long Term Backup OCID.
+	// The OCID of the long-term backup.
 	Id *string `mandatory:"true" json:"id"`
 
-	// The OCID of the compartment that contains the long term backup.
+	// The OCID of the compartment containing the long-term backup.
 	CompartmentId *string `mandatory:"true" json:"compartmentId"`
 
-	// The protected database ocid.
+	// The OCID of the protected database associated with the long-term backup.
 	ProtectedDatabaseId *string `mandatory:"true" json:"protectedDatabaseId"`
 
-	// Retain the long-term backup as per the backup retention period specified
+	// The maximum number of DAYS or YEARS to store the long-term backup. You can retain a long-term backup for a period ranging from 90-3650 days or 1-10 years.
 	RetentionPeriod []RetentionPeriodValue `mandatory:"true" json:"retentionPeriod"`
 
-	// An RFC3339 formatted datetime string that indicates the time after which the long term backup will be deleted. For example '2020-05-22T21:10:29.600Z'. This timestamp has to be 95 days-10 years from the current timestamp
+	// Indicates that Recovery Service must retain the backup for the specified long-term retention period.
 	RetentionUntilDateTime *common.SDKTime `mandatory:"true" json:"retentionUntilDateTime"`
 
 	// The current state of the long term backup.
 	LifecycleState LongTermBackupLifecycleStateEnum `mandatory:"true" json:"lifecycleState"`
 
-	// The long term backup name. You can change the displayName. Avoid entering confidential information.
+	// The user-provided name for the long-term backup.
 	DisplayName *string `mandatory:"false" json:"displayName"`
 
-	// System Change Number (SCN) to which backup is consistent.
+	// The unique system change number (SCN) or the target point in the database until which the long-term backup is consistent.
 	RetentionScn *int `mandatory:"false" json:"retentionScn"`
 
-	// An RFC3339 formatted datetime string that indicates the time for a long term backup to be initiated.
+	// An RFC3339 formatted datetime string that indicates the target point in time until which the long-term backup is consistent. For example: '2020-05-22T21:10:29.600Z'.
 	RetentionPointInTime *common.SDKTime `mandatory:"false" json:"retentionPointInTime"`
 
-	// An RFC3339 formatted datetime string that indicates the time when the backup was actually taken. For example '2020-05-22T21:10:29.600Z'
+	// An RFC3339 formatted datetime string that indicates the time when the long-term backup was created. For example '2020-05-22T21:10:29.600Z'
 	TimeBackupInitiated *common.SDKTime `mandatory:"false" json:"timeBackupInitiated"`
 
-	// An RFC3339 formatted datetime string that indicates the time when the backup was actually completed. For example '2020-05-22T21:10:29.600Z'
+	// An RFC3339 formatted datetime string that indicates the time when the long-term backup completed. For example '2020-05-22T21:10:29.600Z'
 	TimeBackupCompleted *common.SDKTime `mandatory:"false" json:"timeBackupCompleted"`
 
 	// The Oracle Database ID, which identifies an Oracle Database located outside of Oracle Cloud.
 	DatabaseIdentifier *string `mandatory:"false" json:"databaseIdentifier"`
 
-	// Database size
+	// The size of the Database, in gigabytes.
 	DatabaseSizeInGBs *int `mandatory:"false" json:"databaseSizeInGBs"`
 
-	// An RFC3339 formatted datetime string that indicates the created time for the long term backup. For example: '2020-05-22T21:10:29.600Z'.
+	// An RFC3339 formatted datetime string that indicates the time when the long term backup was created. For example: '2020-05-22T21:10:29.600Z'.
 	TimeCreated *common.SDKTime `mandatory:"false" json:"timeCreated"`
 
-	// An RFC3339 formatted datetime string that indicates the updated time for the long term backup. For example: '2020-05-22T21:10:29.600Z'.
+	// An RFC3339 formatted datetime string that indicates the time when the long term backup was last updated. For example: '2020-05-22T21:10:29.600Z'.
 	TimeUpdated *common.SDKTime `mandatory:"false" json:"timeUpdated"`
 
 	// More details on the state of the backup when it is in Creating lifecycleState.
 	LifecycleSubstate LongTermBackupLifecycleSubstateEnum `mandatory:"false" json:"lifecycleSubstate,omitempty"`
 
-	// Detailed description about the current lifecycle state of the long term backup. For example, it can be used to provide actionable information for a resource in a Failed state.
+	// A detailed message about the current lifecycle state of the long-term backup.
 	LifecycleDetails *string `mandatory:"false" json:"lifecycleDetails"`
 
 	// Recovery Manager (RMAN) assigned unique identifier for the long-term backup.
 	RmanTag *string `mandatory:"false" json:"rmanTag"`
 
-	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
-	// Example: `{"bar-key": "value"}`
+	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm).
+	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
 
 	// Defined tags for this resource. Each key is predefined and scoped to a namespace.

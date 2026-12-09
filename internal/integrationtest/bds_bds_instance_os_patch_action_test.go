@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/oracle/terraform-provider-oci/httpreplay"
 	"github.com/oracle/terraform-provider-oci/internal/acctest"
 
@@ -23,13 +24,8 @@ func TestBdsBdsInstanceOSPatchActionResource_basic(t *testing.T) {
 
 	compartmentId := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
 	compartmentIdVariableStr := fmt.Sprintf("variable \"compartment_id\" { default = \"%s\" }\n", compartmentId)
-
-	subnetId := utils.GetEnvSettingWithBlankDefault("subnet_ocid")
-	subnetIdVariableStr := fmt.Sprintf("variable \"subnet_id\" { default = \"%s\" }\n", subnetId)
-
-	// Pass cluster ocid as variable to directly apply OS patch to existing cluster
-	bdsInstanceId := utils.GetEnvSettingWithBlankDefault("bds_instance_ocid")
-	bdsInstanceIdVariableStr := fmt.Sprintf("variable \"bds_instance_id\" { default = \"%s\" }\n", bdsInstanceId)
+	osPatchVersion := utils.GetEnvSettingWithBlankDefault("os_patch_version")
+	osPatchVersionVariableStr := fmt.Sprintf("variable \"os_patch_version\" { default = %q }\n", osPatchVersion)
 
 	// Passing patching configs strategy & parameters in this representation
 	BdsBdsInstanceOSPatchConfigRepresentation := map[string]interface{}{
@@ -49,7 +45,6 @@ func TestBdsBdsInstanceOSPatchActionResource_basic(t *testing.T) {
 		"delete": acctest.Representation{RepType: acctest.Required, Create: `12h`},
 	}
 
-	// To use default patching strategy (nodes will be patched and rebooted AD/FD by AD/FD), comment patching_configs & above config representation
 	var (
 		BdsBdsInstanceOSPatchActionRepresentation = map[string]interface{}{
 			"bds_instance_id":        acctest.Representation{RepType: acctest.Required, Create: `${var.bds_instance_id}`},
@@ -60,26 +55,106 @@ func TestBdsBdsInstanceOSPatchActionResource_basic(t *testing.T) {
 			"timeouts":               acctest.RepresentationGroup{RepType: acctest.Required, Group: PatchTimeoutsRepresentation},
 		}
 
-		//BdsBdsInstanceOSPatchActionResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create, bdsInstanceOdhRepresentation) +
-		//	acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
-		//	acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, CoreVcnRepresentation)
+		BdsBdsInstanceOSPatchActionResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create, acctest.GetMultipleUpdatedRepresenationCopy(
+			[]string{"master_node.subnet_id", "util_node.subnet_id", "worker_node.subnet_id"},
+			[]interface{}{
+				acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+				acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+				acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+			}, bdsInstanceRepresentation)) +
+			acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
+			acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, CoreVcnRepresentation)
 	)
 
+	representation := acctest.RepresentationCopyWithNewProperties(BdsBdsInstanceOSPatchActionRepresentation, map[string]interface{}{
+		"bds_instance_id":        acctest.Representation{RepType: acctest.Required, Create: `${oci_bds_bds_instance.test_bds_instance.id}`},
+		"cluster_admin_password": acctest.Representation{RepType: acctest.Required, Create: `${oci_bds_bds_instance.test_bds_instance.cluster_admin_password}`},
+		"is_dry_run":             acctest.Representation{RepType: acctest.Required, Create: "false"},
+		"os_patch_version":       acctest.Representation{RepType: acctest.Required, Create: `${var.os_patch_version}`},
+		"patching_configs": acctest.RepresentationGroup{RepType: acctest.Required, Group: map[string]interface{}{
+			"patching_config_strategy": acctest.Representation{RepType: acctest.Required, Create: "NODE_BASED"},
+			"node_ids":                 acctest.Representation{RepType: acctest.Required, Create: []string{`${oci_bds_bds_instance.test_bds_instance.nodes[0].instance_id}`}},
+		}},
+	})
 	resourceName := "oci_bds_bds_instance_os_patch_action.test_bds_instance_os_patch_action"
+	clusterName := "oci_bds_bds_instance.test_bds_instance"
+	datasourceName := "data.oci_bds_bds_instance.test_bds_instance"
+	nodeOsVersions := map[string]string{}
+	config += compartmentIdVariableStr + osPatchVersionVariableStr + BdsBdsInstanceOSPatchActionResourceDependencies
 
 	// Save TF content to Create resource with only required properties. This has to be exactly the same as the config part in the create step in the test.
-	acctest.SaveConfigContent(config+compartmentIdVariableStr+subnetIdVariableStr+bdsInstanceIdVariableStr+
-		acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_os_patch_action", "test_bds_instance_os_patch_action", acctest.Required, acctest.Create, BdsBdsInstanceOSPatchActionRepresentation), "bds", "bdsInstanceOSPatchAction", t)
+	acctest.SaveConfigContent(config+
+		acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_os_patch_action", "test_bds_instance_os_patch_action", acctest.Required, acctest.Create, representation), "bds", "bdsInstanceOSPatchAction", t)
 
 	acctest.ResourceTest(t, nil, []resource.TestStep{
-		// verify Create
+		// Create the cluster and record node versions before applying the patch.
 		{
-			Config: config + compartmentIdVariableStr + subnetIdVariableStr + bdsInstanceIdVariableStr +
-				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_os_patch_action", "test_bds_instance_os_patch_action", acctest.Required, acctest.Create, BdsBdsInstanceOSPatchActionRepresentation),
+			Config: config,
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(clusterName, "state", "ACTIVE"),
+				resource.TestCheckResourceAttr(clusterName, "is_high_availability", "true"),
+				resource.TestCheckResourceAttr(clusterName, "is_secure", "true"),
+				resource.TestCheckResourceAttrSet(clusterName, "nodes.0.instance_id"),
+				resource.TestCheckResourceAttrPair(clusterName, "nodes.0.subnet_id", "oci_core_subnet.test_subnet", "id"),
+				resource.TestCheckResourceAttrPair("oci_core_subnet.test_subnet", "vcn_id", "oci_core_vcn.test_vcn", "id"),
+				func(s *terraform.State) error {
+					attributes := s.RootModule().Resources[clusterName].Primary.Attributes
+					for i := 0; ; i++ {
+						prefix := fmt.Sprintf("nodes.%d.", i)
+						id := attributes[prefix+"instance_id"]
+						if id == "" {
+							break
+						}
+						version := attributes[prefix+"os_version"]
+						if version == "" {
+							return fmt.Errorf("node %s has no reported OS version", id)
+						}
+						if i == 0 && version == osPatchVersion {
+							return fmt.Errorf("selected node %s already has the requested patch", id)
+						}
+						nodeOsVersions[id] = version
+					}
+					return nil
+				},
+			),
+		},
+		// Apply the patch to one Compute node; read the cluster after the action.
+		{
+			Config: config +
+				acctest.GenerateResourceFromRepresentationMap("oci_bds_bds_instance_os_patch_action", "test_bds_instance_os_patch_action", acctest.Required, acctest.Create, representation) +
+				acctest.GenerateDataSourceFromRepresentationMap("oci_bds_bds_instance", "test_bds_instance", acctest.Required, acctest.Create,
+					acctest.RepresentationCopyWithNewProperties(BdsBdsbdsInstanceSingularDataSourceRepresentation, map[string]interface{}{
+						"depends_on": acctest.Representation{RepType: acctest.Required, Create: []string{"oci_bds_bds_instance_os_patch_action.test_bds_instance_os_patch_action"}},
+					})),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(resourceName, "bds_instance_id"),
 				resource.TestCheckResourceAttr(resourceName, "cluster_admin_password", "T3JhY2xlVGVhbVVTQSExMjM="),
-				resource.TestCheckResourceAttr(resourceName, "os_patch_version", "ol8.10-x86_64-2.2.0.999-0.0"),
+				resource.TestCheckResourceAttr(resourceName, "os_patch_version", osPatchVersion),
+				resource.TestCheckResourceAttr(resourceName, "is_dry_run", "false"),
+				resource.TestCheckResourceAttr(resourceName, "patching_configs.0.patching_config_strategy", "NODE_BASED"),
+				resource.TestCheckResourceAttr(resourceName, "patching_configs.0.node_ids.#", "1"),
+				resource.TestCheckResourceAttr(datasourceName, "state", "ACTIVE"),
+				resource.TestCheckResourceAttrPair(datasourceName, "nodes.#", clusterName, "nodes.#"),
+				func(s *terraform.State) error {
+					nodeId, err := acctest.FromInstanceState(s, resourceName, "patching_configs.0.node_ids.0")
+					if err != nil {
+						return err
+					}
+					if _, ok := nodeOsVersions[nodeId]; !ok {
+						return fmt.Errorf("selected node %s was not present before patching", nodeId)
+					}
+					for id, version := range nodeOsVersions {
+						if id == nodeId {
+							version = osPatchVersion
+						}
+						if err := acctest.CheckResourceSetContainsElementWithProperties(datasourceName, "nodes", map[string]string{
+							"instance_id": id, "os_version": version, "state": "ACTIVE",
+						}, nil)(s); err != nil {
+							return err
+						}
+					}
+					return nil
+				},
 			),
 		},
 	})

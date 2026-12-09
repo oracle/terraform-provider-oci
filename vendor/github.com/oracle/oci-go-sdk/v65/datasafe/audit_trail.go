@@ -27,7 +27,7 @@ type AuditTrail struct {
 	// The OCID of the  parent audit.
 	AuditProfileId *string `mandatory:"true" json:"auditProfileId"`
 
-	// The OCID of the Data Safe target for which the audit trail is created.
+	// The OCID of the target database or target database group for which the audit trail is created.
 	TargetId *string `mandatory:"true" json:"targetId"`
 
 	// The display name of the audit trail.
@@ -47,6 +47,9 @@ type AuditTrail struct {
 
 	// The OCID of the compartment that contains the audit trail and is the same as the compartment of the audit profile resource.
 	CompartmentId *string `mandatory:"true" json:"compartmentId"`
+
+	// The resource type that is represented by the audit trail.
+	TargetType AuditTrailTargetTypeEnum `mandatory:"false" json:"targetType,omitempty"`
 
 	// Details about the current state of the audit trail in Data Safe.
 	LifecycleDetails *string `mandatory:"false" json:"lifecycleDetails"`
@@ -122,6 +125,9 @@ func (m AuditTrail) ValidateEnumValue() (bool, error) {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for Status: %s. Supported values are: %s.", m.Status, strings.Join(GetAuditTrailStatusEnumStringValues(), ",")))
 	}
 
+	if _, ok := GetMappingAuditTrailTargetTypeEnum(string(m.TargetType)); !ok && m.TargetType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for TargetType: %s. Supported values are: %s.", m.TargetType, strings.Join(GetAuditTrailTargetTypeEnumStringValues(), ",")))
+	}
 	if _, ok := GetMappingAuditTrailSourceEnum(string(m.TrailSource)); !ok && m.TrailSource != "" {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for TrailSource: %s. Supported values are: %s.", m.TrailSource, strings.Join(GetAuditTrailSourceEnumStringValues(), ",")))
 	}
@@ -132,6 +138,48 @@ func (m AuditTrail) ValidateEnumValue() (bool, error) {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}
 	return false, nil
+}
+
+// AuditTrailTargetTypeEnum Enum with underlying type: string
+type AuditTrailTargetTypeEnum string
+
+// Set of constants representing the allowable values for AuditTrailTargetTypeEnum
+const (
+	AuditTrailTargetTypeDatabase      AuditTrailTargetTypeEnum = "TARGET_DATABASE"
+	AuditTrailTargetTypeDatabaseGroup AuditTrailTargetTypeEnum = "TARGET_DATABASE_GROUP"
+)
+
+var mappingAuditTrailTargetTypeEnum = map[string]AuditTrailTargetTypeEnum{
+	"TARGET_DATABASE":       AuditTrailTargetTypeDatabase,
+	"TARGET_DATABASE_GROUP": AuditTrailTargetTypeDatabaseGroup,
+}
+
+var mappingAuditTrailTargetTypeEnumLowerCase = map[string]AuditTrailTargetTypeEnum{
+	"target_database":       AuditTrailTargetTypeDatabase,
+	"target_database_group": AuditTrailTargetTypeDatabaseGroup,
+}
+
+// GetAuditTrailTargetTypeEnumValues Enumerates the set of values for AuditTrailTargetTypeEnum
+func GetAuditTrailTargetTypeEnumValues() []AuditTrailTargetTypeEnum {
+	values := make([]AuditTrailTargetTypeEnum, 0)
+	for _, v := range mappingAuditTrailTargetTypeEnum {
+		values = append(values, v)
+	}
+	return values
+}
+
+// GetAuditTrailTargetTypeEnumStringValues Enumerates the set of values in String for AuditTrailTargetTypeEnum
+func GetAuditTrailTargetTypeEnumStringValues() []string {
+	return []string{
+		"TARGET_DATABASE",
+		"TARGET_DATABASE_GROUP",
+	}
+}
+
+// GetMappingAuditTrailTargetTypeEnum performs case Insensitive comparison on enum value and return the desired enum
+func GetMappingAuditTrailTargetTypeEnum(val string) (AuditTrailTargetTypeEnum, bool) {
+	enum, ok := mappingAuditTrailTargetTypeEnumLowerCase[strings.ToLower(val)]
+	return enum, ok
 }
 
 // AuditTrailPurgeJobStatusEnum Enum with underlying type: string

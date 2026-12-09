@@ -57,6 +57,8 @@ The following attributes are exported:
 
 The following attributes are exported:
 
+* `attestations` - Ordered attestation statements to persist with the report definition.
+	* `text` - The attestation text.
 * `category` - Specifies the name of the category that this report belongs to.
 * `column_filters` - An array of columnFilter objects. A columnFilter object stores all information about a column filter including field name, an operator, one or more expressions, if the filter is enabled, or if the filter is hidden.
 	* `expressions` - An array of expressions based on the operator type. A filter may have one or more expressions.
