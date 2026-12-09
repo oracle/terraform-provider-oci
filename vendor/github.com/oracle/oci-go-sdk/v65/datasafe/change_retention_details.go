@@ -27,7 +27,8 @@ type ChangeRetentionDetails struct {
 	OfflineMonths *int `mandatory:"false" json:"offlineMonths"`
 
 	// Indicates whether audit retention settings like online and offline months set at the
-	// target level override both the global settings and the target group level audit retention settings.
+	// target level override both the global settings and the target group level audit retention settings or
+	// audit retention settings set at target database group level override the global settings.
 	IsOverrideGlobalRetentionSetting *bool `mandatory:"false" json:"isOverrideGlobalRetentionSetting"`
 }
 

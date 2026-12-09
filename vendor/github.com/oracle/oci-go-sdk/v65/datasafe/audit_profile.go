@@ -54,7 +54,8 @@ type AuditProfile struct {
 	OfflineMonths *int `mandatory:"true" json:"offlineMonths"`
 
 	// Indicates whether audit retention settings like online and offline months set at the
-	// target level override both the global settings and the target group level audit retention settings.
+	// target level override both the global settings and the target group level audit retention settings or
+	// audit retention settings set at target database group level override the global settings.
 	IsOverrideGlobalRetentionSetting *bool `mandatory:"true" json:"isOverrideGlobalRetentionSetting"`
 
 	// Details about the current state of the audit profile in Data Safe.
@@ -86,6 +87,11 @@ type AuditProfile struct {
 
 	// The resource type that is represented by the audit profile.
 	TargetType AuditProfileTargetTypeEnum `mandatory:"false" json:"targetType,omitempty"`
+
+	// Indicates whether audit collection should continue on a target database audit trail
+	// after the target database is removed from this target database group.
+	// This property applies only to target database group audit profiles.
+	IsAuditTrailCollectionContinuedAfterMemberRemoval *bool `mandatory:"false" json:"isAuditTrailCollectionContinuedAfterMemberRemoval"`
 
 	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)
 	// Example: `{"Department": "Finance"}`

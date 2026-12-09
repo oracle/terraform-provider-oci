@@ -263,11 +263,10 @@ type AutonomousDatabaseSummary struct {
 	// - OLTP - indicates an Autonomous AI Transaction Processing database
 	// - DW - indicates an Autonomous AI Lakehouse database
 	// - AJD - indicates an Autonomous AI JSON Database
-	// - APEX - indicates an Autonomous AI Database with the Oracle APEX AI Application Development workload type.
+	// - APEX - indicates an Autonomous AI Database with the Oracle APEX Application Development workload type.
 	// - LH - indicates an Oracle Autonomous AI Lakehouse database
-	// **Note** Starting December 2026, DW will not be supported as a valid value for this parameter.
+	// - VEC - indicates an Autonomous AI Vector Database
 	// When creating an Autonomous AI Database, if this parameter is not specified, the default value is `OLTP`.
-	//
 	// This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier.
 	DbWorkload AutonomousDatabaseSummaryDbWorkloadEnum `mandatory:"false" json:"dbWorkload,omitempty"`
 
@@ -1338,6 +1337,7 @@ const (
 	AutonomousDatabaseSummaryDbWorkloadAjd  AutonomousDatabaseSummaryDbWorkloadEnum = "AJD"
 	AutonomousDatabaseSummaryDbWorkloadApex AutonomousDatabaseSummaryDbWorkloadEnum = "APEX"
 	AutonomousDatabaseSummaryDbWorkloadLh   AutonomousDatabaseSummaryDbWorkloadEnum = "LH"
+	AutonomousDatabaseSummaryDbWorkloadVec  AutonomousDatabaseSummaryDbWorkloadEnum = "VEC"
 )
 
 var mappingAutonomousDatabaseSummaryDbWorkloadEnum = map[string]AutonomousDatabaseSummaryDbWorkloadEnum{
@@ -1346,6 +1346,7 @@ var mappingAutonomousDatabaseSummaryDbWorkloadEnum = map[string]AutonomousDataba
 	"AJD":  AutonomousDatabaseSummaryDbWorkloadAjd,
 	"APEX": AutonomousDatabaseSummaryDbWorkloadApex,
 	"LH":   AutonomousDatabaseSummaryDbWorkloadLh,
+	"VEC":  AutonomousDatabaseSummaryDbWorkloadVec,
 }
 
 var mappingAutonomousDatabaseSummaryDbWorkloadEnumLowerCase = map[string]AutonomousDatabaseSummaryDbWorkloadEnum{
@@ -1354,6 +1355,7 @@ var mappingAutonomousDatabaseSummaryDbWorkloadEnumLowerCase = map[string]Autonom
 	"ajd":  AutonomousDatabaseSummaryDbWorkloadAjd,
 	"apex": AutonomousDatabaseSummaryDbWorkloadApex,
 	"lh":   AutonomousDatabaseSummaryDbWorkloadLh,
+	"vec":  AutonomousDatabaseSummaryDbWorkloadVec,
 }
 
 // GetAutonomousDatabaseSummaryDbWorkloadEnumValues Enumerates the set of values for AutonomousDatabaseSummaryDbWorkloadEnum
@@ -1373,6 +1375,7 @@ func GetAutonomousDatabaseSummaryDbWorkloadEnumStringValues() []string {
 		"AJD",
 		"APEX",
 		"LH",
+		"VEC",
 	}
 }
 

@@ -1718,6 +1718,63 @@ func (client LoadBalancerClient) getHostname(ctx context.Context, request common
 	return response, err
 }
 
+// GetIcmpConfig Gets the ICMP ping response configuration for the specified load balancer.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/loadbalancer/GetIcmpConfig.go.html to see an example of how to use GetIcmpConfig API.
+func (client LoadBalancerClient) GetIcmpConfig(ctx context.Context, request GetIcmpConfigRequest) (response GetIcmpConfigResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.NoRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+	ociResponse, err = common.Retry(ctx, request, client.getIcmpConfig, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = GetIcmpConfigResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = GetIcmpConfigResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(GetIcmpConfigResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into GetIcmpConfigResponse")
+	}
+	return
+}
+
+// getIcmpConfig implements the OCIOperation interface (enables retrying operations)
+func (client LoadBalancerClient) getIcmpConfig(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodGet, "/loadBalancers/{loadBalancerId}/icmpConfig", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response GetIcmpConfigResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "loadBalancer", "GetIcmpConfig")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/loadbalancer/20170115/LoadBalancer/GetIcmpConfig"
+		err = common.PostProcessServiceError(err, "LoadBalancer", "GetIcmpConfig", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
 // GetLoadBalancer Gets the specified load balancer's configuration information.
 //
 // # See also
@@ -3219,6 +3276,68 @@ func (client LoadBalancerClient) updateHostname(ctx context.Context, request com
 	if err != nil {
 		apiReferenceLink := ""
 		err = common.PostProcessServiceError(err, "LoadBalancer", "UpdateHostname", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
+// UpdateIcmpConfig Updates the backend set selection used to control whether the load balancer responds to ICMP echo (ping) requests.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/loadbalancer/UpdateIcmpConfig.go.html to see an example of how to use UpdateIcmpConfig API.
+func (client LoadBalancerClient) UpdateIcmpConfig(ctx context.Context, request UpdateIcmpConfigRequest) (response UpdateIcmpConfigResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.NoRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+
+	if !(request.OpcRetryToken != nil && *request.OpcRetryToken != "") {
+		request.OpcRetryToken = common.String(common.RetryToken())
+	}
+
+	ociResponse, err = common.Retry(ctx, request, client.updateIcmpConfig, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = UpdateIcmpConfigResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = UpdateIcmpConfigResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(UpdateIcmpConfigResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into UpdateIcmpConfigResponse")
+	}
+	return
+}
+
+// updateIcmpConfig implements the OCIOperation interface (enables retrying operations)
+func (client LoadBalancerClient) updateIcmpConfig(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodPut, "/loadBalancers/{loadBalancerId}/icmpConfig", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response UpdateIcmpConfigResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "loadBalancer", "UpdateIcmpConfig")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/loadbalancer/20170115/LoadBalancer/UpdateIcmpConfig"
+		err = common.PostProcessServiceError(err, "LoadBalancer", "UpdateIcmpConfig", apiReferenceLink)
 		return response, err
 	}
 

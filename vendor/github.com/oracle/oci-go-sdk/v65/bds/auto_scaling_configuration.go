@@ -42,6 +42,9 @@ type AutoScalingConfiguration struct {
 	// The secretId for the clusterAdminPassword.
 	SecretId *string `mandatory:"false" json:"secretId"`
 
+	// Shape to be used for autoscale
+	Shape *string `mandatory:"false" json:"shape"`
+
 	PolicyDetails AutoScalePolicyDetails `mandatory:"false" json:"policyDetails"`
 }
 
@@ -71,6 +74,7 @@ func (m AutoScalingConfiguration) ValidateEnumValue() (bool, error) {
 func (m *AutoScalingConfiguration) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
 		SecretId       *string                                    `json:"secretId"`
+		Shape          *string                                    `json:"shape"`
 		PolicyDetails  autoscalepolicydetails                     `json:"policyDetails"`
 		Id             *string                                    `json:"id"`
 		DisplayName    *string                                    `json:"displayName"`
@@ -87,6 +91,8 @@ func (m *AutoScalingConfiguration) UnmarshalJSON(data []byte) (e error) {
 	}
 	var nn interface{}
 	m.SecretId = model.SecretId
+
+	m.Shape = model.Shape
 
 	nn, e = model.PolicyDetails.UnmarshalPolymorphicJSON(model.PolicyDetails.JsonData)
 	if e != nil {

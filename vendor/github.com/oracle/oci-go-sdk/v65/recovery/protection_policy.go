@@ -37,7 +37,10 @@ type ProtectionPolicy struct {
 	// An RFC3339 formatted datetime string that specifies the exact date and time for the retention lock to take effect and permanently lock the retention period defined in the policy.
 	PolicyLockedDateTime *string `mandatory:"false" json:"policyLockedDateTime"`
 
-	// Indicates whether the protection policy enforces Recovery Service to retain backups in the same cloud service environment where your Oracle Database is provisioned.
+	// In a multicloud environment, this parameter indicates whether backups must be stored in the same cloud location where the database is provisioned.
+	// The `mustEnforceCloudLocality` defaults to `FALSE` which indicates that Recovery Service stores backups in Oracle Cloud by default.
+	// If you want Recovery Service to store the protected database backups in the same cloud location as the database, then set `mustEnforceCloudLocality` to `TRUE`, particularly for protection policies linked to Oracle Multicloud Databases. For example, for Oracle Database@Azure, Recovery Service stores the protected database backups in Microsoft Azure if you have set `mustEnforceCloudLocality` to `TRUE` in the chosen protection policy.
+	// In Oracle-defined protection policies for multicloud databases, the `mustEnforceCloudLocality` value defaults to `TRUE`. In Oracle-defined standard protection policies, the `mustEnforceCloudLocality` value defaults to `FALSE`. Oracle-defined protection policies cannot be modified.
 	MustEnforceCloudLocality *bool `mandatory:"false" json:"mustEnforceCloudLocality"`
 
 	// An RFC3339 formatted datetime string that indicates the created time for the protection policy. For example: '2020-05-22T21:10:29.600Z'.
@@ -52,8 +55,8 @@ type ProtectionPolicy struct {
 	// Detailed description about the current lifecycle state of the protection policy. For example, it can be used to provide actionable information for a resource in a Failed state.
 	LifecycleDetails *string `mandatory:"false" json:"lifecycleDetails"`
 
-	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
-	// Example: `{"bar-key": "value"}`
+	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm).
+	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
 
 	// Defined tags for this resource. Each key is predefined and scoped to a namespace.

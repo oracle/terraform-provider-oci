@@ -36,6 +36,9 @@ type UpdateReportDefinitionDetails struct {
 	// The description of the report definition.
 	Description *string `mandatory:"false" json:"description"`
 
+	// Ordered attestation statements to persist with the report definition.
+	Attestations []ReportDefinitionAttestation `mandatory:"false" json:"attestations"`
+
 	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm)
 	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`

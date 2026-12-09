@@ -38,6 +38,9 @@ type NodeReplaceConfigurationSummary struct {
 
 	// The time the NodeReplaceConfiguration was updated, shown as an RFC 3339 formatted datetime string.
 	TimeUpdated *common.SDKTime `mandatory:"true" json:"timeUpdated"`
+
+	// Shape to be used for node replacement
+	Shape *string `mandatory:"false" json:"shape"`
 }
 
 func (m NodeReplaceConfigurationSummary) String() string {
@@ -62,6 +65,7 @@ func (m NodeReplaceConfigurationSummary) ValidateEnumValue() (bool, error) {
 // UnmarshalJSON unmarshals from json
 func (m *NodeReplaceConfigurationSummary) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
+		Shape            *string                                    `json:"shape"`
 		Id               *string                                    `json:"id"`
 		BdsInstanceId    *string                                    `json:"bdsInstanceId"`
 		DisplayName      *string                                    `json:"displayName"`
@@ -76,6 +80,8 @@ func (m *NodeReplaceConfigurationSummary) UnmarshalJSON(data []byte) (e error) {
 		return
 	}
 	var nn interface{}
+	m.Shape = model.Shape
+
 	m.Id = model.Id
 
 	m.BdsInstanceId = model.BdsInstanceId

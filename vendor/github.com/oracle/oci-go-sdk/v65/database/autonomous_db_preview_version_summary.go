@@ -31,11 +31,10 @@ type AutonomousDbPreviewVersionSummary struct {
 	// - OLTP - indicates an Autonomous AI Transaction Processing database
 	// - DW - indicates an Autonomous AI Lakehouse database
 	// - AJD - indicates an Autonomous AI JSON Database
-	// - APEX - indicates an Autonomous AI Database with the Oracle APEX AI Application Development workload type.
+	// - APEX - indicates an Autonomous AI Database with the Oracle APEX Application Development workload type.
 	// - LH - indicates an Oracle Autonomous AI Lakehouse database
-	// **Note** Starting December 2026, DW will not be supported as a valid value for this parameter.
+	// - VEC - indicates an Autonomous AI Vector Database
 	// When creating an Autonomous AI Database, if this parameter is not specified, the default value is `OLTP`.
-	//
 	// This cannot be updated in parallel with any of the following: licenseModel, dbEdition, cpuCoreCount, computeCount, computeModel, adminPassword, whitelistedIps, isMTLSConnectionRequired, privateEndpointLabel, nsgIds, dbVersion, isRefreshable, dbName, scheduledOperations, dbToolsDetails, isLocalDataGuardEnabled, or isFreeTier.
 	DbWorkload AutonomousDbPreviewVersionSummaryDbWorkloadEnum `mandatory:"false" json:"dbWorkload,omitempty"`
 
@@ -72,6 +71,7 @@ const (
 	AutonomousDbPreviewVersionSummaryDbWorkloadAjd  AutonomousDbPreviewVersionSummaryDbWorkloadEnum = "AJD"
 	AutonomousDbPreviewVersionSummaryDbWorkloadApex AutonomousDbPreviewVersionSummaryDbWorkloadEnum = "APEX"
 	AutonomousDbPreviewVersionSummaryDbWorkloadLh   AutonomousDbPreviewVersionSummaryDbWorkloadEnum = "LH"
+	AutonomousDbPreviewVersionSummaryDbWorkloadVec  AutonomousDbPreviewVersionSummaryDbWorkloadEnum = "VEC"
 )
 
 var mappingAutonomousDbPreviewVersionSummaryDbWorkloadEnum = map[string]AutonomousDbPreviewVersionSummaryDbWorkloadEnum{
@@ -80,6 +80,7 @@ var mappingAutonomousDbPreviewVersionSummaryDbWorkloadEnum = map[string]Autonomo
 	"AJD":  AutonomousDbPreviewVersionSummaryDbWorkloadAjd,
 	"APEX": AutonomousDbPreviewVersionSummaryDbWorkloadApex,
 	"LH":   AutonomousDbPreviewVersionSummaryDbWorkloadLh,
+	"VEC":  AutonomousDbPreviewVersionSummaryDbWorkloadVec,
 }
 
 var mappingAutonomousDbPreviewVersionSummaryDbWorkloadEnumLowerCase = map[string]AutonomousDbPreviewVersionSummaryDbWorkloadEnum{
@@ -88,6 +89,7 @@ var mappingAutonomousDbPreviewVersionSummaryDbWorkloadEnumLowerCase = map[string
 	"ajd":  AutonomousDbPreviewVersionSummaryDbWorkloadAjd,
 	"apex": AutonomousDbPreviewVersionSummaryDbWorkloadApex,
 	"lh":   AutonomousDbPreviewVersionSummaryDbWorkloadLh,
+	"vec":  AutonomousDbPreviewVersionSummaryDbWorkloadVec,
 }
 
 // GetAutonomousDbPreviewVersionSummaryDbWorkloadEnumValues Enumerates the set of values for AutonomousDbPreviewVersionSummaryDbWorkloadEnum
@@ -107,6 +109,7 @@ func GetAutonomousDbPreviewVersionSummaryDbWorkloadEnumStringValues() []string {
 		"AJD",
 		"APEX",
 		"LH",
+		"VEC",
 	}
 }
 

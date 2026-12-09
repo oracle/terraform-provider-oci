@@ -31,7 +31,7 @@ type UpdateProtectedDatabaseDetails struct {
 	// It must contain at least 2 uppercase, 2 lowercase, 2 numeric and 2 special characters.
 	// The special characters must be underscore (_), number sign (#) or hyphen (-). The password must not contain the username "admin", regardless of casing.
 	// Password must not be same as current passsword.
-	Password *string `mandatory:"false" json:"password"`
+	Password *string `mandatory:"false" json:"password" sensitive:"true"`
 
 	// The OCID of the protection policy associated with the protected database.
 	ProtectionPolicyId *string `mandatory:"false" json:"protectionPolicyId"`
@@ -44,8 +44,8 @@ type UpdateProtectedDatabaseDetails struct {
 	// configuration is needed on client side.
 	IsRedoLogsShipped *bool `mandatory:"false" json:"isRedoLogsShipped"`
 
-	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
-	// Example: `{"bar-key": "value"}`
+	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see Resource Tags (https://docs.oracle.com/en-us/iaas/Content/General/Concepts/resourcetags.htm).
+	// Example: `{"Department": "Finance"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
 
 	// Defined tags for this resource. Each key is predefined and scoped to a namespace.

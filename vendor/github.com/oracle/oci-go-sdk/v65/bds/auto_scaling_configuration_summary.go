@@ -39,6 +39,9 @@ type AutoScalingConfigurationSummary struct {
 
 	Policy *AutoScalePolicy `mandatory:"true" json:"policy"`
 
+	// Shape to be used for autoscale
+	Shape *string `mandatory:"false" json:"shape"`
+
 	PolicyDetails AutoScalePolicyDetails `mandatory:"false" json:"policyDetails"`
 }
 
@@ -67,6 +70,7 @@ func (m AutoScalingConfigurationSummary) ValidateEnumValue() (bool, error) {
 // UnmarshalJSON unmarshals from json
 func (m *AutoScalingConfigurationSummary) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
+		Shape          *string                                    `json:"shape"`
 		PolicyDetails  autoscalepolicydetails                     `json:"policyDetails"`
 		Id             *string                                    `json:"id"`
 		DisplayName    *string                                    `json:"displayName"`
@@ -82,6 +86,8 @@ func (m *AutoScalingConfigurationSummary) UnmarshalJSON(data []byte) (e error) {
 		return
 	}
 	var nn interface{}
+	m.Shape = model.Shape
+
 	nn, e = model.PolicyDetails.UnmarshalPolymorphicJSON(model.PolicyDetails.JsonData)
 	if e != nil {
 		return
