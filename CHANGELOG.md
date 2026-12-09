@@ -1,3 +1,25 @@
+## 9.16.0 (December 9, 2026)
+
+### Added
+- Support caller-supplied OKE ServiceAccount tokens
+- Optimize in-process provider execution
+- Support public OCI provider package
+- Support for ADB-S: NewDev - Autonomous AI Vector Database
+- Customer-initiated DenseIO diagnostic reboot support with explicit local NVMe data-loss acknowledgement
+- Support for Deprecate optional field kmsKeyId in UpdateFusionEnvironment API
+- Support for PostgreSQL Auto Scaling
+- Support for Data Safe - Audit Trails management for Target Database Group
+- Support for ZRCV Protected Database Dashboard (Analytics API)
+- Support for DBaaS Select AI for Exadata and Database Cloud Services
+- Support for Multi-cloud object storage support
+- Support for BDS 3.6.0 - Feature Enhancement
+- Support for LBaaS ICMP ping response based on backend set health
+
+### Bug Fix
+- Prevent OCI Cache config set replacement caused by item reordering
+- revert node_pool_cycling_details change
+- Handle omitted backend weight with ignore_changes (TERSI-5672)
+
 ## 9.15.0 (November 25, 2026)
 
 ### Added
