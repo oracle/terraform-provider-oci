@@ -1,3 +1,8 @@
+## 9.17.0 (December 9, 2026)
+
+### Added
+- TERSI-5682: Test provider dummy preview merge and cherry-pick retry
+
 ## 9.16.0 (December 9, 2026)
 
 ### Added
