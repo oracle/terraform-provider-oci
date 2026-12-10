@@ -14,7 +14,7 @@ func RegisterResource() {
 	tfresource.RegisterResource("oci_generative_ai_hosted_application_iam", GenerativeAiHostedApplicationIamResource)
 	tfresource.RegisterResource("oci_generative_ai_hosted_deployment", GenerativeAiHostedDeploymentResource)
 	tfresource.RegisterResource("oci_generative_ai_imported_model", GenerativeAiImportedModelResource)
-	tfresource.RegisterResource("oci_generative_ai_model", GenerativeAiModelResource)
+	tfresource.RegisterResource("oci_generative_ai_model", GenerativeAiModelResource) // Register the factory without constructing the resource eagerly.
 	tfresource.RegisterResource("oci_generative_ai_project", GenerativeAiProjectResource)
 	tfresource.RegisterResource("oci_generative_ai_routing_profile", GenerativeAiRoutingProfileResource)
 	tfresource.RegisterResource("oci_generative_ai_semantic_store", GenerativeAiSemanticStoreResource)
