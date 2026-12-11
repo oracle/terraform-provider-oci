@@ -61,6 +61,19 @@ resource "oci_datascience_notebook_session" "test_notebook_session" {
 		}
 		private_endpoint_id = oci_dataflow_private_endpoint.test_private_endpoint.id
 	}
+	notebook_session_ingress_config_details {
+
+		#Optional
+		port_mappings {
+			#Required
+			port = var.notebook_session_notebook_session_ingress_config_details_port_mappings_port
+			route = var.notebook_session_notebook_session_ingress_config_details_port_mappings_route
+		}
+		ssh_users {
+			#Required
+			pub_key = var.notebook_session_notebook_session_ingress_config_details_ssh_users_pub_key
+		}
+	}
 	notebook_session_runtime_config_details {
 
 		#Optional
@@ -118,6 +131,16 @@ The following arguments are supported:
 	* `private_endpoint_id` - (Optional) (Updatable) The OCID of a Data Science private endpoint. 
 	* `shape` - (Required) (Updatable) The shape used to launch the notebook session compute instance.  The list of available shapes in a given compartment can be retrieved using the `ListNotebookSessionShapes` endpoint. 
 	* `subnet_id` - (Required) (Updatable) A notebook session instance is provided with a VNIC for network access.  This specifies the [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the subnet to create a VNIC in.  The subnet should be in a VCN with a NAT gateway for egress to the internet. 
+* `notebook_session_ingress_config_details` - (Optional) (Updatable) Notebook Session Ingress configuration details.
+	* `port_mappings` - (Optional) (Updatable) This is a collection of port mapping pairs, where the route represents a URI path prefix, and the port specifies the corresponding port. For example, a PortMapping entity like, { "route": "/exampleRoute", "port": 9999 }  If a customer attempts to access /exampleRoute/{xyz}, the traffic will be routed to port 9999, equivalent to request host:9999/{xyz}. Constraints: Key: Must be a valid URI path and cannot exceed 128 characters in length. Value: Must be within the valid port range. Maximum accepted key-value pairs is 5. 
+		* `port` - (Required) (Updatable) Port to be exposed on the Notebook container. Should be an integer value between 1024-65535.
+		* `route` - (Required) (Updatable) The URI path prefix. Must be a valid URI path and cannot exceed 128 characters in length.
+	* `ssh_users` - (Optional) (Updatable) This is a list of SSH users allowed to access the Notebook session. Each entry includes the user's OCID and their full public key in OpenSSH format. For example, an object like, { "userId": "ocid1.user.oc1..exampleuniqueID", "pubKey": "ssh-rsa AAAAB3NzaC1yc2EA...== user"}  Constraints:
+		* userId: Must be a string of a valid user ocid.
+		* pubKey : Must be a full public key in OpenSSH format 
+		* userTenancy: Optional value supplied if the user belongs to a tenancy other than the notebook. Must be a string of a valid tenancy ocid.
+		* Maximum accepted entities is 10. 
+		* `pub_key` - (Required) (Updatable) The full public key associated with the user. Must be a full public key in OpenSSH format
 * `notebook_session_runtime_config_details` - (Optional) (Updatable) Notebook Session runtime configuration details.
 	* `custom_environment_variables` - (Optional) (Updatable) Custom environment variables for Notebook Session. These key-value pairs will be available for customers in Notebook Sessions.
 	* `notebook_session_git_config_details` - (Optional) (Updatable) Git configuration Details.
@@ -169,6 +192,16 @@ The following attributes are exported:
 	* `private_endpoint_id` - The OCID of a Data Science private endpoint. 
 	* `shape` - The shape used to launch the notebook session compute instance.  The list of available shapes in a given compartment can be retrieved using the `ListNotebookSessionShapes` endpoint. 
 	* `subnet_id` - A notebook session instance is provided with a VNIC for network access.  This specifies the [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the subnet to create a VNIC in.  The subnet should be in a VCN with a NAT gateway for egress to the internet. 
+* `notebook_session_ingress_config_details` - Notebook Session Ingress configuration details.
+	* `port_mappings` - This is a collection of port mapping pairs, where the route represents a URI path prefix, and the port specifies the corresponding port. For example, a PortMapping entity like, { "route": "/exampleRoute", "port": 9999 }  If a customer attempts to access /exampleRoute/{xyz}, the traffic will be routed to port 9999, equivalent to request host:9999/{xyz}. Constraints: Key: Must be a valid URI path and cannot exceed 128 characters in length. Value: Must be within the valid port range. Maximum accepted key-value pairs is 5. 
+		* `port` - Port to be exposed on the Notebook container. Should be an integer value between 1024-65535.
+		* `route` - The URI path prefix. Must be a valid URI path and cannot exceed 128 characters in length.
+	* `ssh_users` - This is a list of SSH users allowed to access the Notebook session. Each entry includes the user's OCID and their full public key in OpenSSH format. For example, an object like, { "userId": "ocid1.user.oc1..exampleuniqueID", "pubKey": "ssh-rsa AAAAB3NzaC1yc2EA...== user"}  Constraints:
+		* userId: Must be a string of a valid user ocid.
+		* pubKey : Must be a full public key in OpenSSH format 
+		* userTenancy: Optional value supplied if the user belongs to a tenancy other than the notebook. Must be a string of a valid tenancy ocid.
+		* Maximum accepted entities is 10. 
+		* `pub_key` - The full public key associated with the user. Must be a full public key in OpenSSH format
 * `notebook_session_runtime_config_details` - Notebook Session runtime configuration details.
 	* `custom_environment_variables` - Custom environment variables for Notebook Session. These key-value pairs will be available for customers in Notebook Sessions.
 	* `notebook_session_git_config_details` - Git configuration Details.
