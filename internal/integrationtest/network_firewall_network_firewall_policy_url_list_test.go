@@ -6,6 +6,7 @@ package integrationtest
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strconv"
 	"testing"
 
@@ -18,7 +19,6 @@ import (
 	"github.com/oracle/terraform-provider-oci/httpreplay"
 	"github.com/oracle/terraform-provider-oci/internal/acctest"
 	tf_client "github.com/oracle/terraform-provider-oci/internal/client"
-	"github.com/oracle/terraform-provider-oci/internal/resourcediscovery"
 	"github.com/oracle/terraform-provider-oci/internal/tfresource"
 	"github.com/oracle/terraform-provider-oci/internal/utils"
 )
@@ -48,6 +48,7 @@ var (
 	}
 
 	urlListDataSourceRepresentation = map[string]interface{}{
+		"url_list_type":              acctest.Representation{RepType: acctest.Optional, Create: `CUSTOM`},
 		"network_firewall_policy_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_network_firewall_network_firewall_policy.test_network_firewall_policy.id}`},
 	}
 
@@ -113,7 +114,8 @@ func TestNetworkFirewallNetworkFirewallPolicyUrlListResource_basic(t *testing.T)
 				func(s *terraform.State) (err error) {
 					resId, err = acctest.FromInstanceState(s, resourceName, "id")
 					if isEnableExportCompartment, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("enable_export_compartment", "false")); isEnableExportCompartment {
-						if errExport := resourcediscovery.TestExportCompartmentWithResourceName(&resId, &compartmentId, resourceName); errExport != nil {
+						exportID := "oci_network_firewall_network_firewall_policy_url_list:" + url.PathEscape(resId)
+						if errExport := testNetworkFirewallExportNoChanges(t, exportID, compartmentId); errExport != nil {
 							return errExport
 						}
 					}
@@ -157,6 +159,7 @@ func TestNetworkFirewallNetworkFirewallPolicyUrlListResource_basic(t *testing.T)
 				compartmentIdVariableStr + updatedUrlListResourceConfig,
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(datasourceName, "network_firewall_policy_id"),
+				resource.TestCheckResourceAttr(datasourceName, "url_list_type", "CUSTOM"),
 
 				resource.TestCheckResourceAttr(datasourceName, "url_list_summary_collection.#", "1"),
 				resource.TestCheckResourceAttr(datasourceName, "url_list_summary_collection.0.items.#", "1"),
@@ -178,6 +181,7 @@ func TestNetworkFirewallNetworkFirewallPolicyUrlListResource_basic(t *testing.T)
 				resource.TestCheckResourceAttr(singularDatasourceName, "description", "description2"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "parent_resource_id"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "total_urls"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "type", "CUSTOM"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "urls.#", "2"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "urls.0.pattern", "www.url1.com"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "urls.1.pattern", "www.url2.com"),

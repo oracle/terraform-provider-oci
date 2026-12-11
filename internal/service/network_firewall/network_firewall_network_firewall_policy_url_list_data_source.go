@@ -91,6 +91,8 @@ func (s *NetworkFirewallNetworkFirewallPolicyUrlListDataSourceCrud) SetData() er
 		s.D.Set("total_urls", *s.Res.TotalUrls)
 	}
 
+	s.D.Set("type", s.Res.Type)
+
 	urls := []interface{}{}
 	for _, item := range s.Res.Urls {
 		urls = append(urls, UrlPatternToMap(item))

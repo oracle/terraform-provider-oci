@@ -77,6 +77,10 @@ func NetworkFirewallNetworkFirewallPolicyUrlListResource() *schema.Resource {
 				Type:     schema.TypeInt,
 				Computed: true,
 			},
+			"type": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 		},
 	}
 }
@@ -294,6 +298,8 @@ func (s *NetworkFirewallNetworkFirewallPolicyUrlListResourceCrud) SetData() erro
 		s.D.Set("total_urls", *s.Res.TotalUrls)
 	}
 
+	s.D.Set("type", s.Res.Type)
+
 	urls := []interface{}{}
 	for _, item := range s.Res.Urls {
 		urls = append(urls, UrlPatternToMap(item))
@@ -321,6 +327,8 @@ func UrlListSummaryToMap(obj oci_network_firewall.UrlListSummary) map[string]int
 	if obj.TotalUrls != nil {
 		result["total_urls"] = int(*obj.TotalUrls)
 	}
+
+	result["type"] = string(obj.Type)
 
 	return result
 }

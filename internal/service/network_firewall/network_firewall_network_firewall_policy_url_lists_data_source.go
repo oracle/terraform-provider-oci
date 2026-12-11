@@ -26,6 +26,10 @@ func NetworkFirewallNetworkFirewallPolicyUrlListsDataSource() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 			},
+			"url_list_type": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"url_list_summary_collection": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -73,6 +77,10 @@ func (s *NetworkFirewallNetworkFirewallPolicyUrlListsDataSourceCrud) Get() error
 	if networkFirewallPolicyId, ok := s.D.GetOkExists("network_firewall_policy_id"); ok {
 		tmp := networkFirewallPolicyId.(string)
 		request.NetworkFirewallPolicyId = &tmp
+	}
+
+	if urlListType, ok := s.D.GetOkExists("url_list_type"); ok {
+		request.UrlListType = oci_network_firewall.ListUrlListsUrlListTypeEnum(urlListType.(string))
 	}
 
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(false, "network_firewall")

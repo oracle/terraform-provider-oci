@@ -98,6 +98,26 @@ func NetworkFirewallNetworkFirewallPolicySecurityRuleResource() *schema.Resource
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"inspection": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
+			"inspection_profiles": {
+				Type:       schema.TypeList,
+				ConfigMode: schema.SchemaConfigModeAttr,
+				Optional:   true,
+				Computed:   true,
+				MaxItems:   1,
+				MinItems:   0,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"url_filtering_profile_name": {
+							Type:     schema.TypeString,
+							Required: true,
+						},
+					},
+				},
+			},
 			"position": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -117,12 +137,6 @@ func NetworkFirewallNetworkFirewallPolicySecurityRuleResource() *schema.Resource
 						},
 					},
 				},
-			},
-
-			// Optional
-			"inspection": {
-				Type:     schema.TypeString,
-				Optional: true,
 			},
 			"priority_order": {
 				Type:     schema.TypeString,
@@ -206,6 +220,17 @@ func (s *NetworkFirewallNetworkFirewallPolicySecurityRuleResourceCrud) Create() 
 
 	if inspection, ok := s.D.GetOkExists("inspection"); ok {
 		request.Inspection = oci_network_firewall.TrafficInspectionTypeEnum(inspection.(string))
+	}
+
+	if inspectionProfiles, ok := s.D.GetOkExists("inspection_profiles"); ok {
+		if tmpList := inspectionProfiles.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "inspection_profiles", 0)
+			tmp, err := s.mapToSecurityRuleInspectionProfiles(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.InspectionProfiles = &tmp
+		}
 	}
 
 	if name, ok := s.D.GetOkExists("name"); ok {
@@ -299,6 +324,17 @@ func (s *NetworkFirewallNetworkFirewallPolicySecurityRuleResourceCrud) Update() 
 		request.Inspection = oci_network_firewall.TrafficInspectionTypeEnum(inspection.(string))
 	}
 
+	if inspectionProfiles, ok := s.D.GetOkExists("inspection_profiles"); ok {
+		if tmpList := inspectionProfiles.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "inspection_profiles", 0)
+			tmp, err := s.mapToSecurityRuleInspectionProfiles(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.InspectionProfiles = &tmp
+		}
+	}
+
 	if networkFirewallPolicyId, ok := s.D.GetOkExists("network_firewall_policy_id"); ok {
 		tmp := networkFirewallPolicyId.(string)
 		request.NetworkFirewallPolicyId = &tmp
@@ -372,6 +408,12 @@ func (s *NetworkFirewallNetworkFirewallPolicySecurityRuleResourceCrud) SetData()
 	}
 
 	s.D.Set("inspection", s.Res.Inspection)
+
+	if s.Res.InspectionProfiles != nil {
+		s.D.Set("inspection_profiles", []interface{}{SecurityRuleInspectionProfilesToMap(s.Res.InspectionProfiles)})
+	} else {
+		s.D.Set("inspection_profiles", nil)
+	}
 
 	if s.Res.Name != nil {
 		s.D.Set("name", *s.Res.Name)
@@ -474,6 +516,27 @@ func RulePositionToMap(obj *oci_network_firewall.RulePosition) map[string]interf
 
 	if obj.BeforeRule != nil {
 		result["before_rule"] = *obj.BeforeRule
+	}
+
+	return result
+}
+
+func (s *NetworkFirewallNetworkFirewallPolicySecurityRuleResourceCrud) mapToSecurityRuleInspectionProfiles(fieldKeyFormat string) (oci_network_firewall.SecurityRuleInspectionProfiles, error) {
+	result := oci_network_firewall.SecurityRuleInspectionProfiles{}
+
+	if urlFilteringProfileName, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "url_filtering_profile_name")); ok {
+		tmp := urlFilteringProfileName.(string)
+		result.UrlFilteringProfileName = &tmp
+	}
+
+	return result, nil
+}
+
+func SecurityRuleInspectionProfilesToMap(obj *oci_network_firewall.SecurityRuleInspectionProfiles) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.UrlFilteringProfileName != nil {
+		result["url_filtering_profile_name"] = string(*obj.UrlFilteringProfileName)
 	}
 
 	return result

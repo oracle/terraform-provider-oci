@@ -49,6 +49,8 @@ The following attributes are exported:
 * `inspection` - Type of inspection to affect the Traffic flow. This is only applicable if action is INSPECT.
 	* INTRUSION_DETECTION - Intrusion Detection.
 	* INTRUSION_PREVENTION - Intrusion Detection and Prevention. Traffic classified as potentially malicious will be rejected as described in `type`. 
+* `inspection_profiles` - Inspection profiles to apply after a Security Rule matches traffic. Inspection profiles are supported only when the rule `action` is ALLOW, or when the rule `action` is INSPECT and `inspection` is INTRUSION_DETECTION or INTRUSION_PREVENTION. The service rejects inspection profiles for DROP, REJECT, or incompatible inspection settings.
+	* `url_filtering_profile_name` - Name of a URL filtering profile in the same Network Firewall Policy.
 * `name` - Name for the Security rule, must be unique within the policy.
 * `parent_resource_id` - OCID of the Network Firewall Policy this security rule belongs to.
 * `position` - An object which defines the position of the rule.
