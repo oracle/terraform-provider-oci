@@ -5,6 +5,7 @@ package capacity_management
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	oci_capacity_management "github.com/oracle/oci-go-sdk/v65/capacitymanagement"
@@ -361,6 +362,94 @@ func OccmDemandSignalCatalogResourceSummaryToMap(obj oci_capacity_management.Occ
 
 	if obj.TimeUpdated != nil {
 		result["time_updated"] = obj.TimeUpdated.String()
+	}
+
+	return result
+}
+
+func OccmDemandSignalResourcePropertiesCollectionToMap(obj *oci_capacity_management.OccmDemandSignalResourcePropertiesCollection) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	items := []interface{}{}
+	for _, item := range obj.Items {
+		items = append(items, OccmDemandSignalResourcePropertiesSummaryToMap(item))
+	}
+	result["items"] = items
+
+	return result
+}
+
+func OccmDemandSignalResourcePropertiesSummaryToMap(obj oci_capacity_management.OccmDemandSignalResourcePropertiesSummary) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.IsEditable != nil {
+		result["is_editable"] = bool(*obj.IsEditable)
+	}
+
+	if obj.PropertyMaxValue != nil {
+		result["property_max_value"] = strconv.FormatInt(*obj.PropertyMaxValue, 10)
+	}
+
+	if obj.PropertyMinValue != nil {
+		result["property_min_value"] = strconv.FormatInt(*obj.PropertyMinValue, 10)
+	}
+
+	if obj.PropertyName != nil {
+		result["property_name"] = string(*obj.PropertyName)
+	}
+
+	propertyOptions := []interface{}{}
+	for _, item := range obj.PropertyOptions {
+		propertyOptions = append(propertyOptions, OccmDemandSignalResourcePropertyOptionSummaryToMap(item))
+	}
+	result["property_options"] = propertyOptions
+
+	if obj.PropertyUnit != nil {
+		result["property_unit"] = string(*obj.PropertyUnit)
+	}
+
+	if obj.PropertyValue != nil {
+		result["property_value"] = string(*obj.PropertyValue)
+	}
+
+	return result
+}
+
+func OccmDemandSignalResourcePropertyConstraintsCollectionToMap(obj *oci_capacity_management.OccmDemandSignalResourcePropertyConstraintsCollection) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	items := []interface{}{}
+	for _, item := range obj.Items {
+		items = append(items, OccmDemandSignalResourcePropertyConstraintsSummaryToMap(item))
+	}
+	result["items"] = items
+
+	return result
+}
+
+func OccmDemandSignalResourcePropertyConstraintsSummaryToMap(obj oci_capacity_management.OccmDemandSignalResourcePropertyConstraintsSummary) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.ConstraintName != nil {
+		result["constraint_name"] = string(*obj.ConstraintName)
+	}
+
+	if obj.ConstraintValue != nil {
+		result["constraint_value"] = string(*obj.ConstraintValue)
+	}
+
+	return result
+}
+
+func OccmDemandSignalResourcePropertyOptionSummaryToMap(obj oci_capacity_management.OccmDemandSignalResourcePropertyOptionSummary) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.OptionKey != nil {
+		result["option_key"] = string(*obj.OptionKey)
+	}
+
+	if obj.OptionValue != nil {
+		result["option_value"] = string(*obj.OptionValue)
 	}
 
 	return result
