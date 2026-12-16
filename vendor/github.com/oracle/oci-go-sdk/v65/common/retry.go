@@ -12,6 +12,7 @@ import (
 	"math/rand"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -815,8 +816,9 @@ func Retry(ctx context.Context, request OCIRetryableRequest, operation OCIOperat
 		err      error
 	}
 
-	var response OCIResponse
-	var err error
+	// Preserve the last completed response on cancellation without racing the worker.
+	var lastResponse OCIResponse
+	var responseMu sync.Mutex
 	retrierChannel := make(chan retrierResult, 1)
 
 	validated, validateError := policy.validate()
@@ -827,6 +829,9 @@ func Retry(ctx context.Context, request OCIRetryableRequest, operation OCIOperat
 	initialAttemptTime := time.Now()
 
 	go func() {
+		// Keep operation locals private; publish only completed responses under the lock.
+		var response OCIResponse
+		var err error
 		// Deal with panics more graciously
 		defer func() {
 			if r := recover(); r != nil {
@@ -879,7 +884,13 @@ func Retry(ctx context.Context, request OCIRetryableRequest, operation OCIOperat
 				rsc = NewOCIReadSeekCloser(rsc.rc)
 				rsc.Seek(curPos, io.SeekStart)
 			}
+			if ctx.Err() != nil {
+				return
+			}
 			response, err = operation(ctx, request, rsc, extraHeaders)
+			responseMu.Lock()
+			lastResponse = response
+			responseMu.Unlock()
 
 			operationResponse := NewOCIOperationResponseExtended(response, err, currentOperationAttempt, endOfWindowTime, backoffScalingFactor, initialAttemptTime)
 
@@ -906,7 +917,13 @@ func Retry(ctx context.Context, request OCIRetryableRequest, operation OCIOperat
 			}
 			Debugln(fmt.Sprintf("waiting %v before retrying operation", duration))
 			// sleep before retrying the operation
-			<-time.After(duration)
+			timer := time.NewTimer(duration)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return
+			case <-timer.C:
+			}
 		}
 		retryEndTime := time.Now()
 		Debugln(fmt.Sprintf("Total Latency for this API call is: %v ms", retryEndTime.Sub(retryStartTime).Milliseconds()))
@@ -915,7 +932,10 @@ func Retry(ctx context.Context, request OCIRetryableRequest, operation OCIOperat
 
 	select {
 	case <-ctx.Done():
-		return response, ctx.Err()
+		responseMu.Lock()
+		completedResponse := lastResponse
+		responseMu.Unlock()
+		return completedResponse, ctx.Err()
 	case result := <-retrierChannel:
 		return result.response, result.err
 	}

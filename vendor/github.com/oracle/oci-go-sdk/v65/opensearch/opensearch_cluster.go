@@ -232,6 +232,8 @@ type OpensearchCluster struct {
 	CertificateConfig *CertificateConfig `mandatory:"false" json:"certificateConfig"`
 
 	RemoteReindexTrustConfig *RemoteReindexTrustConfig `mandatory:"false" json:"remoteReindexTrustConfig"`
+
+	LoggingConfig *LoggingConfig `mandatory:"false" json:"loggingConfig"`
 }
 
 func (m OpensearchCluster) String() string {

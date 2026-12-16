@@ -48,6 +48,13 @@ type OccmDemandSignalSummary struct {
 	// A short description about the demand signal.
 	Description *string `mandatory:"false" json:"description"`
 
+	// Unique serial number assigned to the demand signal.
+	// Demand signals created for canary/demo customer groups always use serial number 0.
+	SerialNumber *int64 `mandatory:"false" json:"serialNumber"`
+
+	// The API used to create this demand signal, derived from its creation audit event. CUSTOMER means the customer API; OBO means the internal API. Absent when no creation audit event identifies the source.
+	CreationSource OccmDemandSignalCreationSourceEnum `mandatory:"false" json:"creationSource,omitempty"`
+
 	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
 	// Example: `{"bar-key": "value"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
@@ -77,6 +84,9 @@ func (m OccmDemandSignalSummary) ValidateEnumValue() (bool, error) {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for LifecycleState: %s. Supported values are: %s.", m.LifecycleState, strings.Join(GetOccmDemandSignalLifecycleStateEnumStringValues(), ",")))
 	}
 
+	if _, ok := GetMappingOccmDemandSignalCreationSourceEnum(string(m.CreationSource)); !ok && m.CreationSource != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for CreationSource: %s. Supported values are: %s.", m.CreationSource, strings.Join(GetOccmDemandSignalCreationSourceEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}

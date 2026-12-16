@@ -77,6 +77,8 @@ type OpensearchClusterSummary struct {
 	LoadBalancerConfig *LoadBalancerConfig `mandatory:"false" json:"loadBalancerConfig"`
 
 	RemoteReindexTrustConfig *RemoteReindexTrustConfig `mandatory:"false" json:"remoteReindexTrustConfig"`
+
+	LoggingConfig *LoggingConfig `mandatory:"false" json:"loggingConfig"`
 }
 
 func (m OpensearchClusterSummary) String() string {

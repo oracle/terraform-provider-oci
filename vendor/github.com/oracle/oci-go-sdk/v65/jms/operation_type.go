@@ -5,6 +5,10 @@
 // Java Management Service Fleets API
 //
 // The APIs for the Fleet Management (https://docs.oracle.com/en-us/iaas/jms/doc/fleet-management.html) feature of Java Management Service to monitor and manage the usage of Java in your enterprise. Use these APIs to manage fleets, configure managed instances to report to fleets, and gain insights into the Java workloads running on these instances by carrying out basic and advanced features.
+// The Java Management Service Fleets API provides both IPv4 and dual-stack (IPv4 and IPv6) endpoints.
+// Use the IPv4 endpoint if your environment supports IPv4 only.
+// Use the dual-stack endpoint if you want to connect over IPv6 while maintaining compatibility with IPv4.
+// Dual-stack endpoints are identified by .ds. in the endpoint hostname.
 //
 
 package jms
@@ -34,6 +38,8 @@ const (
 	OperationTypeScanLibraryUsage                 OperationTypeEnum = "SCAN_LIBRARY_USAGE"
 	OperationTypeScanLibraryDynamicUsage          OperationTypeEnum = "SCAN_LIBRARY_DYNAMIC_USAGE"
 	OperationTypeExportDataCsv                    OperationTypeEnum = "EXPORT_DATA_CSV"
+	OperationTypeExportLabels                     OperationTypeEnum = "EXPORT_LABELS"
+	OperationTypeImportLabels                     OperationTypeEnum = "IMPORT_LABELS"
 	OperationTypeCreateDrsFile                    OperationTypeEnum = "CREATE_DRS_FILE"
 	OperationTypeUpdateDrsFile                    OperationTypeEnum = "UPDATE_DRS_FILE"
 	OperationTypeDeleteDrsFile                    OperationTypeEnum = "DELETE_DRS_FILE"
@@ -58,6 +64,8 @@ var mappingOperationTypeEnum = map[string]OperationTypeEnum{
 	"SCAN_LIBRARY_USAGE":                  OperationTypeScanLibraryUsage,
 	"SCAN_LIBRARY_DYNAMIC_USAGE":          OperationTypeScanLibraryDynamicUsage,
 	"EXPORT_DATA_CSV":                     OperationTypeExportDataCsv,
+	"EXPORT_LABELS":                       OperationTypeExportLabels,
+	"IMPORT_LABELS":                       OperationTypeImportLabels,
 	"CREATE_DRS_FILE":                     OperationTypeCreateDrsFile,
 	"UPDATE_DRS_FILE":                     OperationTypeUpdateDrsFile,
 	"DELETE_DRS_FILE":                     OperationTypeDeleteDrsFile,
@@ -82,6 +90,8 @@ var mappingOperationTypeEnumLowerCase = map[string]OperationTypeEnum{
 	"scan_library_usage":                  OperationTypeScanLibraryUsage,
 	"scan_library_dynamic_usage":          OperationTypeScanLibraryDynamicUsage,
 	"export_data_csv":                     OperationTypeExportDataCsv,
+	"export_labels":                       OperationTypeExportLabels,
+	"import_labels":                       OperationTypeImportLabels,
 	"create_drs_file":                     OperationTypeCreateDrsFile,
 	"update_drs_file":                     OperationTypeUpdateDrsFile,
 	"delete_drs_file":                     OperationTypeDeleteDrsFile,
@@ -117,6 +127,8 @@ func GetOperationTypeEnumStringValues() []string {
 		"SCAN_LIBRARY_USAGE",
 		"SCAN_LIBRARY_DYNAMIC_USAGE",
 		"EXPORT_DATA_CSV",
+		"EXPORT_LABELS",
+		"IMPORT_LABELS",
 		"CREATE_DRS_FILE",
 		"UPDATE_DRS_FILE",
 		"DELETE_DRS_FILE",

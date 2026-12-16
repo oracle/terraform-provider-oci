@@ -18,7 +18,7 @@ import (
 // OccmDemandSignalResourcePropertyConstraintsCollection A list containing detailed information about a resource's property constraints.
 type OccmDemandSignalResourcePropertyConstraintsCollection struct {
 
-	// An array of items containing detailed information about a resource's property dependecies.
+	// An array of items containing detailed information about a resource's property dependencies.
 	Items []OccmDemandSignalResourcePropertyConstraintsSummary `mandatory:"true" json:"items"`
 }
 

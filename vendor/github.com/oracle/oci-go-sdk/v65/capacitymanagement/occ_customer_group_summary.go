@@ -37,6 +37,9 @@ type OccCustomerGroupSummary struct {
 	// The description about the customer group.
 	Description *string `mandatory:"false" json:"description"`
 
+	// Configuration values associated with the customer group.
+	Config map[string]interface{} `mandatory:"false" json:"config"`
+
 	// The time when the customer group was created.
 	TimeCreated *common.SDKTime `mandatory:"false" json:"timeCreated"`
 

@@ -48,6 +48,10 @@ type OccmDemandSignal struct {
 	// Meaningful text about the demand signal.
 	Description *string `mandatory:"false" json:"description"`
 
+	// Unique serial number assigned to the demand signal.
+	// Demand signals created for canary/demo customer groups always use serial number 0.
+	SerialNumber *int64 `mandatory:"false" json:"serialNumber"`
+
 	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
 	// Example: `{"bar-key": "value"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
@@ -59,6 +63,9 @@ type OccmDemandSignal struct {
 	// System tags for this resource. Each key is predefined and scoped to a namespace.
 	// Example: `{"orcl-cloud": {"free-tier-retained": "true"}}`
 	SystemTags map[string]map[string]interface{} `mandatory:"false" json:"systemTags"`
+
+	// The API used to create this demand signal, derived from its creation audit event. CUSTOMER means the customer API; OBO means the internal API. Absent when no creation audit event identifies the source.
+	CreationSource OccmDemandSignalCreationSourceEnum `mandatory:"false" json:"creationSource,omitempty"`
 }
 
 func (m OccmDemandSignal) String() string {
@@ -77,6 +84,9 @@ func (m OccmDemandSignal) ValidateEnumValue() (bool, error) {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for LifecycleState: %s. Supported values are: %s.", m.LifecycleState, strings.Join(GetOccmDemandSignalLifecycleStateEnumStringValues(), ",")))
 	}
 
+	if _, ok := GetMappingOccmDemandSignalCreationSourceEnum(string(m.CreationSource)); !ok && m.CreationSource != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for CreationSource: %s. Supported values are: %s.", m.CreationSource, strings.Join(GetOccmDemandSignalCreationSourceEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}
@@ -196,5 +206,47 @@ func GetOccmDemandSignalLifecycleStateEnumStringValues() []string {
 // GetMappingOccmDemandSignalLifecycleStateEnum performs case Insensitive comparison on enum value and return the desired enum
 func GetMappingOccmDemandSignalLifecycleStateEnum(val string) (OccmDemandSignalLifecycleStateEnum, bool) {
 	enum, ok := mappingOccmDemandSignalLifecycleStateEnumLowerCase[strings.ToLower(val)]
+	return enum, ok
+}
+
+// OccmDemandSignalCreationSourceEnum Enum with underlying type: string
+type OccmDemandSignalCreationSourceEnum string
+
+// Set of constants representing the allowable values for OccmDemandSignalCreationSourceEnum
+const (
+	OccmDemandSignalCreationSourceCustomer OccmDemandSignalCreationSourceEnum = "CUSTOMER"
+	OccmDemandSignalCreationSourceObo      OccmDemandSignalCreationSourceEnum = "OBO"
+)
+
+var mappingOccmDemandSignalCreationSourceEnum = map[string]OccmDemandSignalCreationSourceEnum{
+	"CUSTOMER": OccmDemandSignalCreationSourceCustomer,
+	"OBO":      OccmDemandSignalCreationSourceObo,
+}
+
+var mappingOccmDemandSignalCreationSourceEnumLowerCase = map[string]OccmDemandSignalCreationSourceEnum{
+	"customer": OccmDemandSignalCreationSourceCustomer,
+	"obo":      OccmDemandSignalCreationSourceObo,
+}
+
+// GetOccmDemandSignalCreationSourceEnumValues Enumerates the set of values for OccmDemandSignalCreationSourceEnum
+func GetOccmDemandSignalCreationSourceEnumValues() []OccmDemandSignalCreationSourceEnum {
+	values := make([]OccmDemandSignalCreationSourceEnum, 0)
+	for _, v := range mappingOccmDemandSignalCreationSourceEnum {
+		values = append(values, v)
+	}
+	return values
+}
+
+// GetOccmDemandSignalCreationSourceEnumStringValues Enumerates the set of values in String for OccmDemandSignalCreationSourceEnum
+func GetOccmDemandSignalCreationSourceEnumStringValues() []string {
+	return []string{
+		"CUSTOMER",
+		"OBO",
+	}
+}
+
+// GetMappingOccmDemandSignalCreationSourceEnum performs case Insensitive comparison on enum value and return the desired enum
+func GetMappingOccmDemandSignalCreationSourceEnum(val string) (OccmDemandSignalCreationSourceEnum, bool) {
+	enum, ok := mappingOccmDemandSignalCreationSourceEnumLowerCase[strings.ToLower(val)]
 	return enum, ok
 }

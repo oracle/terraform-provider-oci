@@ -20,7 +20,9 @@ import (
 // ClusterCreateOptions The properties that define extra options for a cluster.
 type ClusterCreateOptions struct {
 
-	// The OCIDs of the subnets used for Kubernetes services load balancers.
+	// The OCIDs of the subnets used for Kubernetes services load balancers. This property is deprecated,
+	// use `serviceLbConfig.loadBalancerSubnetSets` instead. Only one of the
+	// serviceLbConfig.loadBalancerSubnetSets or serviceLbSubnetIds properties can be specified.
 	ServiceLbSubnetIds []string `mandatory:"false" json:"serviceLbSubnetIds"`
 
 	// IP family to use for single stack or define the order of IP families for dual-stack

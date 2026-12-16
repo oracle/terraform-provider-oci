@@ -16,7 +16,7 @@ import (
 	"strings"
 )
 
-// ObjectStorageLocation The object storage location where usage or cost CSVs will be uploaded.
+// ObjectStorageLocation The Object Storage destination where generated report files are uploaded.
 type ObjectStorageLocation struct {
 
 	// The destination Object Store Region specified by the customer.
@@ -25,7 +25,7 @@ type ObjectStorageLocation struct {
 	// The namespace needed to determine the object storage bucket.
 	Namespace *string `mandatory:"true" json:"namespace"`
 
-	// The bucket name where usage or cost CSVs will be uploaded.
+	// The name of the bucket where generated report files are uploaded.
 	BucketName *string `mandatory:"true" json:"bucketName"`
 }
 

@@ -74,6 +74,8 @@ type OpensearchClusterPipelineSummary struct {
 	// Usage of system tag keys. These predefined keys are scoped to namespaces.
 	// Example: `{"orcl-cloud": {"free-tier-retained": "true"}}`
 	SystemTags map[string]map[string]interface{} `mandatory:"false" json:"systemTags"`
+
+	LoggingConfig *LoggingConfig `mandatory:"false" json:"loggingConfig"`
 }
 
 func (m OpensearchClusterPipelineSummary) String() string {

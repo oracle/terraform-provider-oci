@@ -24,6 +24,9 @@ type UsageSummary struct {
 	// The usage end time.
 	TimeUsageEnded *common.SDKTime `mandatory:"true" json:"timeUsageEnded"`
 
+	// The OCID of the billing invoice when the usage is associated with an invoice.
+	InvoiceId *string `mandatory:"false" json:"invoiceId"`
+
 	// The tenancy OCID.
 	TenantId *string `mandatory:"false" json:"tenantId"`
 

@@ -5,6 +5,10 @@
 // Java Management Service Fleets API
 //
 // The APIs for the Fleet Management (https://docs.oracle.com/en-us/iaas/jms/doc/fleet-management.html) feature of Java Management Service to monitor and manage the usage of Java in your enterprise. Use these APIs to manage fleets, configure managed instances to report to fleets, and gain insights into the Java workloads running on these instances by carrying out basic and advanced features.
+// The Java Management Service Fleets API provides both IPv4 and dual-stack (IPv4 and IPv6) endpoints.
+// Use the IPv4 endpoint if your environment supports IPv4 only.
+// Use the dual-stack endpoint if you want to connect over IPv6 while maintaining compatibility with IPv4.
+// Dual-stack endpoints are identified by .ds. in the endpoint hostname.
 //
 
 package jms
@@ -30,31 +34,31 @@ type Fleet struct {
 	// The OCID (https://docs.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the compartment of the Fleet.
 	CompartmentId *string `mandatory:"true" json:"compartmentId"`
 
-	// The approximate count of all unique Java Runtimes in the Fleet in the past seven days.
+	// The approximate count of all unique Java Runtimes in the Fleet in the last 24 hours.
 	// This metric is provided on a best-effort manner, and isn't taken into account when computing the resource ETag.
 	ApproximateJreCount *int `mandatory:"true" json:"approximateJreCount"`
 
-	// The approximate count of all unique Java installations in the Fleet in the past seven days.
+	// The approximate count of all unique Java installations in the Fleet in the last 24 hours.
 	// This metric is provided on a best-effort manner, and isn't taken into account when computing the resource ETag.
 	ApproximateInstallationCount *int `mandatory:"true" json:"approximateInstallationCount"`
 
-	// The approximate count of all unique applications in the Fleet in the past seven days.
+	// The approximate count of all unique applications in the Fleet in the last 24 hours.
 	// This metric is provided on a best-effort manner, and isn't taken into account when computing the resource ETag.
 	ApproximateApplicationCount *int `mandatory:"true" json:"approximateApplicationCount"`
 
-	// The approximate count of all unique managed instances in the Fleet in the past seven days.
+	// The approximate count of all unique managed instances in the Fleet in the last 24 hours.
 	// This metric is provided on a best-effort manner, and isn't taken into account when computing the resource ETag.
 	ApproximateManagedInstanceCount *int `mandatory:"true" json:"approximateManagedInstanceCount"`
 
-	// The approximate count of all unique Java servers in the Fleet in the past seven days.
+	// The approximate count of all unique Java servers in the Fleet in the last 24 hours.
 	// This metric is provided on a best-effort manner, and isn't taken into account when computing the resource ETag.
 	ApproximateJavaServerCount *int `mandatory:"true" json:"approximateJavaServerCount"`
 
-	// The approximate count of all unique libraries in the Fleet in the past seven days.
+	// The approximate count of all unique libraries in the Fleet in the last 24 hours.
 	// This metric is provided on a best-effort manner, and isn't taken into account when computing the resource ETag.
 	ApproximateLibraryCount *int `mandatory:"true" json:"approximateLibraryCount"`
 
-	// The approximate count of all unique library vulnerabilities in the Fleet in the past seven days.
+	// The approximate count of all unique library vulnerabilities in the Fleet in the last 24 hours.
 	// This metric is provided on a best-effort manner, and isn't taken into account when computing the resource ETag.
 	ApproximateLibraryVulnerabilityCount *int `mandatory:"true" json:"approximateLibraryVulnerabilityCount"`
 
@@ -72,6 +76,7 @@ type Fleet struct {
 	// Deprecated, use `/fleets/{fleetId}/advanceFeatureConfiguration` API instead.
 	IsAdvancedFeaturesEnabled *bool `mandatory:"false" json:"isAdvancedFeaturesEnabled"`
 
+	// Deprecated
 	// Whether or not export setting is enabled in this Fleet.
 	IsExportSettingEnabled *bool `mandatory:"false" json:"isExportSettingEnabled"`
 

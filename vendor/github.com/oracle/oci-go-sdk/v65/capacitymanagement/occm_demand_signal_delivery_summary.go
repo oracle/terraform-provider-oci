@@ -38,6 +38,7 @@ type OccmDemandSignalDeliverySummary struct {
 
 	// The enum values corresponding to the various states associated with the delivery resource.
 	// ACCEPTED -> OCI has accepted your resource request and will deliver the quantity as specified by acceptance quantity of this resource.
+	// IN_REVIEW -> The operators are waiting on approvals from different teams/folks in this state.
 	// DECLINED -> OCI has declined you resource request.
 	// DELIVERED -> OCI has delivered the accepted quantity to the customers.
 	// Note: Under extreme rare scenarios the delivery state can toggle between ACCEPTED and DECLINED states
@@ -148,18 +149,21 @@ type OccmDemandSignalDeliverySummaryLifecycleDetailsEnum string
 // Set of constants representing the allowable values for OccmDemandSignalDeliverySummaryLifecycleDetailsEnum
 const (
 	OccmDemandSignalDeliverySummaryLifecycleDetailsAccepted  OccmDemandSignalDeliverySummaryLifecycleDetailsEnum = "ACCEPTED"
+	OccmDemandSignalDeliverySummaryLifecycleDetailsInReview  OccmDemandSignalDeliverySummaryLifecycleDetailsEnum = "IN_REVIEW"
 	OccmDemandSignalDeliverySummaryLifecycleDetailsDeclined  OccmDemandSignalDeliverySummaryLifecycleDetailsEnum = "DECLINED"
 	OccmDemandSignalDeliverySummaryLifecycleDetailsDelivered OccmDemandSignalDeliverySummaryLifecycleDetailsEnum = "DELIVERED"
 )
 
 var mappingOccmDemandSignalDeliverySummaryLifecycleDetailsEnum = map[string]OccmDemandSignalDeliverySummaryLifecycleDetailsEnum{
 	"ACCEPTED":  OccmDemandSignalDeliverySummaryLifecycleDetailsAccepted,
+	"IN_REVIEW": OccmDemandSignalDeliverySummaryLifecycleDetailsInReview,
 	"DECLINED":  OccmDemandSignalDeliverySummaryLifecycleDetailsDeclined,
 	"DELIVERED": OccmDemandSignalDeliverySummaryLifecycleDetailsDelivered,
 }
 
 var mappingOccmDemandSignalDeliverySummaryLifecycleDetailsEnumLowerCase = map[string]OccmDemandSignalDeliverySummaryLifecycleDetailsEnum{
 	"accepted":  OccmDemandSignalDeliverySummaryLifecycleDetailsAccepted,
+	"in_review": OccmDemandSignalDeliverySummaryLifecycleDetailsInReview,
 	"declined":  OccmDemandSignalDeliverySummaryLifecycleDetailsDeclined,
 	"delivered": OccmDemandSignalDeliverySummaryLifecycleDetailsDelivered,
 }
@@ -177,6 +181,7 @@ func GetOccmDemandSignalDeliverySummaryLifecycleDetailsEnumValues() []OccmDemand
 func GetOccmDemandSignalDeliverySummaryLifecycleDetailsEnumStringValues() []string {
 	return []string{
 		"ACCEPTED",
+		"IN_REVIEW",
 		"DECLINED",
 		"DELIVERED",
 	}

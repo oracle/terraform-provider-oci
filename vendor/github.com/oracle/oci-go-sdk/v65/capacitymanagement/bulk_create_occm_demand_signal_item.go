@@ -36,7 +36,10 @@ type BulkCreateOccmDemandSignalItem struct {
 	// the date before which you would ideally like the OCI resource to be delivered to you.
 	TimeNeededBefore *common.SDKTime `mandatory:"true" json:"timeNeededBefore"`
 
-	// A map of various properties associated with the OCI resource.
+	// A map of properties associated with the OCI resource. Every item must include non-empty
+	// "pool" and "contractSigned" values. Compute and GPU catalog resources whose names start
+	// with "VM." must also include "ocpu" and "memory" as finite numeric strings greater
+	// than zero. These requirements apply to initial demand signals and subsequent versions.
 	ResourceProperties map[string]string `mandatory:"true" json:"resourceProperties"`
 
 	// The name of the availability domain for which you want to request the OCI resource. This is an optional parameter.

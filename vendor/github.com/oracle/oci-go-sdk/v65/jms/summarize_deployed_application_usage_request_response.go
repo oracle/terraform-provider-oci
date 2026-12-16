@@ -42,6 +42,10 @@ type SummarizeDeployedApplicationUsageRequest struct {
 	// The deployed application name.
 	ApplicationName *string `mandatory:"false" contributesTo:"query" name:"applicationName"`
 
+	// Filter results with labels containing the given value.
+	// Multiple values are OR-ed.
+	LabelsContains []string `contributesTo:"query" name:"labelsContains" collectionFormat:"multi"`
+
 	// The start of the time period during which resources are searched (formatted according to RFC3339 (https://datatracker.ietf.org/doc/html/rfc3339)).
 	TimeStart *common.SDKTime `mandatory:"false" contributesTo:"query" name:"timeStart"`
 

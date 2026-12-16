@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-// Dimension The dimension used for filtering. Availabe dimensions are: "service", "skuName", "skuPartNumber", "unit", "compartmentName", "compartmentPath", "compartmentId", "platform", "region", "logicalAd", "resourceId", "tenantId", and "tenantName".
+// Dimension The dimension used for filtering. Available dimensions are: "service", "skuName", "skuPartNumber", "unit", "compartmentName", "compartmentPath", "compartmentId", "platform", "region", "logicalAd", "resourceId", "tenantId", "tenantName", and "invoiceId".
 // For example:
 // `[{value: "COMPUTE", key: "service"}]`
 type Dimension struct {

@@ -29,7 +29,7 @@ type CreateScheduleDetails struct {
 
 	// Specifies the frequency according to when the schedule will be run,
 	// in the x-obmcs-recurring-time format described in RFC 5545 section 3.3.10 (https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.10).
-	// Supported values are : ONE_TIME, DAILY, WEEKLY and MONTHLY.
+	// Supported values are: ONETIME, DAILY, WEEKLY, MONTHLY for COST_ANALYSIS report type. ONETIME and EVERY_INVOICE for INVOICE_RECONCILIATION report type.
 	ScheduleRecurrences *string `mandatory:"true" json:"scheduleRecurrences"`
 
 	// The date and time of the first time job execution.
@@ -38,11 +38,35 @@ type CreateScheduleDetails struct {
 	// The description of the schedule.
 	Description *string `mandatory:"false" json:"description"`
 
+	// The scheduled report type. Defaults to COST_ANALYSIS when omitted.
+	// COST_ANALYSIS supports ONETIME, DAILY, WEEKLY, and MONTHLY recurrences
+	// and must not specify invoiceId.
+	// INVOICE_RECONCILIATION supports ONETIME and EVERY_INVOICE recurrences.
+	// For INVOICE_RECONCILIATION, invoiceId is required for ONETIME
+	// and must not be specified for EVERY_INVOICE.
+	// For COST_ANALYSIS, specify exactly one of savedReportId or queryProperties.
+	// For INVOICE_RECONCILIATION, queryProperties and savedReportId must not
+	// be specified. Requests containing either property are rejected.
+	ReportType ScheduleReportTypeEnum `mandatory:"false" json:"reportType,omitempty"`
+
+	// The date and time after which no new scheduled runs are created.
+	TimeScheduleEnded *common.SDKTime `mandatory:"false" json:"timeScheduleEnded"`
+
 	// Specifies the supported output file format.
 	OutputFileFormat CreateScheduleDetailsOutputFileFormatEnum `mandatory:"false" json:"outputFileFormat,omitempty"`
 
-	// The saved report ID which can also be used to generate a query.
+	OutputOptions *OutputOptions `mandatory:"false" json:"outputOptions"`
+
+	// The identifier of the saved Cost Analysis report used by this schedule.
+	// For COST_ANALYSIS, specify exactly one of savedReportId or queryProperties.
+	// Must not be specified for INVOICE_RECONCILIATION.
 	SavedReportId *string `mandatory:"false" json:"savedReportId"`
+
+	// The OCID of the billing invoice for which to generate the reconciliation report.
+	// Required when reportType is INVOICE_RECONCILIATION and
+	// scheduleRecurrences is ONETIME.
+	// Must not be specified for EVERY_INVOICE or COST_ANALYSIS schedules.
+	InvoiceId *string `mandatory:"false" json:"invoiceId"`
 
 	QueryProperties *QueryProperties `mandatory:"false" json:"queryProperties"`
 
@@ -64,6 +88,9 @@ func (m CreateScheduleDetails) String() string {
 func (m CreateScheduleDetails) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingScheduleReportTypeEnum(string(m.ReportType)); !ok && m.ReportType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for ReportType: %s. Supported values are: %s.", m.ReportType, strings.Join(GetScheduleReportTypeEnumStringValues(), ",")))
+	}
 	if _, ok := GetMappingCreateScheduleDetailsOutputFileFormatEnum(string(m.OutputFileFormat)); !ok && m.OutputFileFormat != "" {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for OutputFileFormat: %s. Supported values are: %s.", m.OutputFileFormat, strings.Join(GetCreateScheduleDetailsOutputFileFormatEnumStringValues(), ",")))
 	}
@@ -77,8 +104,12 @@ func (m CreateScheduleDetails) ValidateEnumValue() (bool, error) {
 func (m *CreateScheduleDetails) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
 		Description         *string                                   `json:"description"`
+		ReportType          ScheduleReportTypeEnum                    `json:"reportType"`
+		TimeScheduleEnded   *common.SDKTime                           `json:"timeScheduleEnded"`
 		OutputFileFormat    CreateScheduleDetailsOutputFileFormatEnum `json:"outputFileFormat"`
+		OutputOptions       *OutputOptions                            `json:"outputOptions"`
 		SavedReportId       *string                                   `json:"savedReportId"`
+		InvoiceId           *string                                   `json:"invoiceId"`
 		QueryProperties     *QueryProperties                          `json:"queryProperties"`
 		FreeformTags        map[string]string                         `json:"freeformTags"`
 		DefinedTags         map[string]map[string]interface{}         `json:"definedTags"`
@@ -96,9 +127,17 @@ func (m *CreateScheduleDetails) UnmarshalJSON(data []byte) (e error) {
 	var nn interface{}
 	m.Description = model.Description
 
+	m.ReportType = model.ReportType
+
+	m.TimeScheduleEnded = model.TimeScheduleEnded
+
 	m.OutputFileFormat = model.OutputFileFormat
 
+	m.OutputOptions = model.OutputOptions
+
 	m.SavedReportId = model.SavedReportId
+
+	m.InvoiceId = model.InvoiceId
 
 	m.QueryProperties = model.QueryProperties
 
@@ -132,18 +171,21 @@ type CreateScheduleDetailsOutputFileFormatEnum string
 
 // Set of constants representing the allowable values for CreateScheduleDetailsOutputFileFormatEnum
 const (
-	CreateScheduleDetailsOutputFileFormatCsv CreateScheduleDetailsOutputFileFormatEnum = "CSV"
-	CreateScheduleDetailsOutputFileFormatPdf CreateScheduleDetailsOutputFileFormatEnum = "PDF"
+	CreateScheduleDetailsOutputFileFormatCsv     CreateScheduleDetailsOutputFileFormatEnum = "CSV"
+	CreateScheduleDetailsOutputFileFormatPdf     CreateScheduleDetailsOutputFileFormatEnum = "PDF"
+	CreateScheduleDetailsOutputFileFormatParquet CreateScheduleDetailsOutputFileFormatEnum = "PARQUET"
 )
 
 var mappingCreateScheduleDetailsOutputFileFormatEnum = map[string]CreateScheduleDetailsOutputFileFormatEnum{
-	"CSV": CreateScheduleDetailsOutputFileFormatCsv,
-	"PDF": CreateScheduleDetailsOutputFileFormatPdf,
+	"CSV":     CreateScheduleDetailsOutputFileFormatCsv,
+	"PDF":     CreateScheduleDetailsOutputFileFormatPdf,
+	"PARQUET": CreateScheduleDetailsOutputFileFormatParquet,
 }
 
 var mappingCreateScheduleDetailsOutputFileFormatEnumLowerCase = map[string]CreateScheduleDetailsOutputFileFormatEnum{
-	"csv": CreateScheduleDetailsOutputFileFormatCsv,
-	"pdf": CreateScheduleDetailsOutputFileFormatPdf,
+	"csv":     CreateScheduleDetailsOutputFileFormatCsv,
+	"pdf":     CreateScheduleDetailsOutputFileFormatPdf,
+	"parquet": CreateScheduleDetailsOutputFileFormatParquet,
 }
 
 // GetCreateScheduleDetailsOutputFileFormatEnumValues Enumerates the set of values for CreateScheduleDetailsOutputFileFormatEnum
@@ -160,6 +202,7 @@ func GetCreateScheduleDetailsOutputFileFormatEnumStringValues() []string {
 	return []string{
 		"CSV",
 		"PDF",
+		"PARQUET",
 	}
 }
 
