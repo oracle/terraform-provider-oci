@@ -17,7 +17,7 @@ import (
 	"github.com/oracle/terraform-provider-oci/internal/tfresource"
 )
 
-func TestOpensearchCustomerLoggingUpdateRequests(t *testing.T) {
+func TestUnitOpensearchCustomerLoggingUpdateRequests(t *testing.T) {
 	const retention = "logging_config.0.open_search_logging_config.0.log_retention_days"
 	for _, pipeline := range []bool{false, true} {
 		name := "cluster"
@@ -107,7 +107,7 @@ func TestOpensearchCustomerLoggingUpdateRequests(t *testing.T) {
 					}}
 					if pipeline {
 						crud := OpensearchOpensearchClusterPipelineResourceCrud{BaseCrud: tfresource.BaseCrud{D: data}, Client: &oci_opensearch.OpensearchClusterPipelineClient{BaseClient: base}}
-						err = crud.UpdateWithContext(ctx)
+						err = crud.Update()
 					} else {
 						crud := OpensearchOpensearchClusterResourceCrud{BaseCrud: tfresource.BaseCrud{D: data}, Client: &oci_opensearch.OpensearchClusterClient{BaseClient: base}}
 						if loggingChanged && !crud.UpdateConditionMet() {

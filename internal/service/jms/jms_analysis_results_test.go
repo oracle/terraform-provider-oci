@@ -4,7 +4,6 @@
 package jms
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -21,13 +20,13 @@ type analysisResultsTestSigner struct{}
 func (analysisResultsTestSigner) Sign(*http.Request) error { return nil }
 
 type analysisResultsTestCrud interface {
-	GetWithContext(context.Context) error
+	Get() error
 	SetData() error
 }
 
 // Exercise provider request construction through the SDK's HTTP transport,
 // including the second page, rather than just checking the configured attribute.
-func TestAnalysisResultsWorkRequestFilter(t *testing.T) {
+func TestUnitAnalysisResultsWorkRequestFilter(t *testing.T) {
 	for _, analysis := range []struct {
 		name, path, collection string
 		resource               func() *schema.Resource
@@ -91,7 +90,7 @@ func TestAnalysisResultsWorkRequestFilter(t *testing.T) {
 					}
 					d := schema.TestResourceDataRaw(t, analysis.resource().Schema, attributes)
 					crud := analysis.crud(d, client)
-					if err := crud.GetWithContext(context.Background()); err != nil {
+					if err := crud.Get(); err != nil {
 						t.Fatal(err)
 					}
 					if len(queries) != 2 {
