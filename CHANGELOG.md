@@ -1,3 +1,21 @@
+## 10.0.0 (December 16, 2026)
+
+### Added
+- Support for Exadata Fleet Update - Search criteria for Exadata Releases 26.1
+- Support for Java Management Service 11.0
+- OCI Cache IPv6 endpoint support with acceptance tests and example
+- Support for OKE: Portable Subnet Selection for Public and Private Kubernetes Load Balancers
+- Support for invoice reconciliation in Metering Computation
+- Support OpenSearch cluster and pipeline customer logging
+- Support for OCI Control Center (OCC) 4.9 Feature Release
+
+### Deprecation
+- Removed Capacity_management_Internal Resources and Datasources
+
+### Bug Fix
+- Clarify child tenancy Terraform setup and cleanup
+- Preserve channels for in-place Windows UMA updates
+
 ## 9.16.0 (December 9, 2026)
 
 ### Added
