@@ -33,6 +33,13 @@ func JmsFleetExportSettingDataSource() *schema.Resource {
 						// Optional
 
 						// Computed
+						"application_labels": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"application_name_contains": {
 							Type:     schema.TypeList,
 							Computed: true,
@@ -46,6 +53,14 @@ func JmsFleetExportSettingDataSource() *schema.Resource {
 							Elem: &schema.Schema{
 								Type: schema.TypeString,
 							},
+						},
+						"cvss_score_greater_than": {
+							Type:     schema.TypeFloat,
+							Computed: true,
+						},
+						"cvss_score_less_than": {
+							Type:     schema.TypeFloat,
+							Computed: true,
 						},
 						"java_major_versions": {
 							Type:     schema.TypeList,
@@ -68,7 +83,35 @@ func JmsFleetExportSettingDataSource() *schema.Resource {
 								Type: schema.TypeString,
 							},
 						},
+						"library_name_contains": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"library_name_equal_to": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"security_statuses": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"vulnerability_key_contains": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"vulnerability_key_equal_to": {
 							Type:     schema.TypeList,
 							Computed: true,
 							Elem: &schema.Schema{
@@ -220,6 +263,19 @@ func (s *JmsFleetExportSettingDataSourceCrud) SetData() error {
 func (s *JmsFleetExportSettingDataSourceCrud) mapToExportDataFilters(fieldKeyFormat string) (oci_jms.ExportDataFilters, error) {
 	result := oci_jms.ExportDataFilters{}
 
+	if applicationLabels, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "application_labels")); ok {
+		interfaces := applicationLabels.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "application_labels")) {
+			result.ApplicationLabels = tmp
+		}
+	}
+
 	if applicationNameContains, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "application_name_contains")); ok {
 		interfaces := applicationNameContains.([]interface{})
 		tmp := make([]string, len(interfaces))
@@ -244,6 +300,16 @@ func (s *JmsFleetExportSettingDataSourceCrud) mapToExportDataFilters(fieldKeyFor
 		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "application_name_equal_to")) {
 			result.ApplicationNameEqualTo = tmp
 		}
+	}
+
+	if cvssScoreGreaterThan, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "cvss_score_greater_than")); ok {
+		tmp := float32(cvssScoreGreaterThan.(float64))
+		result.CvssScoreGreaterThan = &tmp
+	}
+
+	if cvssScoreLessThan, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "cvss_score_less_than")); ok {
+		tmp := float32(cvssScoreLessThan.(float64))
+		result.CvssScoreLessThan = &tmp
 	}
 
 	if javaMajorVersions, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "java_major_versions")); ok {
@@ -285,6 +351,32 @@ func (s *JmsFleetExportSettingDataSourceCrud) mapToExportDataFilters(fieldKeyFor
 		}
 	}
 
+	if libraryNameContains, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "library_name_contains")); ok {
+		interfaces := libraryNameContains.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "library_name_contains")) {
+			result.LibraryNameContains = tmp
+		}
+	}
+
+	if libraryNameEqualTo, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "library_name_equal_to")); ok {
+		interfaces := libraryNameEqualTo.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "library_name_equal_to")) {
+			result.LibraryNameEqualTo = tmp
+		}
+	}
+
 	if securityStatuses, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "security_statuses")); ok {
 		interfaces := securityStatuses.([]interface{})
 		tmp := make([]oci_jms.JreSecurityStatusEnum, len(interfaces))
@@ -298,15 +390,51 @@ func (s *JmsFleetExportSettingDataSourceCrud) mapToExportDataFilters(fieldKeyFor
 		}
 	}
 
+	if vulnerabilityKeyContains, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "vulnerability_key_contains")); ok {
+		interfaces := vulnerabilityKeyContains.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "vulnerability_key_contains")) {
+			result.VulnerabilityKeyContains = tmp
+		}
+	}
+
+	if vulnerabilityKeyEqualTo, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "vulnerability_key_equal_to")); ok {
+		interfaces := vulnerabilityKeyEqualTo.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "vulnerability_key_equal_to")) {
+			result.VulnerabilityKeyEqualTo = tmp
+		}
+	}
+
 	return result, nil
 }
 
 func ExportDataFiltersToMap(obj *oci_jms.ExportDataFilters) map[string]interface{} {
 	result := map[string]interface{}{}
 
+	result["application_labels"] = obj.ApplicationLabels
+
 	result["application_name_contains"] = obj.ApplicationNameContains
 
 	result["application_name_equal_to"] = obj.ApplicationNameEqualTo
+
+	if obj.CvssScoreGreaterThan != nil {
+		result["cvss_score_greater_than"] = float32(*obj.CvssScoreGreaterThan)
+	}
+
+	if obj.CvssScoreLessThan != nil {
+		result["cvss_score_less_than"] = float32(*obj.CvssScoreLessThan)
+	}
 
 	result["java_major_versions"] = obj.JavaMajorVersions
 
@@ -314,7 +442,15 @@ func ExportDataFiltersToMap(obj *oci_jms.ExportDataFilters) map[string]interface
 
 	result["java_versions"] = obj.JavaVersions
 
+	result["library_name_contains"] = obj.LibraryNameContains
+
+	result["library_name_equal_to"] = obj.LibraryNameEqualTo
+
 	result["security_statuses"] = obj.SecurityStatuses
+
+	result["vulnerability_key_contains"] = obj.VulnerabilityKeyContains
+
+	result["vulnerability_key_equal_to"] = obj.VulnerabilityKeyEqualTo
 
 	return result
 }

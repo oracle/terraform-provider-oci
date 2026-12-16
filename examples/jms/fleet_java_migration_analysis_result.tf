@@ -11,6 +11,7 @@ data "oci_jms_fleet_java_migration_analysis_results" "test_fleet_java_migration_
   application_name    = var.application_name
   time_start          = var.time_start
   time_end            = var.time_end
+  work_request_id     = var.java_migration_analysis_work_request_id
 }
 
 data "oci_jms_fleet_java_migration_analysis_result" "test_fleet_java_migration_analysis_result" {

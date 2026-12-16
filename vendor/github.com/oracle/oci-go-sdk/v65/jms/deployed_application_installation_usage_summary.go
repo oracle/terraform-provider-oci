@@ -5,6 +5,10 @@
 // Java Management Service Fleets API
 //
 // The APIs for the Fleet Management (https://docs.oracle.com/en-us/iaas/jms/doc/fleet-management.html) feature of Java Management Service to monitor and manage the usage of Java in your enterprise. Use these APIs to manage fleets, configure managed instances to report to fleets, and gain insights into the Java workloads running on these instances by carrying out basic and advanced features.
+// The Java Management Service Fleets API provides both IPv4 and dual-stack (IPv4 and IPv6) endpoints.
+// Use the IPv4 endpoint if your environment supports IPv4 only.
+// Use the dual-stack endpoint if you want to connect over IPv6 while maintaining compatibility with IPv4.
+// Dual-stack endpoints are identified by .ds. in the endpoint hostname.
 //
 
 package jms
@@ -34,16 +38,19 @@ type DeployedApplicationInstallationUsageSummary struct {
 	// The type of the deployed application.
 	ApplicationType *string `mandatory:"false" json:"applicationType"`
 
+	// The labels assigned to the deployed application installation, ordered by name.
+	Labels []ApplicationLabel `mandatory:"false" json:"labels"`
+
 	// The full path to source WAR or EAR file for deployed application.
 	ApplicationSourcePath *string `mandatory:"false" json:"applicationSourcePath"`
 
 	// Whether or not the deployed application is clustered.
 	IsClustered *bool `mandatory:"false" json:"isClustered"`
 
-	// The approximate count of Java Server instances running the deployed application installations.
+	// The approximate count of Java Server instances running the deployed application installations in the last 24 hours.
 	ApproximateJavaServerInstanceCount *int `mandatory:"false" json:"approximateJavaServerInstanceCount"`
 
-	// The approximate count of libraries in the deployed application.
+	// The approximate count of libraries in the deployed application in the last 24 hours.
 	ApproximateLibraryCount *int `mandatory:"false" json:"approximateLibraryCount"`
 
 	// Lower bound of the specified time period filter. JMS provides a view of the data that is _per day_. The query uses only the date element of the parameter.

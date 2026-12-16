@@ -51,11 +51,26 @@ var (
 		"group_association":     acctest.RepresentationGroup{RepType: acctest.Required, Group: LoggingUnifiedAgentConfigurationGroupAssociationRepresentation},
 	}
 
+	LoggingUnifiedAgentConfigurationWinRepresentation = map[string]interface{}{
+		"compartment_id":        acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
+		"is_enabled":            acctest.Representation{RepType: acctest.Required, Create: `true`, Update: `false`},
+		"service_configuration": acctest.RepresentationGroup{RepType: acctest.Required, Group: LoggingUnifiedAgentConfigurationServiceConfigurationWinRepresentation},
+		"description":           acctest.Representation{RepType: acctest.Required, Create: `description`, Update: `description2`},
+		"display_name":          acctest.Representation{RepType: acctest.Required, Create: `displayName`, Update: `displayName2`},
+		"freeform_tags":         acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
+		"group_association":     acctest.RepresentationGroup{RepType: acctest.Required, Group: LoggingUnifiedAgentConfigurationGroupAssociationRepresentation},
+	}
+
 	LoggingUnifiedAgentConfigurationServiceConfigurationRepresentation = map[string]interface{}{
 		"configuration_type":                 acctest.Representation{RepType: acctest.Required, Create: `LOGGING`},
 		"destination":                        acctest.RepresentationGroup{RepType: acctest.Required, Group: LoggingUnifiedAgentConfigurationServiceConfigurationDestinationRepresentation},
 		"sources":                            acctest.RepresentationGroup{RepType: acctest.Required, Group: LoggingUnifiedAgentConfigurationServiceConfigurationSourcesRepresentation},
 		"unified_agent_configuration_filter": acctest.RepresentationGroup{RepType: acctest.Optional, Group: LoggingUnifiedAgentConfigurationServiceConfigurationUnifiedAgentConfigurationFilterRepresentation},
+	}
+	LoggingUnifiedAgentConfigurationServiceConfigurationWinRepresentation = map[string]interface{}{
+		"configuration_type": acctest.Representation{RepType: acctest.Required, Create: `LOGGING`},
+		"destination":        acctest.RepresentationGroup{RepType: acctest.Required, Group: LoggingUnifiedAgentConfigurationServiceConfigurationDestinationRepresentation},
+		"sources":            acctest.RepresentationGroup{RepType: acctest.Required, Group: LoggingUnifiedAgentConfigurationServiceConfigurationSourcesWindowsRepresentation},
 	}
 	LoggingUnifiedAgentConfigurationServiceConfigurationUnifiedAgentConfigurationFilterRepresentation = map[string]interface{}{
 		"filter_type": acctest.Representation{RepType: acctest.Required, Create: `GREP_FILTER`},
@@ -135,6 +150,13 @@ var (
 		"name":             acctest.Representation{RepType: acctest.Required, Create: `name`},
 		"parser":           acctest.RepresentationGroup{RepType: acctest.Required, Group: LoggingUnifiedAgentConfigurationServiceConfigurationSourcesParserRepresentation},
 	}
+
+	LoggingUnifiedAgentConfigurationServiceConfigurationSourcesWindowsRepresentation = map[string]interface{}{
+		"source_type": acctest.Representation{RepType: acctest.Required, Create: `WINDOWS_EVENT_LOG`},
+		"channels":    acctest.Representation{RepType: acctest.Required, Create: []string{`System`}},
+		"name":        acctest.Representation{RepType: acctest.Required, Create: `name`, Update: `name2`},
+	}
+
 	LoggingUnifiedAgentConfigurationServiceConfigurationApplicationConfigurationsSourcesAdvancedOptionsRepresentation = map[string]interface{}{
 		"is_read_from_head": acctest.Representation{RepType: acctest.Optional, Create: `false`, Update: `true`},
 	}
@@ -182,6 +204,70 @@ func TestLoggingUnifiedAgentConfigurationResource_basic(t *testing.T) {
 	acctest.ResourceTest(t, testAccCheckLoggingUnifiedAgentConfigurationDestroy, []resource.TestStep{
 
 		// Add new tests here
+		// Windows Event Log test
+		{
+			Config: config + compartmentIdVariableStr + LoggingUnifiedAgentConfigurationResourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_logging_unified_agent_configuration", "test_unified_agent_configuration", acctest.Required, acctest.Create, LoggingUnifiedAgentConfigurationWinRepresentation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(resourceName, "is_enabled", "true"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.configuration_type", "LOGGING"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.#", "1"),
+				resource.TestCheckResourceAttrSet(resourceName, "service_configuration.0.destination.0.log_object_id"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.sources.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.sources.0.name", "name"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.sources.0.source_type", "WINDOWS_EVENT_LOG"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.sources.0.channels.#", "1"),
+
+				func(s *terraform.State) (err error) {
+					resId, err = acctest.FromInstanceState(s, resourceName, "id")
+					return err
+				},
+			),
+		},
+		{
+			Config: config + compartmentIdVariableStr + LoggingUnifiedAgentConfigurationResourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_logging_unified_agent_configuration", "test_unified_agent_configuration", acctest.Optional, acctest.Update, LoggingUnifiedAgentConfigurationWinRepresentation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttrSet(resourceName, "configuration_state"),
+				resource.TestCheckResourceAttr(resourceName, "description", "description2"),
+				resource.TestCheckResourceAttr(resourceName, "display_name", "displayName2"),
+				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
+				resource.TestCheckResourceAttr(resourceName, "group_association.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "group_association.0.group_list.#", "1"),
+				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "is_enabled", "false"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.configuration_type", "LOGGING"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.#", "1"),
+				resource.TestCheckResourceAttrSet(resourceName, "service_configuration.0.destination.0.log_object_id"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.0.destination.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.0.destination.0.compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.0.source.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.0.source.0.metrics.0", "EmitRecords"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.0.source.0.record_input.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.0.source.0.record_input.0.namespace", "namespace2"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.0.source.0.record_input.0.resource_group", "resourceGroup2"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.destination.0.operational_metrics_configuration.0.source.0.type", "UMA_METRICS"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.sources.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.sources.0.name", "name2"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.sources.0.source_type", "WINDOWS_EVENT_LOG"),
+				resource.TestCheckResourceAttr(resourceName, "service_configuration.0.sources.0.channels.#", "1"),
+				resource.TestCheckResourceAttrSet(resourceName, "state"),
+
+				func(s *terraform.State) (err error) {
+					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if resId != resId2 {
+						return fmt.Errorf("Resource recreated when it was supposed to be updated.")
+					}
+					return err
+				},
+			),
+		},
+
 		// CRI parser test required
 		{
 			Config: config + compartmentIdVariableStr + LoggingUnifiedAgentConfigurationResourceDependencies +

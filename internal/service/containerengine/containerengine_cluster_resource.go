@@ -446,6 +446,31 @@ func ContainerengineClusterResource() *schema.Resource {
 										Computed: true,
 										Elem:     schema.TypeString,
 									},
+									"load_balancer_subnet_sets": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Computed: false,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												// Required
+												"subnet_ids": {
+													Type:     schema.TypeList,
+													Required: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"visibility": {
+													Type:     schema.TypeString,
+													Required: true,
+												},
+
+												// Optional
+
+												// Computed
+											},
+										},
+									},
 
 									// Computed
 								},
@@ -1886,6 +1911,39 @@ func KubernetesNetworkConfigToMap(obj *oci_containerengine.KubernetesNetworkConf
 	return result
 }
 
+func (s *ContainerengineClusterResourceCrud) mapToLoadBalancerSubnetSetDetails(fieldKeyFormat string) (oci_containerengine.LoadBalancerSubnetSetDetails, error) {
+	result := oci_containerengine.LoadBalancerSubnetSetDetails{}
+
+	if subnetIds, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "subnet_ids")); ok {
+		interfaces := subnetIds.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "subnet_ids")) {
+			result.SubnetIds = tmp
+		}
+	}
+
+	if visibility, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "visibility")); ok {
+		result.Visibility = oci_containerengine.LoadBalancerSubnetSetDetailsVisibilityEnum(visibility.(string))
+	}
+
+	return result, nil
+}
+
+func LoadBalancerSubnetSetDetailsToMap(obj oci_containerengine.LoadBalancerSubnetSetDetails) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	result["subnet_ids"] = obj.SubnetIds
+
+	result["visibility"] = string(obj.Visibility)
+
+	return result
+}
+
 func (s *ContainerengineClusterResourceCrud) mapToOpenIdConnectDiscovery(fieldKeyFormat string) (oci_containerengine.OpenIdConnectDiscovery, error) {
 	result := oci_containerengine.OpenIdConnectDiscovery{}
 
@@ -2096,6 +2154,23 @@ func (s *ContainerengineClusterResourceCrud) mapToServiceLbConfigDetails(fieldKe
 		result.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
+	if loadBalancerSubnetSets, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "load_balancer_subnet_sets")); ok {
+		interfaces := loadBalancerSubnetSets.([]interface{})
+		tmp := make([]oci_containerengine.LoadBalancerSubnetSetDetails, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "load_balancer_subnet_sets"), stateDataIndex)
+			converted, err := s.mapToLoadBalancerSubnetSetDetails(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "load_balancer_subnet_sets")) {
+			result.LoadBalancerSubnetSets = tmp
+		}
+	}
+
 	return result, nil
 }
 
@@ -2109,6 +2184,12 @@ func ServiceLbConfigDetailsToMap(obj *oci_containerengine.ServiceLbConfigDetails
 	}
 
 	result["freeform_tags"] = obj.FreeformTags
+
+	loadBalancerSubnetSets := []interface{}{}
+	for _, item := range obj.LoadBalancerSubnetSets {
+		loadBalancerSubnetSets = append(loadBalancerSubnetSets, LoadBalancerSubnetSetDetailsToMap(item))
+	}
+	result["load_balancer_subnet_sets"] = loadBalancerSubnetSets
 
 	return result
 }

@@ -15,6 +15,7 @@ data "oci_jms_fleet_crypto_analysis_results" "test_fleet_crypto_analysis_results
   non_compliant_finding_count_greater_than = 10
   time_end                                 = var.time_end
   time_start                               = var.time_start
+  work_request_id                          = var.crypto_analysis_work_request_id
 }
 
 data "oci_jms_fleet_crypto_analysis_result" "test_fleet_crypto_analysis_result" {

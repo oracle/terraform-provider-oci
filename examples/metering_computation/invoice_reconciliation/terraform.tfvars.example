@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars and replace the placeholders.
+# Use valid RFC3339 dates appropriate to your invoice; the dates below are examples.
+tenancy_ocid       = "ocid1.tenancy.<realm>..replace-me"
+region             = "<usage-api-region>"
+invoice_id         = "ocid1.ocs-billing-invoice.<realm>..replace-me"
+time_usage_started = "2026-09-01T00:00:00Z"
+time_usage_ended   = "2026-10-01T00:00:00Z"
+
+# Do not commit real identifiers, credentials, terraform.tfvars, or state.

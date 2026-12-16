@@ -20,11 +20,13 @@ var (
 		"managed_instance_id": acctest.Representation{RepType: acctest.Optional, Create: JmsManagedInstanceId},
 		"time_start":          acctest.Representation{RepType: acctest.Optional, Create: `2024-01-20T15:15:15.000Z`},
 		"time_end":            acctest.Representation{RepType: acctest.Optional, Create: `2024-01-20T16:16:16.000Z`},
+		"work_request_id":     acctest.Representation{RepType: acctest.Optional, Create: jmsMissingAnalysisWorkRequestID},
 	}
 )
 
 // issue-routing-tag: jms/default
 func TestJmsFleetJavaMigrationAnalysisResultResource_basic(t *testing.T) {
+	requireJmsMissingAnalysisWorkRequestID(t)
 	httpreplay.SetScenario("TestJmsFleetJavaMigrationAnalysisResultResource_basic")
 	defer httpreplay.SaveScenario()
 
@@ -50,10 +52,22 @@ func TestJmsFleetJavaMigrationAnalysisResultResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(datasourceName, "managed_instance_id", JmsManagedInstanceId),
 				resource.TestCheckResourceAttr(datasourceName, "time_start", `2024-01-20T15:15:15.000Z`),
 				resource.TestCheckResourceAttr(datasourceName, "time_end", `2024-01-20T16:16:16.000Z`),
+				resource.TestCheckResourceAttr(datasourceName, "work_request_id", jmsMissingAnalysisWorkRequestID),
 
 				resource.TestCheckResourceAttrSet(datasourceName, "java_migration_analysis_result_collection.#"),
 				// we can only verify that response contain zero items because we are using dummy test data values
 				// we cannot use actual values because it requires setup of fleet -> compute instance -> management agent -> jms plugin.
+				resource.TestCheckResourceAttr(datasourceName, "java_migration_analysis_result_collection.0.items.#", "0"),
+			),
+		},
+		// Exercise the work-request filter without unrelated filters masking its result.
+		{
+			Config: config + acctest.GenerateDataSourceFromRepresentationMap(
+				"oci_jms_fleet_java_migration_analysis_results", "test_fleet_java_migration_analysis_results",
+				acctest.Required, acctest.Create, JmsAnalysisWorkRequestOnlyDataSourceRepresentation,
+			),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(datasourceName, "work_request_id", jmsMissingAnalysisWorkRequestID),
 				resource.TestCheckResourceAttr(datasourceName, "java_migration_analysis_result_collection.0.items.#", "0"),
 			),
 		},

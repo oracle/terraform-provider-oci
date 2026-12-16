@@ -110,6 +110,11 @@ resource "oci_containerengine_cluster" "test_cluster" {
 			backend_nsg_ids = var.cluster_options_service_lb_config_backend_nsg_ids
 			defined_tags = {"Operations.CostCenter"= "42"}
 			freeform_tags = {"Department"= "Finance"}
+			load_balancer_subnet_sets {
+				#Required
+				subnet_ids = var.cluster_options_service_lb_config_load_balancer_subnet_sets_subnet_ids
+				visibility = var.cluster_options_service_lb_config_load_balancer_subnet_sets_visibility
+			}
 		}
 		service_lb_subnet_ids = var.cluster_options_service_lb_subnet_ids
 	}
@@ -171,7 +176,10 @@ The following arguments are supported:
 		* `backend_nsg_ids` - (Optional) (Updatable) A list of the OCIDs of the network security groups (NSGs) associated to backends to LBs (pods/nodes/virtual pods, etc.). Rules necessary for LB to backend communication would be added when rule management mode is set to NSG via annotations. see [NetworkSecurityGroup](https://docs.cloud.oracle.com/iaas/api/#/en/iaas/20160918/NetworkSecurityGroup/). 
 		* `defined_tags` - (Optional) (Updatable) Defined tags for this resource. Each key is predefined and scoped to a namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm). Example: `{"Operations.CostCenter": "42"}` 
 		* `freeform_tags` - (Optional) (Updatable) Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm). Example: `{"Department": "Finance"}` 
-	* `service_lb_subnet_ids` - (Optional) The OCIDs of the subnets used for Kubernetes services load balancers.
+		* `load_balancer_subnet_sets` - (Optional) (Updatable) Ordered default subnet selections for Kubernetes Service load balancers. Allows at most one `PUBLIC` item and one `PRIVATE` item. Each item contains one regional subnet or an ordered pair of AD-local subnets; the first subnet is used by Network Load Balancers. 
+			* `subnet_ids` - (Required) (Updatable) The OCIDs of the selected subnets in order. Provide one regional subnet or two AD-local subnets. Network Load Balancers use the first subnet. 
+			* `visibility` - (Required) (Updatable) The frontend visibility for Services that use this subnet selection.
+	* `service_lb_subnet_ids` - (Optional) The OCIDs of the subnets used for Kubernetes services load balancers. This property is deprecated, use `serviceLbConfig.loadBalancerSubnetSets` instead. Only one of the serviceLbConfig.loadBalancerSubnetSets or serviceLbSubnetIds properties can be specified. 
 * `type` - (Optional) (Updatable) Type of cluster
 * `vcn_id` - (Required) The OCID of the virtual cloud network (VCN) in which to create the cluster.
 
@@ -255,6 +263,9 @@ The following attributes are exported:
 		* `backend_nsg_ids` - A list of the OCIDs of the network security groups (NSGs) associated to backends to LBs (pods/nodes/virtual pods, etc.). Rules necessary for LB to backend communication would be added when rule management mode is set to NSG via annotations. see [NetworkSecurityGroup](https://docs.cloud.oracle.com/iaas/api/#/en/iaas/20160918/NetworkSecurityGroup/). 
 		* `defined_tags` - Defined tags for this resource. Each key is predefined and scoped to a namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm). Example: `{"Operations.CostCenter": "42"}` 
 		* `freeform_tags` - Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace. For more information, see [Resource Tags](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/resourcetags.htm). Example: `{"Department": "Finance"}` 
+		* `load_balancer_subnet_sets` - Ordered default subnet selections for Kubernetes Service load balancers. Allows at most one `PUBLIC` item and one `PRIVATE` item. Each item contains one regional subnet or an ordered pair of AD-local subnets; the first subnet is used by Network Load Balancers.
+			* `subnet_ids` - The OCIDs of the selected subnets in order. Provide one regional subnet or two AD-local subnets. Network Load Balancers use the first subnet.
+			* `visibility` - The frontend visibility for Services that use this subnet selection.
 	* `service_lb_subnet_ids` - The OCIDs of the subnets used for Kubernetes services load balancers.
 * `state` - The state of the cluster masters.
 * `system_tags` - Usage of system tag keys. These predefined keys are scoped to namespaces. Example: `{"orcl-cloud.free-tier-retained": "true"}`

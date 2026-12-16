@@ -26,7 +26,7 @@ type ScheduleSummary struct {
 
 	// Specifies the frequency according to when the schedule will be run,
 	// in the x-obmcs-recurring-time format described in RFC 5545 section 3.3.10 (https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.10).
-	// Supported values are : ONE_TIME, DAILY, WEEKLY and MONTHLY.
+	// Supported values are: ONETIME, DAILY, WEEKLY, MONTHLY for COST_ANALYSIS report type. ONETIME and EVERY_INVOICE for INVOICE_RECONCILIATION report type.
 	ScheduleRecurrences *string `mandatory:"true" json:"scheduleRecurrences"`
 
 	// The date and time of the first time job execution.
@@ -40,6 +40,17 @@ type ScheduleSummary struct {
 
 	// The date and time of the next job execution.
 	TimeNextRun *common.SDKTime `mandatory:"false" json:"timeNextRun"`
+
+	// The scheduled report type.
+	ReportType ScheduleReportTypeEnum `mandatory:"false" json:"reportType,omitempty"`
+
+	// The date and time after which no new scheduled runs are created.
+	TimeScheduleEnded *common.SDKTime `mandatory:"false" json:"timeScheduleEnded"`
+
+	// The scheduled report output file format.
+	OutputFileFormat ScheduleOutputFileFormatEnum `mandatory:"false" json:"outputFileFormat,omitempty"`
+
+	OutputOptions *OutputOptions `mandatory:"false" json:"outputOptions"`
 
 	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
 	// See Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm). Example: `{"bar-key": "value"}`
@@ -65,6 +76,12 @@ func (m ScheduleSummary) ValidateEnumValue() (bool, error) {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for LifecycleState: %s. Supported values are: %s.", m.LifecycleState, strings.Join(GetScheduleLifecycleStateEnumStringValues(), ",")))
 	}
 
+	if _, ok := GetMappingScheduleReportTypeEnum(string(m.ReportType)); !ok && m.ReportType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for ReportType: %s. Supported values are: %s.", m.ReportType, strings.Join(GetScheduleReportTypeEnumStringValues(), ",")))
+	}
+	if _, ok := GetMappingScheduleOutputFileFormatEnum(string(m.OutputFileFormat)); !ok && m.OutputFileFormat != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for OutputFileFormat: %s. Supported values are: %s.", m.OutputFileFormat, strings.Join(GetScheduleOutputFileFormatEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}

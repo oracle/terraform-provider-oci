@@ -79,6 +79,40 @@ func OpensearchOpensearchClusterPipelineResource() *schema.Resource {
 				Computed: true,
 				Elem:     schema.TypeString,
 			},
+			"logging_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				MaxItems: 1,
+				MinItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						// Required
+
+						// Optional
+						"open_search_logging_config": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									// Required
+									"log_retention_days": {
+										Type:     schema.TypeInt,
+										Required: true,
+									},
+
+									// Optional
+
+									// Computed
+								},
+							},
+						},
+
+						// Computed
+					},
+				},
+			},
 			"node_shape": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -272,6 +306,17 @@ func (s *OpensearchOpensearchClusterPipelineResourceCrud) Create() error {
 
 	if freeformTags, ok := s.D.GetOkExists("freeform_tags"); ok {
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
+	}
+
+	if loggingConfig, ok := s.D.GetOkExists("logging_config"); ok {
+		if tmpList := loggingConfig.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "logging_config", 0)
+			tmp, err := s.mapToLoggingConfig(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.LoggingConfig = &tmp
+		}
 	}
 
 	if memoryGB, ok := s.D.GetOkExists("memory_gb"); ok {
@@ -509,12 +554,12 @@ func (s *OpensearchOpensearchClusterPipelineResourceCrud) Get() error {
 func (s *OpensearchOpensearchClusterPipelineResourceCrud) Update() error {
 	request := oci_opensearch.UpdateOpensearchClusterPipelineRequest{}
 
-	if dataPrepperConfigurationBody, ok := s.D.GetOkExists("data_prepper_configuration_body"); ok {
+	if dataPrepperConfigurationBody, ok := s.D.GetOkExists("data_prepper_configuration_body"); ok && s.D.HasChange("data_prepper_configuration_body") {
 		tmp := dataPrepperConfigurationBody.(string)
 		request.DataPrepperConfigurationBody = &tmp
 	}
 
-	if definedTags, ok := s.D.GetOkExists("defined_tags"); ok {
+	if definedTags, ok := s.D.GetOkExists("defined_tags"); ok && s.D.HasChange("defined_tags") {
 		convertedDefinedTags, err := tfresource.MapToDefinedTags(definedTags.(map[string]interface{}))
 		if err != nil {
 			return err
@@ -522,36 +567,48 @@ func (s *OpensearchOpensearchClusterPipelineResourceCrud) Update() error {
 		request.DefinedTags = convertedDefinedTags
 	}
 
+	// The update API requires displayName even when only logging settings change.
 	if displayName, ok := s.D.GetOkExists("display_name"); ok {
 		tmp := displayName.(string)
 		request.DisplayName = &tmp
 	}
 
-	if freeformTags, ok := s.D.GetOkExists("freeform_tags"); ok {
+	if freeformTags, ok := s.D.GetOkExists("freeform_tags"); ok && s.D.HasChange("freeform_tags") {
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
-	if memoryGB, ok := s.D.GetOkExists("memory_gb"); ok {
+	if loggingConfig, ok := s.D.GetOkExists("logging_config"); ok && s.D.HasChange("logging_config") {
+		if tmpList := loggingConfig.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "logging_config", 0)
+			tmp, err := s.mapToLoggingConfig(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.LoggingConfig = &tmp
+		}
+	}
+
+	if memoryGB, ok := s.D.GetOkExists("memory_gb"); ok && s.D.HasChange("memory_gb") {
 		tmp := memoryGB.(int)
 		request.MemoryGB = &tmp
 	}
 
-	if nodeCount, ok := s.D.GetOkExists("node_count"); ok {
+	if nodeCount, ok := s.D.GetOkExists("node_count"); ok && s.D.HasChange("node_count") {
 		tmp := nodeCount.(int)
 		request.NodeCount = &tmp
 	}
 
-	if nodeShape, ok := s.D.GetOkExists("node_shape"); ok {
+	if nodeShape, ok := s.D.GetOkExists("node_shape"); ok && s.D.HasChange("node_shape") {
 		tmp := nodeShape.(string)
 		request.NodeShape = &tmp
 	}
 
-	if nsgId, ok := s.D.GetOkExists("nsg_id"); ok {
+	if nsgId, ok := s.D.GetOkExists("nsg_id"); ok && s.D.HasChange("nsg_id") {
 		tmp := nsgId.(string)
 		request.NsgId = &tmp
 	}
 
-	if ocpuCount, ok := s.D.GetOkExists("ocpu_count"); ok {
+	if ocpuCount, ok := s.D.GetOkExists("ocpu_count"); ok && s.D.HasChange("ocpu_count") {
 		tmp := ocpuCount.(int)
 		request.OcpuCount = &tmp
 	}
@@ -564,12 +621,12 @@ func (s *OpensearchOpensearchClusterPipelineResourceCrud) Update() error {
 	tmp := s.D.Id()
 	request.OpensearchClusterPipelineId = &tmp
 
-	if pipelineConfigurationBody, ok := s.D.GetOkExists("pipeline_configuration_body"); ok {
+	if pipelineConfigurationBody, ok := s.D.GetOkExists("pipeline_configuration_body"); ok && s.D.HasChange("pipeline_configuration_body") {
 		tmp := pipelineConfigurationBody.(string)
 		request.PipelineConfigurationBody = &tmp
 	}
 
-	if reverseConnectionEndpoints, ok := s.D.GetOkExists("reverse_connection_endpoints"); ok {
+	if reverseConnectionEndpoints, ok := s.D.GetOkExists("reverse_connection_endpoints"); ok && s.D.HasChange("reverse_connection_endpoints") {
 		interfaces := reverseConnectionEndpoints.([]interface{})
 		tmp := make([]oci_opensearch.OpensearchPipelineReverseConnectionEndpoint, len(interfaces))
 		for i := range interfaces {
@@ -586,22 +643,22 @@ func (s *OpensearchOpensearchClusterPipelineResourceCrud) Update() error {
 		}
 	}
 
-	if subnetCompartmentId, ok := s.D.GetOkExists("subnet_compartment_id"); ok {
+	if subnetCompartmentId, ok := s.D.GetOkExists("subnet_compartment_id"); ok && s.D.HasChange("subnet_compartment_id") {
 		tmp := subnetCompartmentId.(string)
 		request.SubnetCompartmentId = &tmp
 	}
 
-	if subnetId, ok := s.D.GetOkExists("subnet_id"); ok {
+	if subnetId, ok := s.D.GetOkExists("subnet_id"); ok && s.D.HasChange("subnet_id") {
 		tmp := subnetId.(string)
 		request.SubnetId = &tmp
 	}
 
-	if vcnCompartmentId, ok := s.D.GetOkExists("vcn_compartment_id"); ok {
+	if vcnCompartmentId, ok := s.D.GetOkExists("vcn_compartment_id"); ok && s.D.HasChange("vcn_compartment_id") {
 		tmp := vcnCompartmentId.(string)
 		request.VcnCompartmentId = &tmp
 	}
 
-	if vcnId, ok := s.D.GetOkExists("vcn_id"); ok {
+	if vcnId, ok := s.D.GetOkExists("vcn_id"); ok && s.D.HasChange("vcn_id") {
 		tmp := vcnId.(string)
 		request.VcnId = &tmp
 	}
@@ -655,6 +712,12 @@ func (s *OpensearchOpensearchClusterPipelineResourceCrud) SetData() error {
 	}
 
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
+
+	if s.Res.LoggingConfig != nil {
+		s.D.Set("logging_config", []interface{}{OpensearchClusterPipelineLoggingConfigToMap(s.Res.LoggingConfig)})
+	} else {
+		s.D.Set("logging_config", nil)
+	}
 
 	if s.Res.MemoryGB != nil {
 		s.D.Set("memory_gb", *s.Res.MemoryGB)
@@ -729,6 +792,62 @@ func (s *OpensearchOpensearchClusterPipelineResourceCrud) SetData() error {
 	return nil
 }
 
+func (s *OpensearchOpensearchClusterPipelineResourceCrud) mapToLoggingConfig(fieldKeyFormat string) (oci_opensearch.LoggingConfig, error) {
+	result := oci_opensearch.LoggingConfig{}
+
+	if openSearchLoggingConfig, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "open_search_logging_config")); ok {
+		interfaces := openSearchLoggingConfig.([]interface{})
+		tmp := make([]oci_opensearch.OpenSearchLoggingConfig, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "open_search_logging_config"), stateDataIndex)
+			converted, err := s.mapToOpenSearchLoggingConfig(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "open_search_logging_config")) {
+			result.OpenSearchLoggingConfig = tmp
+		}
+	}
+
+	return result, nil
+}
+
+func OpensearchClusterPipelineLoggingConfigToMap(obj *oci_opensearch.LoggingConfig) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	openSearchLoggingConfig := []interface{}{}
+	for _, item := range obj.OpenSearchLoggingConfig {
+		openSearchLoggingConfig = append(openSearchLoggingConfig, OpensearchClusterPipelineOpenSearchLoggingConfigToMap(item))
+	}
+	result["open_search_logging_config"] = openSearchLoggingConfig
+
+	return result
+}
+
+func (s *OpensearchOpensearchClusterPipelineResourceCrud) mapToOpenSearchLoggingConfig(fieldKeyFormat string) (oci_opensearch.OpenSearchLoggingConfig, error) {
+	result := oci_opensearch.OpenSearchLoggingConfig{}
+
+	if logRetentionDays, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "log_retention_days")); ok {
+		tmp := logRetentionDays.(int)
+		result.LogRetentionDays = &tmp
+	}
+
+	return result, nil
+}
+
+func OpensearchClusterPipelineOpenSearchLoggingConfigToMap(obj oci_opensearch.OpenSearchLoggingConfig) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.LogRetentionDays != nil {
+		result["log_retention_days"] = int(*obj.LogRetentionDays)
+	}
+
+	return result
+}
+
 func OpensearchClusterPipelineSummaryToMap(obj oci_opensearch.OpensearchClusterPipelineSummary) map[string]interface{} {
 	result := map[string]interface{}{}
 
@@ -752,6 +871,10 @@ func OpensearchClusterPipelineSummaryToMap(obj oci_opensearch.OpensearchClusterP
 
 	if obj.Id != nil {
 		result["id"] = string(*obj.Id)
+	}
+
+	if obj.LoggingConfig != nil {
+		result["logging_config"] = []interface{}{OpensearchClusterPipelineLoggingConfigToMap(obj.LoggingConfig)}
 	}
 
 	if obj.MemoryGB != nil {

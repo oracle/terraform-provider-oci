@@ -24,7 +24,8 @@ type ListOccmDemandSignalsRequest struct {
 	// A query parameter to filter the list of demand signals based on it's OCID.
 	Id *string `mandatory:"false" contributesTo:"query" name:"id"`
 
-	// A query parameter to filter the list of demand signals based on its state.
+	// Optional query parameter to filter the list of demand signals based on its state.
+	// If not provided, list results are not filtered by lifecycleDetails.
 	LifecycleDetails *string `mandatory:"false" contributesTo:"query" name:"lifecycleDetails"`
 
 	// A filter to return only the resources that match the entire display name. The match is not case sensitive.

@@ -16,8 +16,9 @@ import (
 	"strings"
 )
 
-// ResultLocation The location where usage or cost CSVs will be uploaded defined by `locationType`,
-// which corresponds with type-specific characteristics.
+// ResultLocation The destination where generated report files are uploaded.
+// The destination type is specified by locationType.
+// The report file format is specified by outputFileFormat.
 type ResultLocation interface {
 }
 

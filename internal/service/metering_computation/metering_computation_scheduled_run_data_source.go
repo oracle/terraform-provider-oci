@@ -26,6 +26,26 @@ func MeteringComputationScheduledRunDataSource() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"report_metadata": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"target_report_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"time_range_end": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"time_range_start": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+					},
+				},
+			},
 			"schedule_id": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -93,6 +113,12 @@ func (s *MeteringComputationScheduledRunDataSourceCrud) SetData() error {
 	if s.Res.LifecycleDetails != nil {
 		s.D.Set("lifecycle_details", *s.Res.LifecycleDetails)
 	}
+
+	reportMetadata := []interface{}{}
+	for _, item := range s.Res.ReportMetadata {
+		reportMetadata = append(reportMetadata, ReportGenerationSummaryToMap(item))
+	}
+	s.D.Set("report_metadata", reportMetadata)
 
 	if s.Res.ScheduleId != nil {
 		s.D.Set("schedule_id", *s.Res.ScheduleId)

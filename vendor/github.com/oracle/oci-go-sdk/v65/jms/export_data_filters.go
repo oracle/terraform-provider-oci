@@ -5,6 +5,10 @@
 // Java Management Service Fleets API
 //
 // The APIs for the Fleet Management (https://docs.oracle.com/en-us/iaas/jms/doc/fleet-management.html) feature of Java Management Service to monitor and manage the usage of Java in your enterprise. Use these APIs to manage fleets, configure managed instances to report to fleets, and gain insights into the Java workloads running on these instances by carrying out basic and advanced features.
+// The Java Management Service Fleets API provides both IPv4 and dual-stack (IPv4 and IPv6) endpoints.
+// Use the IPv4 endpoint if your environment supports IPv4 only.
+// Use the dual-stack endpoint if you want to connect over IPv6 while maintaining compatibility with IPv4.
+// Dual-stack endpoints are identified by .ds. in the endpoint hostname.
 //
 
 package jms
@@ -33,8 +37,29 @@ type ExportDataFilters struct {
 	// List of application names to filter by partial match
 	ApplicationNameContains []string `mandatory:"false" json:"applicationNameContains"`
 
+	// List of application labels to filter by exact match
+	ApplicationLabels []string `mandatory:"false" json:"applicationLabels"`
+
 	// The security statuses of the Java Runtime
 	SecurityStatuses []JreSecurityStatusEnum `mandatory:"false" json:"securityStatuses,omitempty"`
+
+	// List of library names to filter by exact match
+	LibraryNameEqualTo []string `mandatory:"false" json:"libraryNameEqualTo"`
+
+	// List of library names to filter by partial match
+	LibraryNameContains []string `mandatory:"false" json:"libraryNameContains"`
+
+	// List of vulnerability keys to filter by exact match
+	VulnerabilityKeyEqualTo []string `mandatory:"false" json:"vulnerabilityKeyEqualTo"`
+
+	// List of vulnerability keys to filter by partial match
+	VulnerabilityKeyContains []string `mandatory:"false" json:"vulnerabilityKeyContains"`
+
+	// Common Vulnerability Scoring System (CVSS) Score reported by the analysis for each vulnerability per library.
+	CvssScoreGreaterThan *float32 `mandatory:"false" json:"cvssScoreGreaterThan"`
+
+	// Common Vulnerability Scoring System (CVSS) Score reported by the analysis for each vulnerability per library.
+	CvssScoreLessThan *float32 `mandatory:"false" json:"cvssScoreLessThan"`
 }
 
 func (m ExportDataFilters) String() string {

@@ -5,7 +5,10 @@ package capacity_management
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -37,6 +40,14 @@ func CapacityManagementOccCustomerGroupResource() *schema.Resource {
 				Required: true,
 			},
 			// Optional
+			"config": {
+				DiffSuppressFunc: tfresource.JsonStringDiffSuppressFunction,
+				Description:      "Map of JSON-encoded configuration objects. Use jsonencode for each value.",
+				Type:             schema.TypeMap,
+				Optional:         true,
+				Computed:         true,
+				Elem:             schema.TypeString,
+			},
 			"customers_list": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -200,6 +211,14 @@ func (s *CapacityManagementOccCustomerGroupResourceCrud) Create() error {
 		request.CompartmentId = &tmp
 	}
 
+	if config, ok := s.D.GetOkExists("config"); ok {
+		convertedConfig, err := mapToOccCustomerGroupConfig(config.(map[string]interface{}))
+		if err != nil {
+			return err
+		}
+		request.Config = convertedConfig
+	}
+
 	if customersList, ok := s.D.GetOkExists("customers_list"); ok {
 		interfaces := customersList.([]interface{})
 		tmp := make([]oci_capacity_management.CreateOccCustomerDetails, len(interfaces))
@@ -279,6 +298,14 @@ func (s *CapacityManagementOccCustomerGroupResourceCrud) Get() error {
 func (s *CapacityManagementOccCustomerGroupResourceCrud) Update() error {
 	request := oci_capacity_management.UpdateOccCustomerGroupRequest{}
 
+	if config, ok := s.D.GetOkExists("config"); ok {
+		convertedConfig, err := mapToOccCustomerGroupConfig(config.(map[string]interface{}))
+		if err != nil {
+			return err
+		}
+		request.Config = convertedConfig
+	}
+
 	if definedTags, ok := s.D.GetOkExists("defined_tags"); ok {
 		convertedDefinedTags, err := tfresource.MapToDefinedTags(definedTags.(map[string]interface{}))
 		if err != nil {
@@ -334,6 +361,10 @@ func (s *CapacityManagementOccCustomerGroupResourceCrud) Delete() error {
 func (s *CapacityManagementOccCustomerGroupResourceCrud) SetData() error {
 	if s.Res.CompartmentId != nil {
 		s.D.Set("compartment_id", *s.Res.CompartmentId)
+	}
+
+	if err := s.D.Set("config", tfresource.GenericMapToJsonMap(s.Res.Config)); err != nil {
+		return err
 	}
 
 	customersList := []interface{}{}
@@ -435,6 +466,8 @@ func OccCustomerGroupSummaryToMap(obj oci_capacity_management.OccCustomerGroupSu
 		result["compartment_id"] = string(*obj.CompartmentId)
 	}
 
+	result["config"] = tfresource.GenericMapToJsonMap(obj.Config)
+
 	if obj.DefinedTags != nil {
 		result["defined_tags"] = tfresource.DefinedTagsToMap(obj.DefinedTags)
 	}
@@ -474,4 +507,30 @@ func OccCustomerGroupSummaryToMap(obj oci_capacity_management.OccCustomerGroupSu
 	}
 
 	return result
+}
+
+// Customer-group config values are arbitrary objects in the API. Terraform
+// represents each object as a JSON string, consistent with other generic maps.
+func mapToOccCustomerGroupConfig(raw map[string]interface{}) (map[string]interface{}, error) {
+	result := make(map[string]interface{}, len(raw))
+	for key, value := range raw {
+		text, ok := value.(string)
+		if !ok {
+			return nil, fmt.Errorf("config[%q] must be a JSON-encoded object", key)
+		}
+		var object map[string]interface{}
+		decoder := json.NewDecoder(strings.NewReader(text))
+		decoder.UseNumber()
+		if err := decoder.Decode(&object); err != nil {
+			return nil, fmt.Errorf("config[%q] must be a JSON-encoded object: %w", key, err)
+		}
+		if object == nil {
+			return nil, fmt.Errorf("config[%q] must be a JSON object, not null", key)
+		}
+		if err := decoder.Decode(new(interface{})); err != io.EOF {
+			return nil, fmt.Errorf("config[%q] must contain exactly one JSON object", key)
+		}
+		result[key] = object
+	}
+	return result, nil
 }

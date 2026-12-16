@@ -42,9 +42,6 @@ var (
 	ContainerengineClusterRequiredOnlyResource = ContainerengineClusterResourceDependencies +
 		acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Required, acctest.Create, ContainerengineClusterRepresentation)
 
-	ContainerengineClusterResourceConfig = ContainerengineClusterResourceDependencies +
-		acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, ContainerengineClusterRepresentation)
-
 	ContainerengineClusterSingularDataSourceRepresentation = map[string]interface{}{
 		"cluster_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_containerengine_cluster.test_cluster.id}`},
 	}
@@ -130,13 +127,18 @@ var (
 		"freeform_tags": acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
 	}
 	ContainerengineClusterOptionsServiceLbConfigRepresentation = map[string]interface{}{
-		"backend_nsg_ids": acctest.Representation{RepType: acctest.Optional, Create: []string{`${oci_core_network_security_group.test_network_security_group.id}`}},
-		"defined_tags":    acctest.Representation{RepType: acctest.Optional, Create: `${map("${oci_identity_tag_namespace.tag-namespace1.name}.${oci_identity_tag.tag1.name}", "value")}`, Update: `${map("${oci_identity_tag_namespace.tag-namespace1.name}.${oci_identity_tag.tag1.name}", "updatedValue")}`},
-		"freeform_tags":   acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
+		"backend_nsg_ids":           acctest.Representation{RepType: acctest.Optional, Create: []string{`${oci_core_network_security_group.test_network_security_group.id}`}},
+		"defined_tags":              acctest.Representation{RepType: acctest.Optional, Create: `${tomap({"${oci_identity_tag_namespace.tag-namespace1.name}.${oci_identity_tag.tag1.name}" = "value"})}`, Update: `${tomap({"${oci_identity_tag_namespace.tag-namespace1.name}.${oci_identity_tag.tag1.name}" = "updatedValue"})}`},
+		"freeform_tags":             acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
+		"load_balancer_subnet_sets": acctest.RepresentationGroup{RepType: acctest.Optional, Group: ContainerengineClusterOptionsServiceLbConfigLoadBalancerSubnetSetsRepresentation},
 	}
 	ContainerengineClusterOptionsOpenIdConnectTokenAuthenticationConfigRequiredClaimsRepresentation = map[string]interface{}{
 		"key":   acctest.Representation{RepType: acctest.Optional, Create: `key`, Update: `key2`},
 		"value": acctest.Representation{RepType: acctest.Optional, Create: `value`, Update: `value2`},
+	}
+	ContainerengineClusterOptionsServiceLbConfigLoadBalancerSubnetSetsRepresentation = map[string]interface{}{
+		"subnet_ids": acctest.Representation{RepType: acctest.Required, Create: []string{`${oci_core_subnet.test_subnet.id}`}, Update: []string{`${oci_core_subnet.test_subnet2.id}`}},
+		"visibility": acctest.Representation{RepType: acctest.Required, Create: `PUBLIC`},
 	}
 
 	ContainerengineClusterResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "clusterSubnet_1", acctest.Required, acctest.Create, acctest.RepresentationCopyWithNewProperties(CoreSubnetRepresentation, map[string]interface{}{"availability_domain": acctest.Representation{RepType: acctest.Required, Create: `${lower("${data.oci_identity_availability_domains.test_availability_domains.availability_domains.0.name}")}`}, "cidr_block": acctest.Representation{RepType: acctest.Required, Create: `10.0.20.0/24`}, "dns_label": acctest.Representation{RepType: acctest.Required, Create: `cluster1`}})) +
@@ -158,6 +160,8 @@ func TestContainerengineClusterResource_basic(t *testing.T) {
 	httpreplay.SetScenario("TestContainerengineClusterResource_basic")
 	defer httpreplay.SaveScenario()
 
+	representation := acctest.RepresentationCopyWithRemovedNestedProperties("options.service_lb_config.load_balancer_subnet_sets", ContainerengineClusterRepresentation)
+
 	config := acctest.ProviderTestConfig()
 
 	compartmentId := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
@@ -170,13 +174,13 @@ func TestContainerengineClusterResource_basic(t *testing.T) {
 	var resId, resId2 string
 	// Save TF content to Create resource with optional properties. This has to be exactly the same as the config part in the "Create with optionals" step in the test.
 	acctest.SaveConfigContent(config+compartmentIdVariableStr+ContainerengineClusterResourceDependencies+
-		acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Create, ContainerengineClusterRepresentation), "containerengine", "cluster", t)
+		acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Create, representation), "containerengine", "cluster", t)
 
 	acctest.ResourceTest(t, testAccCheckContainerengineClusterDestroy, []resource.TestStep{
 		//verify Create
 		{
 			Config: config + compartmentIdVariableStr + ContainerengineClusterResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Required, acctest.Create, ContainerengineClusterRepresentation),
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Required, acctest.Create, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttrSet(resourceName, "kubernetes_version"),
@@ -195,7 +199,7 @@ func TestContainerengineClusterResource_basic(t *testing.T) {
 		//verify Create with optionals
 		{
 			Config: config + compartmentIdVariableStr + ContainerengineClusterResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Create, ContainerengineClusterRepresentation),
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Create, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "cluster_pod_network_options.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "cluster_pod_network_options.0.cni_type", "OCI_VCN_IP_NATIVE"),
@@ -260,7 +264,7 @@ func TestContainerengineClusterResource_basic(t *testing.T) {
 		// verify updates to updatable parameters
 		{
 			Config: config + compartmentIdVariableStr + ContainerengineClusterResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, ContainerengineClusterRepresentation),
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "cluster_pod_network_options.#", "1"),
 				resource.TestCheckResourceAttr(resourceName, "cluster_pod_network_options.0.cni_type", "OCI_VCN_IP_NATIVE"),
@@ -327,7 +331,7 @@ func TestContainerengineClusterResource_basic(t *testing.T) {
 			Config: config +
 				acctest.GenerateDataSourceFromRepresentationMap("oci_containerengine_clusters", "test_clusters", acctest.Optional, acctest.Update, ContainerengineContainerengineClusterDataSourceRepresentation) +
 				compartmentIdVariableStr + ContainerengineClusterResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, ContainerengineClusterRepresentation),
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(datasourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(datasourceName, "name", "name2"),
@@ -389,7 +393,8 @@ func TestContainerengineClusterResource_basic(t *testing.T) {
 		{
 			Config: config +
 				acctest.GenerateDataSourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Required, acctest.Create, ContainerengineClusterSingularDataSourceRepresentation) +
-				compartmentIdVariableStr + ContainerengineClusterResourceConfig,
+				compartmentIdVariableStr + ContainerengineClusterResourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "cluster_id"),
 
@@ -448,6 +453,208 @@ func TestContainerengineClusterResource_basic(t *testing.T) {
 		// verify resource import
 		{
 			Config:                  config + ContainerengineClusterRequiredOnlyResource,
+			ImportState:             true,
+			ImportStateVerify:       true,
+			ImportStateVerifyIgnore: []string{},
+			ResourceName:            resourceName,
+		},
+	})
+}
+
+// issue-routing-tag: containerengine/default
+func TestContainerengineClusterResource_loadBalancerSubnetSets(t *testing.T) {
+	httpreplay.SetScenario("TestContainerengineClusterResource_loadBalancerSubnetSets")
+	defer httpreplay.SaveScenario()
+
+	kubernetesVersion := ContainerengineClusterRepresentation["kubernetes_version"].(acctest.Representation)
+	kubernetesVersion.Update = kubernetesVersion.Create
+	name := ContainerengineClusterRepresentation["name"].(acctest.Representation)
+	name.Update = name.Create
+
+	representation := map[string]interface{}{
+		"compartment_id":              ContainerengineClusterRepresentation["compartment_id"],
+		"kubernetes_version":          kubernetesVersion,
+		"name":                        name,
+		"vcn_id":                      ContainerengineClusterRepresentation["vcn_id"],
+		"cluster_pod_network_options": ContainerengineClusterRepresentation["cluster_pod_network_options"],
+		"endpoint_config": acctest.RepresentationGroup{
+			RepType: acctest.Optional,
+			Group: map[string]interface{}{
+				"subnet_id": ContainerengineClusterEndpointConfigRepresentation["subnet_id"],
+			},
+		},
+		"type": ContainerengineClusterRepresentation["type"],
+		"options": acctest.RepresentationGroup{
+			RepType: acctest.Optional,
+			Group: map[string]interface{}{
+				"service_lb_config": acctest.RepresentationGroup{
+					RepType: acctest.Optional,
+					Group: map[string]interface{}{
+						"load_balancer_subnet_sets": ContainerengineClusterOptionsServiceLbConfigRepresentation["load_balancer_subnet_sets"],
+					},
+				},
+			},
+		},
+	}
+
+	config := acctest.ProviderTestConfig()
+
+	compartmentId := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
+	compartmentIdVariableStr := fmt.Sprintf("variable \"compartment_id\" { default = \"%s\" }\n", compartmentId)
+
+	resourceName := "oci_containerengine_cluster.test_cluster"
+	datasourceName := "data.oci_containerengine_clusters.test_clusters"
+	singularDatasourceName := "data.oci_containerengine_cluster.test_cluster"
+
+	datasourceRepresentation := acctest.RepresentationCopyWithNewProperties(ContainerengineContainerengineClusterDataSourceRepresentation, map[string]interface{}{
+		"name": name,
+	})
+	resourceDependencies := acctest.GenerateDataSourceFromRepresentationMap("oci_containerengine_cluster_option", "test_cluster_option", acctest.Required, acctest.Create, ContainerengineContainerengineClusterOptionSingularDataSourceRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, acctest.RepresentationCopyWithNewProperties(CoreVcnRepresentation, map[string]interface{}{
+			"dns_label": acctest.Representation{RepType: acctest.Required, Create: `dnslabel`},
+		})) +
+		acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
+		acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet2", acctest.Required, acctest.Create, acctest.RepresentationCopyWithNewProperties(CoreSubnetRepresentation, map[string]interface{}{
+			"cidr_block": acctest.Representation{RepType: acctest.Required, Create: `10.0.22.0/24`},
+		}))
+
+	var resId, resId2 string
+	// Save TF content to Create resource with optional properties. This has to be exactly the same as the config part in the "Create with optionals" step in the test.
+	acctest.SaveConfigContent(config+compartmentIdVariableStr+resourceDependencies+
+		acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Create, representation), "containerengine", "cluster", t)
+
+	acctest.ResourceTest(t, testAccCheckContainerengineClusterDestroy, []resource.TestStep{
+		//verify Create with optionals
+		{
+			Config: config + compartmentIdVariableStr + resourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Create, representation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "cluster_pod_network_options.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "cluster_pod_network_options.0.cni_type", "OCI_VCN_IP_NATIVE"),
+				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(resourceName, "endpoint_config.#", "1"),
+				resource.TestCheckResourceAttrSet(resourceName, "endpoint_config.0.subnet_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "kubernetes_version"),
+				resource.TestCheckResourceAttr(resourceName, "name", "name"),
+				resource.TestCheckResourceAttr(resourceName, "options.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "options.0.service_lb_config.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.subnet_ids.#", "1"),
+				resource.TestCheckResourceAttrPair(resourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.subnet_ids.0", "oci_core_subnet.test_subnet", "id"),
+				resource.TestCheckResourceAttr(resourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.visibility", "PUBLIC"),
+				resource.TestCheckResourceAttr(resourceName, "type", "ENHANCED_CLUSTER"),
+				resource.TestCheckResourceAttrSet(resourceName, "vcn_id"),
+
+				func(s *terraform.State) (err error) {
+					resId, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if isEnableExportCompartment, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("enable_export_compartment", "true")); isEnableExportCompartment {
+						if errExport := resourcediscovery.TestExportCompartmentWithResourceName(&resId, &compartmentId, resourceName); errExport != nil {
+							return errExport
+						}
+					}
+					return err
+				},
+			),
+		},
+
+		// verify updates to updatable parameters
+		{
+			Config: config + compartmentIdVariableStr + resourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, representation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(resourceName, "cluster_pod_network_options.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "cluster_pod_network_options.0.cni_type", "OCI_VCN_IP_NATIVE"),
+				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(resourceName, "endpoint_config.#", "1"),
+				resource.TestCheckResourceAttrSet(resourceName, "endpoint_config.0.subnet_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "kubernetes_version"),
+				resource.TestCheckResourceAttr(resourceName, "name", "name"),
+				resource.TestCheckResourceAttr(resourceName, "options.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "options.0.service_lb_config.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.subnet_ids.#", "1"),
+				resource.TestCheckResourceAttrPair(resourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.subnet_ids.0", "oci_core_subnet.test_subnet2", "id"),
+				resource.TestCheckResourceAttr(resourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.visibility", "PUBLIC"),
+				resource.TestCheckResourceAttr(resourceName, "type", "ENHANCED_CLUSTER"),
+				resource.TestCheckResourceAttrSet(resourceName, "vcn_id"),
+
+				func(s *terraform.State) (err error) {
+					resId2, err = acctest.FromInstanceState(s, resourceName, "id")
+					if err != nil {
+						return err
+					}
+					if resId != resId2 {
+						return fmt.Errorf("cluster was recreated during load balancer subnet set update")
+					}
+					return nil
+				},
+			),
+		},
+		// verify datasource
+		{
+			Config: config +
+				acctest.GenerateDataSourceFromRepresentationMap("oci_containerengine_clusters", "test_clusters", acctest.Optional, acctest.Update, datasourceRepresentation) +
+				compartmentIdVariableStr + resourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, representation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttr(datasourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(datasourceName, "name", "name"),
+				resource.TestCheckResourceAttr(datasourceName, "state.#", "6"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.#", "1"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.cluster_pod_network_options.#", "1"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.cluster_pod_network_options.0.cni_type", "OCI_VCN_IP_NATIVE"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.endpoint_config.#", "1"),
+				resource.TestCheckResourceAttrSet(datasourceName, "clusters.0.endpoint_config.0.subnet_id"),
+				resource.TestCheckResourceAttrPair(datasourceName, "clusters.0.id", resourceName, "id"),
+				resource.TestCheckResourceAttrSet(datasourceName, "clusters.0.kubernetes_version"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.name", "name"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.options.#", "1"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.options.0.service_lb_config.#", "1"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.options.0.service_lb_config.0.load_balancer_subnet_sets.#", "1"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.options.0.service_lb_config.0.load_balancer_subnet_sets.0.subnet_ids.#", "1"),
+				resource.TestCheckResourceAttrPair(datasourceName, "clusters.0.options.0.service_lb_config.0.load_balancer_subnet_sets.0.subnet_ids.0", "oci_core_subnet.test_subnet2", "id"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.options.0.service_lb_config.0.load_balancer_subnet_sets.0.visibility", "PUBLIC"),
+				resource.TestCheckResourceAttrSet(datasourceName, "clusters.0.state"),
+				resource.TestCheckResourceAttr(datasourceName, "clusters.0.type", "ENHANCED_CLUSTER"),
+				resource.TestCheckResourceAttrSet(datasourceName, "clusters.0.vcn_id"),
+			),
+		},
+		// verify singular datasource
+		{
+			Config: config +
+				acctest.GenerateDataSourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Required, acctest.Create, ContainerengineClusterSingularDataSourceRepresentation) +
+				compartmentIdVariableStr + resourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Optional, acctest.Update, representation),
+			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
+				resource.TestCheckResourceAttrPair(singularDatasourceName, "cluster_id", resourceName, "id"),
+
+				resource.TestCheckResourceAttr(singularDatasourceName, "cluster_pod_network_options.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "cluster_pod_network_options.0.cni_type", "OCI_VCN_IP_NATIVE"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "compartment_id", compartmentId),
+				resource.TestCheckResourceAttr(singularDatasourceName, "endpoint_config.#", "1"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "endpoint_config.0.subnet_id"),
+				resource.TestCheckResourceAttrPair(singularDatasourceName, "id", resourceName, "id"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "kubernetes_version"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "name", "name"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "options.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "options.0.service_lb_config.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.subnet_ids.#", "1"),
+				resource.TestCheckResourceAttrPair(singularDatasourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.subnet_ids.0", "oci_core_subnet.test_subnet2", "id"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "options.0.service_lb_config.0.load_balancer_subnet_sets.0.visibility", "PUBLIC"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "state"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "type", "ENHANCED_CLUSTER"),
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "vcn_id"),
+			),
+		},
+		// verify resource import
+		{
+			Config: config + compartmentIdVariableStr + resourceDependencies +
+				acctest.GenerateResourceFromRepresentationMap("oci_containerengine_cluster", "test_cluster", acctest.Required, acctest.Create, representation),
 			ImportState:             true,
 			ImportStateVerify:       true,
 			ImportStateVerifyIgnore: []string{},

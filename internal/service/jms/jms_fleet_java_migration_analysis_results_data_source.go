@@ -44,6 +44,10 @@ func JmsFleetJavaMigrationAnalysisResultsDataSource() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"work_request_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"java_migration_analysis_result_collection": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -190,6 +194,11 @@ func (s *JmsFleetJavaMigrationAnalysisResultsDataSourceCrud) Get() error {
 			return err
 		}
 		request.TimeStart = &oci_common.SDKTime{Time: tmp}
+	}
+
+	if workRequestId, ok := s.D.GetOkExists("work_request_id"); ok {
+		tmp := workRequestId.(string)
+		request.WorkRequestId = &tmp
 	}
 
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(false, "jms")

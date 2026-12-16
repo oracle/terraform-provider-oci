@@ -54,7 +54,7 @@ The following attributes are exported:
 	* `approximate_file_size_in_bytes` - Approximate compressed file size in bytes.
 	* `java_version` - Java version.
 	* `os_family` - The target operating system family for the agent installer.
-	* `package_type` - The package type (typically the file extension) of the agent software included in the installer.
-	* `platform_architecture` - The target operating system architecture for the installer.
+	* `package_type` - Deprecated. The package type (typically the file extension) of the agent software included in the installer.
+	* `platform_architecture` - The target operating system architecture for the installer. Deprecated, X86 enum value.
 	* `sha256` - SHA256 checksum of the agent installer.
 

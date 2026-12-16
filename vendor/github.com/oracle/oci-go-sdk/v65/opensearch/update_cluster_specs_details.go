@@ -80,6 +80,8 @@ type UpdateClusterSpecsDetails struct {
 
 	// Updated Private endpoint of cluster.
 	ClusterPrivateEndpoint *string `mandatory:"false" json:"clusterPrivateEndpoint"`
+
+	CustomerLoggingDetails *CustomerLoggingDetails `mandatory:"false" json:"customerLoggingDetails"`
 }
 
 func (m UpdateClusterSpecsDetails) String() string {

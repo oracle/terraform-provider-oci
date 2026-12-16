@@ -25,6 +25,12 @@ import (
 )
 
 var (
+	OpensearchOpensearchClusterLoggingConfigRepresentation = map[string]interface{}{
+		"open_search_logging_config": acctest.RepresentationGroup{RepType: acctest.Optional, Group: OpensearchOpensearchClusterLoggingConfigOpenSearchLoggingConfigRepresentation},
+	}
+	OpensearchOpensearchClusterLoggingConfigOpenSearchLoggingConfigRepresentation = map[string]interface{}{
+		"log_retention_days": acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+	}
 	OpensearchOpensearchClusterRequiredOnlyResource = OpensearchOpensearchClusterResourceDependencies +
 		acctest.GenerateResourceFromRepresentationMap("oci_opensearch_opensearch_cluster", "test_opensearch_cluster", acctest.Required, acctest.Create, OpensearchOpensearchClusterRepresentation)
 
@@ -96,6 +102,7 @@ var (
 	}
 
 	OpensearchOpensearchClusterRepresentation = map[string]interface{}{
+		"logging_config":                     acctest.RepresentationGroup{RepType: acctest.Optional, Group: OpensearchOpensearchClusterLoggingConfigRepresentation},
 		"coordinator_node_host_shape":        acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
 		"opendashboard_node_host_shape":      acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
 		"master_node_host_shape":             acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
@@ -343,6 +350,7 @@ var (
 	}
 
 	OpensearchOpensearchClusterHorizontalResizeRepresentation = map[string]interface{}{
+		"logging_config":                     acctest.RepresentationGroup{RepType: acctest.Optional, Group: OpensearchOpensearchClusterLoggingConfigRepresentation},
 		"coordinator_node_host_shape":        acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
 		"opendashboard_node_host_shape":      acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
 		"master_node_host_shape":             acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
@@ -390,6 +398,7 @@ var (
 	}
 
 	OpensearchOpensearchClusterTagsAfterHorizontalResizeRepresentation = map[string]interface{}{
+		"logging_config":                acctest.RepresentationGroup{RepType: acctest.Optional, Group: OpensearchOpensearchClusterLoggingConfigRepresentation},
 		"coordinator_node_host_shape":   acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
 		"opendashboard_node_host_shape": acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
 		"master_node_host_shape":        acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`},
@@ -438,6 +447,7 @@ var (
 	}
 
 	OpensearchOpensearchClusterVerticalResizeRepresentation = map[string]interface{}{
+		"logging_config":                     acctest.RepresentationGroup{RepType: acctest.Optional, Group: OpensearchOpensearchClusterLoggingConfigRepresentation},
 		"coordinator_node_host_shape":        acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`, Update: `VM.Standard.E4.Flex`},
 		"opendashboard_node_host_shape":      acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`, Update: `VM.Standard.E4.Flex`},
 		"master_node_host_shape":             acctest.Representation{RepType: acctest.Optional, Create: `VM.Standard.E3.Flex`, Update: `VM.Standard.E4.Flex`},
@@ -2250,4 +2260,110 @@ func TestOpensearchOpensearchClusterResource_loadBalancerConfig(t *testing.T) {
 			),
 		},
 	})
+}
+
+// issue-routing-tag: opensearch/default
+func TestOpensearchOpensearchClusterResource_customerLogging(t *testing.T) {
+	httpreplay.SetScenario("TestOpensearchOpensearchClusterResource_customerLogging")
+	defer httpreplay.SaveScenario()
+
+	compartmentID := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
+	resourceName := "oci_opensearch_opensearch_cluster.test_customer_logging"
+	retentionPath := "logging_config.0.open_search_logging_config.0.log_retention_days"
+	config := func(retention int, displayName string, withDataSources bool) string {
+		result := acctest.ProviderTestConfig() + fmt.Sprintf(`
+variable "compartment_id" { default = %q }
+resource "oci_core_vcn" "customer_logging" {
+  compartment_id = var.compartment_id
+  cidr_block = "10.152.0.0/16"
+  display_name = "tersi-5252-customer-logging"
+}
+resource "oci_core_subnet" "customer_logging" {
+  compartment_id = var.compartment_id
+  vcn_id = oci_core_vcn.customer_logging.id
+  cidr_block = "10.152.0.0/24"
+  display_name = "tersi-5252-customer-logging"
+}
+resource "oci_opensearch_opensearch_cluster" "test_customer_logging" {
+  compartment_id = var.compartment_id
+  display_name = %q
+  software_version = "2.11.0"
+  security_mode = "DISABLED"
+  data_node_count = 1
+  data_node_host_type = "FLEX"
+  data_node_host_ocpu_count = 2
+  data_node_host_memory_gb = 20
+  data_node_storage_gb = 50
+  master_node_count = 1
+  master_node_host_type = "FLEX"
+  master_node_host_ocpu_count = 1
+  master_node_host_memory_gb = 20
+  opendashboard_node_count = 1
+  opendashboard_node_host_ocpu_count = 2
+  opendashboard_node_host_memory_gb = 10
+  vcn_id = oci_core_vcn.customer_logging.id
+  vcn_compartment_id = var.compartment_id
+  subnet_id = oci_core_subnet.customer_logging.id
+  subnet_compartment_id = var.compartment_id
+  logging_config {
+    open_search_logging_config {
+      log_retention_days = %d
+    }
+  }
+}
+`, compartmentID, displayName, retention)
+		if withDataSources {
+			result += `
+data "oci_opensearch_opensearch_cluster" "customer_logging" {
+  opensearch_cluster_id = oci_opensearch_opensearch_cluster.test_customer_logging.id
+}
+data "oci_opensearch_opensearch_clusters" "customer_logging" {
+  compartment_id = var.compartment_id
+  id = oci_opensearch_opensearch_cluster.test_customer_logging.id
+}
+`
+		}
+		return result
+	}
+
+	acctest.ResourceTest(t, testAccCheckOpensearchOpensearchClusterDestroy, []resource.TestStep{
+		{
+			Config: config(10, "tersi-5252-customer-logging", false),
+			Check:  resource.TestCheckResourceAttr(resourceName, retentionPath, "10"),
+		},
+		{
+			Config: config(11, "tersi-5252-customer-logging", false),
+			Check:  resource.TestCheckResourceAttr(resourceName, retentionPath, "11"),
+		},
+		{
+			Config: config(11, "tersi-5252-customer-logging", true),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr("data.oci_opensearch_opensearch_cluster.customer_logging", retentionPath, "11"),
+				resource.TestCheckResourceAttr("data.oci_opensearch_opensearch_clusters.customer_logging", "opensearch_cluster_collection.0.items.0."+retentionPath, "11"),
+			),
+		},
+		{
+			// An ordinary update must preserve logging without issuing a second logging operation.
+			Config: config(11, "tersi-5252-customer-logging-updated", true),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr(resourceName, "display_name", "tersi-5252-customer-logging-updated"),
+				resource.TestCheckResourceAttr(resourceName, retentionPath, "11"),
+			),
+		},
+	})
+}
+
+// issue-routing-tag: opensearch/default
+func TestOpensearchOpensearchClusterResource_customerLoggingResourceDiscovery(t *testing.T) {
+	resourceID := utils.GetEnvSettingWithBlankDefault("customer_logging_discovery_cluster_id")
+	if resourceID == "" {
+		t.Skip("Set TF_VAR_customer_logging_discovery_cluster_id to verify discovery of an existing test resource")
+	}
+	compartmentID := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
+	if compartmentID == "" {
+		t.Fatal("TF_VAR_compartment_ocid is required for resource discovery")
+	}
+	if err := resourcediscovery.TestExportCompartmentWithResourceName(&resourceID, &compartmentID, "oci_opensearch_opensearch_cluster.customer_logging"); err != nil {
+		t.Fatal(err)
+	}
 }

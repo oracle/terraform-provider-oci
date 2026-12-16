@@ -70,6 +70,10 @@ func (s *CapacityManagementOccCustomerGroupDataSourceCrud) SetData() error {
 		s.D.Set("compartment_id", *s.Res.CompartmentId)
 	}
 
+	if err := s.D.Set("config", tfresource.GenericMapToJsonMap(s.Res.Config)); err != nil {
+		return err
+	}
+
 	customersList := []interface{}{}
 	for _, item := range s.Res.CustomersList {
 		customersList = append(customersList, OccCustomerToMap(item))

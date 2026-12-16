@@ -4,7 +4,7 @@
 
 // OCI Cache API
 //
-// Use the OCI Cache API to create and manage clusters. A cluster is a memory-based storage solution. For more information, see OCI Cache (https://docs.oracle.com/iaas/Content/ocicache/home.htm).
+// Use the OCI Cache API to create and manage clusters. A cluster is a memory-based storage solution. For more information, see OCI Cache (https://docs.oracle.com/iaas/Content/ocicache/home.htm). The OCI Cache API provides both IPv4-only and dual-stack (IPv4 and IPv6) endpoints. By default, OCI-published SDKs and the CLIs use IPv4-only endpoints. Use a dual-stack endpoint to connect over IPv4 or IPv6 while remaining compatible with IPv4-only endpoints. Dual-stack endpoints use the following format: `https://{service}.{region}.ds.oci.{secondLevelDomain}`.
 //
 
 package redis
@@ -59,11 +59,20 @@ type RedisCluster struct {
 	// A message describing the current state in more detail. For example, the message might provide actionable information for a resource in `FAILED` state.
 	LifecycleDetails *string `mandatory:"false" json:"lifecycleDetails"`
 
+	// The private IPv6 address of the API endpoint for the cluster's primary node.
+	PrimaryEndpointIpv6Address *string `mandatory:"false" json:"primaryEndpointIpv6Address"`
+
+	// The private IPv6 address of the API endpoint for the cluster's replica nodes.
+	ReplicasEndpointIpv6Address *string `mandatory:"false" json:"replicasEndpointIpv6Address"`
+
 	// The fully qualified domain name (FQDN) of the API endpoint for sharded cluster discovery.
 	DiscoveryFqdn *string `mandatory:"false" json:"discoveryFqdn"`
 
 	// The private IP address of the API endpoint for sharded cluster discovery.
 	DiscoveryEndpointIpAddress *string `mandatory:"false" json:"discoveryEndpointIpAddress"`
+
+	// The private IPv6 address of the API endpoint for sharded cluster discovery.
+	DiscoveryEndpointIpv6Address *string `mandatory:"false" json:"discoveryEndpointIpv6Address"`
 
 	// The date and time the cluster was created. An RFC3339 (https://datatracker.ietf.org/doc/html/rfc3339) formatted datetime string.
 	TimeCreated *common.SDKTime `mandatory:"false" json:"timeCreated"`

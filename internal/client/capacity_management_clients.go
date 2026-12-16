@@ -12,7 +12,6 @@ import (
 func init() {
 	RegisterOracleClient("oci_capacity_management.CapacityManagementClient", &OracleClient{InitClientFn: initCapacitymanagementCapacityManagementClient})
 	RegisterOracleClient("oci_capacity_management.DemandSignalClient", &OracleClient{InitClientFn: initCapacitymanagementDemandSignalClient})
-	RegisterOracleClient("oci_capacity_management.InternalDemandSignalClient", &OracleClient{InitClientFn: initCapacitymanagementInternalDemandSignalClient})
 }
 
 func initCapacitymanagementCapacityManagementClient(configProvider oci_common.ConfigurationProvider, configureClient ConfigureClient, serviceClientOverrides ServiceClientOverrides) (interface{}, error) {
@@ -53,24 +52,4 @@ func initCapacitymanagementDemandSignalClient(configProvider oci_common.Configur
 
 func (m *OracleClients) DemandSignalClient() *oci_capacity_management.DemandSignalClient {
 	return m.GetClient("oci_capacity_management.DemandSignalClient").(*oci_capacity_management.DemandSignalClient)
-}
-
-func initCapacitymanagementInternalDemandSignalClient(configProvider oci_common.ConfigurationProvider, configureClient ConfigureClient, serviceClientOverrides ServiceClientOverrides) (interface{}, error) {
-	client, err := oci_capacity_management.NewInternalDemandSignalClientWithConfigurationProvider(configProvider)
-	if err != nil {
-		return nil, err
-	}
-	err = configureClient(&client.BaseClient)
-	if err != nil {
-		return nil, err
-	}
-
-	if serviceClientOverrides.HostUrlOverride != "" {
-		client.Host = serviceClientOverrides.HostUrlOverride
-	}
-	return &client, nil
-}
-
-func (m *OracleClients) InternalDemandSignalClient() *oci_capacity_management.InternalDemandSignalClient {
-	return m.GetClient("oci_capacity_management.InternalDemandSignalClient").(*oci_capacity_management.InternalDemandSignalClient)
 }

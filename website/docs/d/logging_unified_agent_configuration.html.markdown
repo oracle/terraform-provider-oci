@@ -267,6 +267,7 @@ The following attributes are exported:
 		* `reserve_data` - If true, keep the original key-value pair in the parsed result.
 		* `reserve_time` - If true, keep the original event time in the parsed result.
 * `state` - The pipeline state.
+* `system_tags` - Usage of system tag keys. These predefined keys are scoped to namespaces. Example: `{"orcl-cloud.free-tier-retained": "true"}` 
 * `time_created` - Time the resource was created.
 * `time_last_modified` - Time the resource was last modified.
 

@@ -27,6 +27,9 @@ type CreateOccCustomerGroupDetails struct {
 	// A description about the customer group.
 	Description *string `mandatory:"false" json:"description"`
 
+	// Configuration values associated with the customer group.
+	Config map[string]interface{} `mandatory:"false" json:"config"`
+
 	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
 	// Example: `{"bar-key": "value"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`

@@ -134,6 +134,15 @@ func FleetSoftwareUpdateFsuCollectionResource() *schema.Resource {
 												},
 
 												// Optional
+												"custom_exadata_releases": {
+													Type:     schema.TypeList,
+													Optional: true,
+													Computed: true,
+													ForceNew: true,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
 												"entity_type": {
 													Type:     schema.TypeString,
 													Optional: true,
@@ -311,6 +320,15 @@ func FleetSoftwareUpdateFsuCollectionResource() *schema.Resource {
 									},
 
 									// Optional
+									"custom_exadata_releases": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Computed: true,
+										ForceNew: true,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
 									"entity_type": {
 										Type:     schema.TypeString,
 										Optional: true,
@@ -2159,6 +2177,18 @@ func (s *FleetSoftwareUpdateFsuCollectionResourceCrud) mapToGuestOsFleetDiscover
 		baseObject = details
 	case strings.ToLower("EXADATA_RELEASE_VERSION"):
 		details := oci_fleet_software_update.GuestOsExadataReleaseVersionFilter{}
+		if customExadataReleases, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "custom_exadata_releases")); ok {
+			interfaces := customExadataReleases.([]interface{})
+			tmp := make([]string, len(interfaces))
+			for i := range interfaces {
+				if interfaces[i] != nil {
+					tmp[i] = interfaces[i].(string)
+				}
+			}
+			if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "custom_exadata_releases")) {
+				details.CustomExadataReleases = tmp
+			}
+		}
 		if exadataReleases, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "exadata_releases")); ok {
 			interfaces := exadataReleases.([]interface{})
 
@@ -2281,6 +2311,8 @@ func GuestOsFleetDiscoveryFilterToMap(obj oci_fleet_software_update.GuestOsFleet
 		result["tags"] = tags
 	case oci_fleet_software_update.GuestOsExadataReleaseVersionFilter:
 		result["type"] = "EXADATA_RELEASE_VERSION"
+
+		result["custom_exadata_releases"] = v.CustomExadataReleases
 
 		result["exadata_releases"] = v.ExadataReleases
 	case oci_fleet_software_update.GuestOsFreeformTagsFilter:

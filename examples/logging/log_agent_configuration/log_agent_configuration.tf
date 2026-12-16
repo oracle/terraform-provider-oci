@@ -168,6 +168,10 @@ variable "unified_agent_configuration_service_configuration_sources_source_type"
   default = "LOG_TAIL"
 }
 
+variable "unified_agent_configuration_service_configuration_sources_windows_source_type" {
+  default = "WINDOWS_EVENT_LOG"
+}
+
 variable "unified_agent_configuration_state" {
   default = "ACTIVE"
 }
@@ -235,6 +239,11 @@ resource "oci_logging_unified_agent_configuration" "test_unified_agent_configura
         parser_type = "NONE"
       }
       paths = ["/var/log/*"]
+    }
+    sources {
+      source_type = var.unified_agent_configuration_service_configuration_sources_windows_source_type
+      name        = var.unified_agent_configuration_service_configuration_sources_name
+      channels    = ["System", "Security", "Application"]
     }
   }
 

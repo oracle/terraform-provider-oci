@@ -5,6 +5,7 @@ package capacity_management
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	oci_capacity_management "github.com/oracle/oci-go-sdk/v65/capacitymanagement"
@@ -70,6 +71,8 @@ func (s *CapacityManagementOccmDemandSignalDataSourceCrud) SetData() error {
 		s.D.Set("compartment_id", *s.Res.CompartmentId)
 	}
 
+	s.D.Set("creation_source", s.Res.CreationSource)
+
 	if s.Res.DefinedTags != nil {
 		s.D.Set("defined_tags", tfresource.DefinedTagsToMap(s.Res.DefinedTags))
 	}
@@ -85,6 +88,10 @@ func (s *CapacityManagementOccmDemandSignalDataSourceCrud) SetData() error {
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
 	s.D.Set("lifecycle_details", s.Res.LifecycleDetails)
+
+	if s.Res.SerialNumber != nil {
+		s.D.Set("serial_number", strconv.FormatInt(*s.Res.SerialNumber, 10))
+	}
 
 	s.D.Set("state", s.Res.LifecycleState)
 

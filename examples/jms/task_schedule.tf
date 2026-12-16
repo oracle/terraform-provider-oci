@@ -1,9 +1,9 @@
 // Copyright (c) 2017, 2024, Oracle and/or its affiliates. All rights reserved.
 // Licensed under the Mozilla Public License v2.0
 
-# You need actual OCIDs and/or keys of 
-# fleet, application, application installation, jre, container
-# to create this resource.
+# Required targets depend on task_type. Analysis and installation tasks need
+# actual managed instance OCIDs and any applicable application, JRE, or container keys.
+# EXPORT_DATA needs a fleet and destination bucket details.
 #
 # variable "task_schedule_task_details_task_type" {
 #   default = "CRYPTO"
@@ -58,6 +58,24 @@
 #         managed_instance_id                   = var.managed_instance_ocid
 #         source_jdk_version                    = "11"
 #         target_jdk_version                    = "21"
+#       }
+#     }
+#
+#     # Required for task_type="EXPORT_DATA"
+#     export_data_task_request {
+#       display_name                 = "Weekly fleet export"
+#       export_duration              = "LAST_30_DAYS"
+#       export_resources             = "MANAGED_INSTANCE_JAVA_RUNTIME_APPLICATION_LIBRARY"
+#       is_cross_region_acknowledged = false
+#       target_bucket_name           = var.export_bucket_name
+#       target_bucket_namespace      = var.export_bucket_namespace
+#       target_bucket_region         = var.region
+#
+#       export_data_filters {
+#         application_labels         = ["production"]
+#         library_name_contains      = ["logging"]
+#         cvss_score_greater_than     = 7.0
+#         vulnerability_key_contains = ["CVE-"]
 #       }
 #     }
 #

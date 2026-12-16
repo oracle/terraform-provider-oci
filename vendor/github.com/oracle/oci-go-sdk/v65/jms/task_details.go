@@ -5,6 +5,10 @@
 // Java Management Service Fleets API
 //
 // The APIs for the Fleet Management (https://docs.oracle.com/en-us/iaas/jms/doc/fleet-management.html) feature of Java Management Service to monitor and manage the usage of Java in your enterprise. Use these APIs to manage fleets, configure managed instances to report to fleets, and gain insights into the Java workloads running on these instances by carrying out basic and advanced features.
+// The Java Management Service Fleets API provides both IPv4 and dual-stack (IPv4 and IPv6) endpoints.
+// Use the IPv4 endpoint if your environment supports IPv4 only.
+// Use the dual-stack endpoint if you want to connect over IPv6 while maintaining compatibility with IPv4.
+// Dual-stack endpoints are identified by .ds. in the endpoint hostname.
 //
 
 package jms
@@ -60,6 +64,10 @@ func (m *taskdetails) UnmarshalPolymorphicJSON(data []byte) (interface{}, error)
 		return mm, err
 	case "CRYPTO":
 		mm := CryptoTaskDetails{}
+		err = json.Unmarshal(data, &mm)
+		return mm, err
+	case "EXPORT_DATA":
+		mm := ExportDataTaskDetails{}
 		err = json.Unmarshal(data, &mm)
 		return mm, err
 	case "JAVA_MIGRATION":
@@ -122,6 +130,7 @@ const (
 	TaskDetailsTaskTypePerformanceTuning            TaskDetailsTaskTypeEnum = "PERFORMANCE_TUNING"
 	TaskDetailsTaskTypeAddInstallationSite          TaskDetailsTaskTypeEnum = "ADD_INSTALLATION_SITE"
 	TaskDetailsTaskTypeRemoveInstallationSite       TaskDetailsTaskTypeEnum = "REMOVE_INSTALLATION_SITE"
+	TaskDetailsTaskTypeExportData                   TaskDetailsTaskTypeEnum = "EXPORT_DATA"
 )
 
 var mappingTaskDetailsTaskTypeEnum = map[string]TaskDetailsTaskTypeEnum{
@@ -134,6 +143,7 @@ var mappingTaskDetailsTaskTypeEnum = map[string]TaskDetailsTaskTypeEnum{
 	"PERFORMANCE_TUNING":             TaskDetailsTaskTypePerformanceTuning,
 	"ADD_INSTALLATION_SITE":          TaskDetailsTaskTypeAddInstallationSite,
 	"REMOVE_INSTALLATION_SITE":       TaskDetailsTaskTypeRemoveInstallationSite,
+	"EXPORT_DATA":                    TaskDetailsTaskTypeExportData,
 }
 
 var mappingTaskDetailsTaskTypeEnumLowerCase = map[string]TaskDetailsTaskTypeEnum{
@@ -146,6 +156,7 @@ var mappingTaskDetailsTaskTypeEnumLowerCase = map[string]TaskDetailsTaskTypeEnum
 	"performance_tuning":             TaskDetailsTaskTypePerformanceTuning,
 	"add_installation_site":          TaskDetailsTaskTypeAddInstallationSite,
 	"remove_installation_site":       TaskDetailsTaskTypeRemoveInstallationSite,
+	"export_data":                    TaskDetailsTaskTypeExportData,
 }
 
 // GetTaskDetailsTaskTypeEnumValues Enumerates the set of values for TaskDetailsTaskTypeEnum
@@ -169,6 +180,7 @@ func GetTaskDetailsTaskTypeEnumStringValues() []string {
 		"PERFORMANCE_TUNING",
 		"ADD_INSTALLATION_SITE",
 		"REMOVE_INSTALLATION_SITE",
+		"EXPORT_DATA",
 	}
 }
 
