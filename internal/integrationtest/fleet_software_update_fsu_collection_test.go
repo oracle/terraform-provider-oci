@@ -53,7 +53,7 @@ var (
 		acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Update, FsuCollection_GUEST_OS_Representation)
 
 	FsuCollection_GUEST_OS_FILTER_ResourceConfig = FleetSoftwareUpdateFsuCollectionResourceDependencies +
-		acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Update, FsuCollection_GUEST_OS_FILTER_Representation)
+		acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Update, FsuCollection_GUEST_OS_FILTER_CUSTOM_Representation)
 
 	FsuCollection_GI23_ResourceConfig = FleetSoftwareUpdateFsuCollectionResourceDependencies +
 		acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Update, FsuCollection_GI23_Representation)
@@ -156,6 +156,16 @@ var (
 		"type":                 acctest.Representation{RepType: acctest.Required, Create: `GUEST_OS`},
 		"display_name":         acctest.Representation{RepType: acctest.Optional, Create: `TF_TEST_Collection`, Update: `TF_TEST_Collection_Updated`},
 		"fleet_discovery":      acctest.RepresentationGroup{RepType: acctest.Required, Group: fsuCollectionFleetDiscoveryGuestOsFiltersRepresentation},
+		"lifecycle":            acctest.RepresentationGroup{RepType: acctest.Required, Group: ignoreFsuCollectionDefinedTagsChangesRepresentation},
+	}
+
+	FsuCollection_GUEST_OS_FILTER_CUSTOM_Representation = map[string]interface{}{
+		"compartment_id":       acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
+		"service_type":         acctest.Representation{RepType: acctest.Required, Create: `EXACS`},
+		"source_major_version": acctest.Representation{RepType: acctest.Required, Create: `EXA_OL_8`},
+		"type":                 acctest.Representation{RepType: acctest.Required, Create: `GUEST_OS`},
+		"display_name":         acctest.Representation{RepType: acctest.Optional, Create: `TF_TEST_Collection`, Update: `TF_TEST_Collection_Updated`},
+		"fleet_discovery":      acctest.RepresentationGroup{RepType: acctest.Required, Group: fsuCollectionFleetDiscoveryGuestOsFiltersCustomRepresentation},
 		"lifecycle":            acctest.RepresentationGroup{RepType: acctest.Required, Group: ignoreFsuCollectionDefinedTagsChangesRepresentation},
 	}
 
@@ -270,6 +280,14 @@ var (
 		},
 	}
 
+	fsuCollectionFleetDiscoveryGuestOsFiltersCustomRepresentation = map[string]interface{}{
+		"strategy": acctest.Representation{RepType: acctest.Required, Create: `FILTERS`},
+		"filters": []acctest.RepresentationGroup{
+			{RepType: acctest.Required, Group: fsuCollectionGuestOsCompartmentFilterRepresentation},
+			{RepType: acctest.Required, Group: fsuCollectionGuestOsExadataReleaseFilterCustomRepresentation},
+		},
+	}
+
 	fsuCollectionGuestOsCompartmentFilterRepresentation = map[string]interface{}{
 		"identifiers": acctest.Representation{RepType: acctest.Required, Create: []string{`${var.compartment_id}`}},
 		"type":        acctest.Representation{RepType: acctest.Required, Create: `COMPARTMENT_ID`},
@@ -278,6 +296,12 @@ var (
 	fsuCollectionGuestOsExadataReleaseFilterRepresentation = map[string]interface{}{
 		"exadata_releases": acctest.Representation{RepType: acctest.Required, Create: []string{`EXA_OL_8_25_1`}},
 		"type":             acctest.Representation{RepType: acctest.Required, Create: `EXADATA_RELEASE_VERSION`},
+	}
+
+	fsuCollectionGuestOsExadataReleaseFilterCustomRepresentation = map[string]interface{}{
+		"custom_exadata_releases": acctest.Representation{RepType: acctest.Optional, Create: []string{`EXA_OL_8_26_1`}},
+		"exadata_releases":        acctest.Representation{RepType: acctest.Required, Create: []string{`EXA_OL_8_25_1`, `CUSTOM`}},
+		"type":                    acctest.Representation{RepType: acctest.Required, Create: `EXADATA_RELEASE_VERSION`},
 	}
 
 	FleetSoftwareUpdateFsuCollectionResourceDependencies = DefinedTagsDependencies
@@ -1877,6 +1901,7 @@ func TestFleetSoftwareUpdateFsuCollectionResource_GI_26ai(t *testing.T) {
 // TERSI-4981: End tests for DB and GI major version 26ai
 
 // TERSI-5066: Tests for guest os using filters (25.1 release)
+// TERSI-5388: Tests for guest os using custom_exadata_releases
 func TestFleetSoftwareUpdateFsuCollectionResource_GUEST_OS_Filters(t *testing.T) {
 	httpreplay.SetScenario("TestFleetSoftwareUpdateFsuCollectionGIResource_basic")
 	defer httpreplay.SaveScenario()
@@ -1902,7 +1927,7 @@ func TestFleetSoftwareUpdateFsuCollectionResource_GUEST_OS_Filters(t *testing.T)
 	// Save TF content to Create resource with optional properties. This has to be exactly the same as the config part in the "create with optionals" step in the test.
 	var testConfig = config + variablesStr + FleetSoftwareUpdateFsuCollectionResourceDependencies +
 		acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection",
-			acctest.Optional, acctest.Create, FsuCollection_GUEST_OS_FILTER_Representation)
+			acctest.Optional, acctest.Create, FsuCollection_GUEST_OS_FILTER_CUSTOM_Representation)
 	acctest.SaveConfigContent(testConfig, "fleetsoftwareupdate", "fsuCollection", t)
 	fmt.Printf("FSU_TEST_LOG CONF:\n%s\n", testConfig)
 
@@ -1932,10 +1957,15 @@ func TestFleetSoftwareUpdateFsuCollectionResource_GUEST_OS_Filters(t *testing.T)
 		// verify Create with optionals
 		{
 			Config: config + variablesStr + FleetSoftwareUpdateFsuCollectionResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Create, FsuCollection_GUEST_OS_FILTER_Representation),
+				acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Create, FsuCollection_GUEST_OS_FILTER_CUSTOM_Representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "TF_TEST_Collection"),
+				resource.TestCheckResourceAttr(resourceName, "fleet_discovery.0.filters.1.exadata_releases.#", "2"),
+				resource.TestCheckResourceAttr(resourceName, "fleet_discovery.0.filters.1.exadata_releases.0", "EXA_OL_8_25_1"),
+				resource.TestCheckResourceAttr(resourceName, "fleet_discovery.0.filters.1.exadata_releases.1", "CUSTOM"),
+				resource.TestCheckResourceAttr(resourceName, "fleet_discovery.0.filters.1.custom_exadata_releases.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "fleet_discovery.0.filters.1.custom_exadata_releases.0", "EXA_OL_8_26_1"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
 				resource.TestCheckResourceAttr(resourceName, "service_type", "EXACS"),
 				resource.TestCheckResourceAttr(resourceName, "source_major_version", "EXA_OL_8"),
@@ -1961,7 +1991,7 @@ func TestFleetSoftwareUpdateFsuCollectionResource_GUEST_OS_Filters(t *testing.T)
 		{
 			Config: config + variablesStr + compartmentIdUVariableStr + FleetSoftwareUpdateFsuCollectionResourceDependencies +
 				acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Create,
-					acctest.RepresentationCopyWithNewProperties(FsuCollection_GUEST_OS_FILTER_Representation, map[string]interface{}{
+					acctest.RepresentationCopyWithNewProperties(FsuCollection_GUEST_OS_FILTER_CUSTOM_Representation, map[string]interface{}{
 						"compartment_id": acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id_for_update}`},
 					})),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
@@ -1987,7 +2017,7 @@ func TestFleetSoftwareUpdateFsuCollectionResource_GUEST_OS_Filters(t *testing.T)
 		// verify updates to updatable parameters
 		{
 			Config: config + variablesStr + FleetSoftwareUpdateFsuCollectionResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Update, FsuCollection_GUEST_OS_FILTER_Representation),
+				acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Update, FsuCollection_GUEST_OS_FILTER_CUSTOM_Representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(resourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(resourceName, "display_name", "TF_TEST_Collection_Updated"),
@@ -2012,7 +2042,7 @@ func TestFleetSoftwareUpdateFsuCollectionResource_GUEST_OS_Filters(t *testing.T)
 			Config: config +
 				acctest.GenerateDataSourceFromRepresentationMap("oci_fleet_software_update_fsu_collections", "test_fsu_collections", acctest.Optional, acctest.Update, FleetSoftwareUpdateFsuCollectionGUEST_OSDataSourceRepresentation) +
 				variablesStr + FleetSoftwareUpdateFsuCollectionResourceDependencies +
-				acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Update, FsuCollection_GUEST_OS_FILTER_Representation),
+				acctest.GenerateResourceFromRepresentationMap("oci_fleet_software_update_fsu_collection", "test_fsu_collection", acctest.Optional, acctest.Update, FsuCollection_GUEST_OS_FILTER_CUSTOM_Representation),
 			Check: acctest.ComposeAggregateTestCheckFuncWrapper(
 				resource.TestCheckResourceAttr(datasourceName, "compartment_id", compartmentId),
 				resource.TestCheckResourceAttr(datasourceName, "display_name", "TF_TEST_Collection_Updated"),

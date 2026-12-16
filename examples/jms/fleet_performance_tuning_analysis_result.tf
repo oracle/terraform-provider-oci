@@ -12,6 +12,7 @@ data "oci_jms_fleet_performance_tuning_analysis_results" "test_jms_fleet_perform
   host_name           = var.host_name
   time_start          = var.time_start
   time_end            = var.time_end
+  work_request_id     = var.performance_tuning_analysis_work_request_id
 }
 
 data "oci_jms_fleet_performance_tuning_analysis_result" "test_jms_fleet_performance_tuning_analysis_result" {

@@ -90,6 +90,9 @@ The following attributes are exported:
 	* `load_balancer_max_bandwidth_in_mbps` - Maximum bandwidth (Mbps) of OpenSearch load balancer. Not applicable for network load balancer service.
 	* `load_balancer_min_bandwidth_in_mbps` - Minimum bandwidth (Mbps) of OpenSearch load balancer. Not applicable for network load balancer service.
 	* `load_balancer_service_type` - Load balancer service for OpenSearch and OpenDashboard load balancer. Default value is LOAD_BALANCER.
+* `logging_config` - Specifies logging configuration for the given cluster or pipeline
+	* `open_search_logging_config` - Specifies configured sink clusters for logs
+		* `log_retention_days` - the age of an index after which the index will get deleted by ISM policy
 * `maintenance_details` - Details for the maintenance activity.
 	* `end_time` - End time of the maintenance activity
 	* `notification_email_ids` - The Email Ids given the by customer to get notified about maintenance activities

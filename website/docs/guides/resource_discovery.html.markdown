@@ -511,10 +511,9 @@ capacity_management
 * oci\_capacity\_management\_occ\_availability\_catalog
 * oci\_capacity\_management\_occ\_capacity\_request
 * oci\_capacity\_management\_occ\_customer\_group\_occ\_customer
-* oci\_capacity\_management\_internal\_occm\_demand\_signal\_delivery
-* oci\_capacity\_management\_internal\_occm\_demand\_signal
 * oci\_capacity\_management\_occm\_demand\_signal\_item
 * oci\_capacity\_management\_occm\_demand\_signal
+* oci\_capacity\_management\_occm\_demand\_signal\_notification\_conf
 
 certificates_management
 
@@ -1115,6 +1114,7 @@ jms
 * oci\_jms\_jms\_plugin
 * oci\_jms\_task\_schedule
 * oci\_jms\_fleet\_agent\_configuration
+* oci\_jms\_fleet\_label
 
 jms_utils
 

@@ -63,7 +63,7 @@ The following attributes are exported:
 The following attributes are exported:
 
 * `items` - A list of Java installation sites.
-	* `approximate_application_count` - The approximate count of applications running on this installation
+	* `approximate_application_count` - The approximate count of applications running on this installation in the last 24 hours.
 	* `blocklist` - The list of operations that are blocklisted.
 		* `operation` - The operation type.
 		* `reason` - The reason why the operation is blocklisted.

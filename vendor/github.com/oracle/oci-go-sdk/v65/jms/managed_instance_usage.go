@@ -5,6 +5,10 @@
 // Java Management Service Fleets API
 //
 // The APIs for the Fleet Management (https://docs.oracle.com/en-us/iaas/jms/doc/fleet-management.html) feature of Java Management Service to monitor and manage the usage of Java in your enterprise. Use these APIs to manage fleets, configure managed instances to report to fleets, and gain insights into the Java workloads running on these instances by carrying out basic and advanced features.
+// The Java Management Service Fleets API provides both IPv4 and dual-stack (IPv4 and IPv6) endpoints.
+// Use the IPv4 endpoint if your environment supports IPv4 only.
+// Use the dual-stack endpoint if you want to connect over IPv6 while maintaining compatibility with IPv4.
+// Dual-stack endpoints are identified by .ds. in the endpoint hostname.
 //
 
 package jms
@@ -47,13 +51,13 @@ type ManagedInstanceUsage struct {
 
 	ClusterDetails *ClusterDetails `mandatory:"false" json:"clusterDetails"`
 
-	// The approximate count of applications reported by this managed instance.
+	// The approximate count of applications reported by this managed instance in the last 24 hours.
 	ApproximateApplicationCount *int `mandatory:"false" json:"approximateApplicationCount"`
 
-	// The approximate count of installations reported by this managed instance.
+	// The approximate count of installations reported by this managed instance in the last 24 hours.
 	ApproximateInstallationCount *int `mandatory:"false" json:"approximateInstallationCount"`
 
-	// The approximate count of Java Runtimes reported by this managed instance.
+	// The approximate count of Java Runtimes reported by this managed instance in the last 24 hours.
 	ApproximateJreCount *int `mandatory:"false" json:"approximateJreCount"`
 
 	// DRS file status

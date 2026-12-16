@@ -32,6 +32,12 @@ type ServiceLbConfigDetails struct {
 
 	// A list of the OCIDs of the network security groups (NSGs) associated to backends to LBs (pods/nodes/virtual pods, etc.). Rules necessary for LB to backend communication would be added when rule management mode is set to NSG via annotations. see NetworkSecurityGroup.
 	BackendNsgIds []string `mandatory:"false" json:"backendNsgIds"`
+
+	// Ordered default subnet selections for Kubernetes Service load balancers.
+	// Allows at most one `PUBLIC` item and one `PRIVATE` item. Each
+	// item contains one regional subnet or an ordered pair of AD-local subnets;
+	// the first subnet is used by Network Load Balancers.
+	LoadBalancerSubnetSets []LoadBalancerSubnetSetDetails `mandatory:"false" json:"loadBalancerSubnetSets"`
 }
 
 func (m ServiceLbConfigDetails) String() string {

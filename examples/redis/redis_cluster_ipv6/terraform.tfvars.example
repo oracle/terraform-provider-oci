@@ -1,0 +1,15 @@
+# Copy this file to terraform.tfvars and replace the placeholder values.
+# The existing subnet must be dual-stack and in the selected region.
+
+compartment_id = "<compartment_ocid>"
+subnet_id      = "<dual_stack_subnet_ocid>"
+
+# Optional overrides
+# auth                = "SecurityToken"
+# config_file_profile = "DEFAULT"
+# region              = "us-ashburn-1"
+# display_name_prefix = "my-redis-ipv6-example"
+# node_count          = 2
+# node_memory_in_gbs  = 2
+# software_version    = "VALKEY_8_1"
+# shard_count         = 3 # SHARDED only; odd integer >= 3.

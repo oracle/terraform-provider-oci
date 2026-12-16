@@ -42,6 +42,10 @@ type SummarizeDeployedApplicationInstallationUsageRequest struct {
 	// The deployed application name.
 	ApplicationName *string `mandatory:"false" contributesTo:"query" name:"applicationName"`
 
+	// Filter results with labels containing the given value.
+	// Multiple values are OR-ed.
+	LabelsContains []string `contributesTo:"query" name:"labelsContains" collectionFormat:"multi"`
+
 	// Filter the list with application source path contains the given value.
 	ApplicationSourcePathContains *string `mandatory:"false" contributesTo:"query" name:"applicationSourcePathContains"`
 

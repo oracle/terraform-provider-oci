@@ -43,7 +43,7 @@ type UsageCarbonEmissionsReportQuery struct {
 	// For example:
 	//   `["tagNamespace", "tagKey", "tagValue", "service", "skuName", "skuPartNumber", "unit",
 	//     "compartmentName", "compartmentPath", "compartmentId", "platform", "region", "logicalAd",
-	//     "resourceId", "tenantId", "tenantName"]`
+	//     "resourceId", "tenantId", "tenantName", "invoiceId"]`
 	GroupBy []string `mandatory:"false" json:"groupBy"`
 
 	// GroupBy a specific tagKey. Provide the tagNamespace and tagKey in the tag object. Only supports one tag in the list.

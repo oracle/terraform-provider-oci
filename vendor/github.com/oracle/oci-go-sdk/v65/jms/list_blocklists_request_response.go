@@ -144,6 +144,8 @@ const (
 	ListBlocklistsOperationScanLibraryUsage                 ListBlocklistsOperationEnum = "SCAN_LIBRARY_USAGE"
 	ListBlocklistsOperationScanLibraryDynamicUsage          ListBlocklistsOperationEnum = "SCAN_LIBRARY_DYNAMIC_USAGE"
 	ListBlocklistsOperationExportDataCsv                    ListBlocklistsOperationEnum = "EXPORT_DATA_CSV"
+	ListBlocklistsOperationExportLabels                     ListBlocklistsOperationEnum = "EXPORT_LABELS"
+	ListBlocklistsOperationImportLabels                     ListBlocklistsOperationEnum = "IMPORT_LABELS"
 	ListBlocklistsOperationCreateDrsFile                    ListBlocklistsOperationEnum = "CREATE_DRS_FILE"
 	ListBlocklistsOperationUpdateDrsFile                    ListBlocklistsOperationEnum = "UPDATE_DRS_FILE"
 	ListBlocklistsOperationDeleteDrsFile                    ListBlocklistsOperationEnum = "DELETE_DRS_FILE"
@@ -168,6 +170,8 @@ var mappingListBlocklistsOperationEnum = map[string]ListBlocklistsOperationEnum{
 	"SCAN_LIBRARY_USAGE":                  ListBlocklistsOperationScanLibraryUsage,
 	"SCAN_LIBRARY_DYNAMIC_USAGE":          ListBlocklistsOperationScanLibraryDynamicUsage,
 	"EXPORT_DATA_CSV":                     ListBlocklistsOperationExportDataCsv,
+	"EXPORT_LABELS":                       ListBlocklistsOperationExportLabels,
+	"IMPORT_LABELS":                       ListBlocklistsOperationImportLabels,
 	"CREATE_DRS_FILE":                     ListBlocklistsOperationCreateDrsFile,
 	"UPDATE_DRS_FILE":                     ListBlocklistsOperationUpdateDrsFile,
 	"DELETE_DRS_FILE":                     ListBlocklistsOperationDeleteDrsFile,
@@ -192,6 +196,8 @@ var mappingListBlocklistsOperationEnumLowerCase = map[string]ListBlocklistsOpera
 	"scan_library_usage":                  ListBlocklistsOperationScanLibraryUsage,
 	"scan_library_dynamic_usage":          ListBlocklistsOperationScanLibraryDynamicUsage,
 	"export_data_csv":                     ListBlocklistsOperationExportDataCsv,
+	"export_labels":                       ListBlocklistsOperationExportLabels,
+	"import_labels":                       ListBlocklistsOperationImportLabels,
 	"create_drs_file":                     ListBlocklistsOperationCreateDrsFile,
 	"update_drs_file":                     ListBlocklistsOperationUpdateDrsFile,
 	"delete_drs_file":                     ListBlocklistsOperationDeleteDrsFile,
@@ -227,6 +233,8 @@ func GetListBlocklistsOperationEnumStringValues() []string {
 		"SCAN_LIBRARY_USAGE",
 		"SCAN_LIBRARY_DYNAMIC_USAGE",
 		"EXPORT_DATA_CSV",
+		"EXPORT_LABELS",
+		"IMPORT_LABELS",
 		"CREATE_DRS_FILE",
 		"UPDATE_DRS_FILE",
 		"DELETE_DRS_FILE",

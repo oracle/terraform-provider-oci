@@ -151,6 +151,12 @@ func (s *OpensearchOpensearchClusterDataSourceCrud) SetData() error {
 		s.D.Set("load_balancer_config", nil)
 	}
 
+	if s.Res.LoggingConfig != nil {
+		s.D.Set("logging_config", []interface{}{OpensearchClusterLoggingConfigToMap(s.Res.LoggingConfig)})
+	} else {
+		s.D.Set("logging_config", nil)
+	}
+
 	if s.Res.MaintenanceDetails != nil {
 		s.D.Set("maintenance_details", []interface{}{MaintenanceDetailsToMap(s.Res.MaintenanceDetails)})
 	} else {

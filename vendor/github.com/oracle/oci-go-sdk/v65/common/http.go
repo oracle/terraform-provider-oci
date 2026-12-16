@@ -186,6 +186,11 @@ func omitNilFieldsInJSON(data interface{}, value reflect.Value) (interface{}, er
 				continue
 			}
 
+			// The generated model already validated the wire value. Its Go type may marshal to a different JSON type.
+			if currentField.Tag.Get("ociJsonValue") == "true" {
+				continue
+			}
+
 			if currentFieldValue.Type() == timeType || currentFieldValue.Type() == timeTypePtr ||
 				currentField.Type == sdkDateType || currentField.Type == sdkDateTypePtr {
 				continue

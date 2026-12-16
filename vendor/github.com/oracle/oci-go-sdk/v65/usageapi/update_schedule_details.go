@@ -22,8 +22,16 @@ type UpdateScheduleDetails struct {
 	// The description of the schedule.
 	Description *string `mandatory:"false" json:"description"`
 
+	// The scheduled report type.
+	ReportType ScheduleReportTypeEnum `mandatory:"false" json:"reportType,omitempty"`
+
+	// The date and time after which no new scheduled runs are created.
+	TimeScheduleEnded *common.SDKTime `mandatory:"false" json:"timeScheduleEnded"`
+
 	// Specifies the supported output file format.
 	OutputFileFormat UpdateScheduleDetailsOutputFileFormatEnum `mandatory:"false" json:"outputFileFormat,omitempty"`
+
+	OutputOptions *OutputOptions `mandatory:"false" json:"outputOptions"`
 
 	ResultLocation ResultLocation `mandatory:"false" json:"resultLocation"`
 
@@ -45,6 +53,9 @@ func (m UpdateScheduleDetails) String() string {
 func (m UpdateScheduleDetails) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingScheduleReportTypeEnum(string(m.ReportType)); !ok && m.ReportType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for ReportType: %s. Supported values are: %s.", m.ReportType, strings.Join(GetScheduleReportTypeEnumStringValues(), ",")))
+	}
 	if _, ok := GetMappingUpdateScheduleDetailsOutputFileFormatEnum(string(m.OutputFileFormat)); !ok && m.OutputFileFormat != "" {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for OutputFileFormat: %s. Supported values are: %s.", m.OutputFileFormat, strings.Join(GetUpdateScheduleDetailsOutputFileFormatEnumStringValues(), ",")))
 	}
@@ -57,11 +68,14 @@ func (m UpdateScheduleDetails) ValidateEnumValue() (bool, error) {
 // UnmarshalJSON unmarshals from json
 func (m *UpdateScheduleDetails) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
-		Description      *string                                   `json:"description"`
-		OutputFileFormat UpdateScheduleDetailsOutputFileFormatEnum `json:"outputFileFormat"`
-		ResultLocation   resultlocation                            `json:"resultLocation"`
-		FreeformTags     map[string]string                         `json:"freeformTags"`
-		DefinedTags      map[string]map[string]interface{}         `json:"definedTags"`
+		Description       *string                                   `json:"description"`
+		ReportType        ScheduleReportTypeEnum                    `json:"reportType"`
+		TimeScheduleEnded *common.SDKTime                           `json:"timeScheduleEnded"`
+		OutputFileFormat  UpdateScheduleDetailsOutputFileFormatEnum `json:"outputFileFormat"`
+		OutputOptions     *OutputOptions                            `json:"outputOptions"`
+		ResultLocation    resultlocation                            `json:"resultLocation"`
+		FreeformTags      map[string]string                         `json:"freeformTags"`
+		DefinedTags       map[string]map[string]interface{}         `json:"definedTags"`
 	}{}
 
 	e = json.Unmarshal(data, &model)
@@ -71,7 +85,13 @@ func (m *UpdateScheduleDetails) UnmarshalJSON(data []byte) (e error) {
 	var nn interface{}
 	m.Description = model.Description
 
+	m.ReportType = model.ReportType
+
+	m.TimeScheduleEnded = model.TimeScheduleEnded
+
 	m.OutputFileFormat = model.OutputFileFormat
+
+	m.OutputOptions = model.OutputOptions
 
 	nn, e = model.ResultLocation.UnmarshalPolymorphicJSON(model.ResultLocation.JsonData)
 	if e != nil {
@@ -95,18 +115,21 @@ type UpdateScheduleDetailsOutputFileFormatEnum string
 
 // Set of constants representing the allowable values for UpdateScheduleDetailsOutputFileFormatEnum
 const (
-	UpdateScheduleDetailsOutputFileFormatCsv UpdateScheduleDetailsOutputFileFormatEnum = "CSV"
-	UpdateScheduleDetailsOutputFileFormatPdf UpdateScheduleDetailsOutputFileFormatEnum = "PDF"
+	UpdateScheduleDetailsOutputFileFormatCsv     UpdateScheduleDetailsOutputFileFormatEnum = "CSV"
+	UpdateScheduleDetailsOutputFileFormatPdf     UpdateScheduleDetailsOutputFileFormatEnum = "PDF"
+	UpdateScheduleDetailsOutputFileFormatParquet UpdateScheduleDetailsOutputFileFormatEnum = "PARQUET"
 )
 
 var mappingUpdateScheduleDetailsOutputFileFormatEnum = map[string]UpdateScheduleDetailsOutputFileFormatEnum{
-	"CSV": UpdateScheduleDetailsOutputFileFormatCsv,
-	"PDF": UpdateScheduleDetailsOutputFileFormatPdf,
+	"CSV":     UpdateScheduleDetailsOutputFileFormatCsv,
+	"PDF":     UpdateScheduleDetailsOutputFileFormatPdf,
+	"PARQUET": UpdateScheduleDetailsOutputFileFormatParquet,
 }
 
 var mappingUpdateScheduleDetailsOutputFileFormatEnumLowerCase = map[string]UpdateScheduleDetailsOutputFileFormatEnum{
-	"csv": UpdateScheduleDetailsOutputFileFormatCsv,
-	"pdf": UpdateScheduleDetailsOutputFileFormatPdf,
+	"csv":     UpdateScheduleDetailsOutputFileFormatCsv,
+	"pdf":     UpdateScheduleDetailsOutputFileFormatPdf,
+	"parquet": UpdateScheduleDetailsOutputFileFormatParquet,
 }
 
 // GetUpdateScheduleDetailsOutputFileFormatEnumValues Enumerates the set of values for UpdateScheduleDetailsOutputFileFormatEnum
@@ -123,6 +146,7 @@ func GetUpdateScheduleDetailsOutputFileFormatEnumStringValues() []string {
 	return []string{
 		"CSV",
 		"PDF",
+		"PARQUET",
 	}
 }
 

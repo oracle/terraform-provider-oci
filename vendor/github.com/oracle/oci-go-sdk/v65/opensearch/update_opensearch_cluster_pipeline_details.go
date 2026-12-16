@@ -58,6 +58,8 @@ type UpdateOpensearchClusterPipelineDetails struct {
 	// The customer IP and the corresponding fully qualified domain name that the pipeline will connect to.
 	ReverseConnectionEndpoints []OpensearchPipelineReverseConnectionEndpoint `mandatory:"false" json:"reverseConnectionEndpoints"`
 
+	LoggingConfig *LoggingConfig `mandatory:"false" json:"loggingConfig"`
+
 	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
 	// Example: `{"bar-key": "value"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`

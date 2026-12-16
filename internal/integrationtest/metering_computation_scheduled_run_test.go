@@ -67,6 +67,8 @@ func TestMeteringComputationScheduledRunResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "scheduled_run_id"),
 
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "id"),
+				// Existing runs may have no report metadata or multiple entries.
+				resource.TestCheckResourceAttrSet(singularDatasourceName, "report_metadata.#"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "state"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_created"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_finished"),

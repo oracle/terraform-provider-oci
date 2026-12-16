@@ -48,6 +48,7 @@ The following attributes are exported:
 The following attributes are exported:
 
 * `compartment_id` - The OCID of the tenancy containing the customer group.
+* `config` - Configuration values associated with the customer group. Each map value is a JSON-encoded object; use `jsonencode` when setting values.
 * `customers_list` - A list containing all the customers that belong to this customer group
 	* `description` - The description about the customer group.
 	* `display_name` - The display name for the customer

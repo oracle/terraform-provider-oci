@@ -5,6 +5,10 @@
 // Java Management Service Fleets API
 //
 // The APIs for the Fleet Management (https://docs.oracle.com/en-us/iaas/jms/doc/fleet-management.html) feature of Java Management Service to monitor and manage the usage of Java in your enterprise. Use these APIs to manage fleets, configure managed instances to report to fleets, and gain insights into the Java workloads running on these instances by carrying out basic and advanced features.
+// The Java Management Service Fleets API provides both IPv4 and dual-stack (IPv4 and IPv6) endpoints.
+// Use the IPv4 endpoint if your environment supports IPv4 only.
+// Use the dual-stack endpoint if you want to connect over IPv6 while maintaining compatibility with IPv4.
+// Dual-stack endpoints are identified by .ds. in the endpoint hostname.
 //
 
 package jms
@@ -32,6 +36,12 @@ type ApplicationInstallationUsageSummary struct {
 	// The type of the application, denoted by how the application was started.
 	ApplicationType *string `mandatory:"true" json:"applicationType"`
 
+	// The JMS assigned name for a well-known application.
+	JmsAssignedName *string `mandatory:"false" json:"jmsAssignedName"`
+
+	// The labels assigned to the application installation, ordered by name.
+	Labels []ApplicationLabel `mandatory:"false" json:"labels"`
+
 	// The full path on which the application installation was detected.
 	InstallationPath *string `mandatory:"false" json:"installationPath"`
 
@@ -42,16 +52,16 @@ type ApplicationInstallationUsageSummary struct {
 	// The operating systems running this application.
 	OperatingSystems []OperatingSystem `mandatory:"false" json:"operatingSystems"`
 
-	// The approximate count of installations running this application.
+	// The approximate count of installations running this application in the last 24 hours.
 	ApproximateInstallationCount *int `mandatory:"false" json:"approximateInstallationCount"`
 
-	// The approximate count of Java Runtimes running this application.
+	// The approximate count of Java Runtimes running this application in the last 24 hours.
 	ApproximateJreCount *int `mandatory:"false" json:"approximateJreCount"`
 
-	// The approximate count of managed instances reporting this application.
+	// The approximate count of managed instances reporting this application in the last 24 hours.
 	ApproximateManagedInstanceCount *int `mandatory:"false" json:"approximateManagedInstanceCount"`
 
-	// The approximate count of libraries in this application.
+	// The approximate count of libraries in this application in the last 24 hours.
 	ApproximateLibraryCount *int `mandatory:"false" json:"approximateLibraryCount"`
 
 	// Comma separated list of user names that invoked application installations.

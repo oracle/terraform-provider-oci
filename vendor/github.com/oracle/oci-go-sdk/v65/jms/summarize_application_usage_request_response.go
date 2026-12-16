@@ -84,6 +84,10 @@ type SummarizeApplicationUsageRequest struct {
 	// The library key.
 	LibraryKey *string `mandatory:"false" contributesTo:"query" name:"libraryKey"`
 
+	// Filter results with labels containing the given value.
+	// Multiple values are OR-ed.
+	LabelsContains []string `contributesTo:"query" name:"labelsContains" collectionFormat:"multi"`
+
 	// Metadata about the request. This information will not be transmitted to the service, but
 	// represents information that the SDK will consume to drive retry behavior.
 	RequestMetadata common.RequestMetadata

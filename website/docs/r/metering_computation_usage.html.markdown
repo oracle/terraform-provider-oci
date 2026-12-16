@@ -92,6 +92,7 @@ The following attributes are exported:
 	* `computed_quantity` - The usage number.
 	* `currency` - The price currency.
 	* `discount` - The discretionary discount applied to the SKU.
+	* `invoice_id` - The OCID of the billing invoice when the usage is associated with an invoice.
 	* `is_forecast` - The forecasted data.
 	* `list_rate` - The SKU list rate (not discount).
 	* `overage` - The overage usage.

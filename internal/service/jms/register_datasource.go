@@ -26,6 +26,8 @@ func RegisterDatasource() {
 	tfresource.RegisterDatasource("oci_jms_fleet_installation_sites", JmsFleetInstallationSitesDataSource)
 	tfresource.RegisterDatasource("oci_jms_fleet_java_migration_analysis_result", JmsFleetJavaMigrationAnalysisResultDataSource)
 	tfresource.RegisterDatasource("oci_jms_fleet_java_migration_analysis_results", JmsFleetJavaMigrationAnalysisResultsDataSource)
+	tfresource.RegisterDatasource("oci_jms_fleet_label", JmsFleetLabelDataSource)
+	tfresource.RegisterDatasource("oci_jms_fleet_labels", JmsFleetLabelsDataSource)
 	tfresource.RegisterDatasource("oci_jms_fleet_library_applications", JmsFleetLibraryApplicationsDataSource)
 	tfresource.RegisterDatasource("oci_jms_fleet_library_managed_instances", JmsFleetLibraryManagedInstancesDataSource)
 	tfresource.RegisterDatasource("oci_jms_fleet_performance_tuning_analysis_result", JmsFleetPerformanceTuningAnalysisResultDataSource)

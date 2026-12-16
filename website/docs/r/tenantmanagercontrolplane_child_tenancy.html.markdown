@@ -9,26 +9,20 @@ description: |-
 
 # oci_tenantmanagercontrolplane_child_tenancy
 This resource provides the Child Tenancy resource in Oracle Cloud Infrastructure Tenantmanagercontrolplane service.
-Api doc link for the resource: https://docs.oracle.com/iaas/api/#/en/organizations/latest/ChildTenancy
+API reference: [CreateChildTenancy](https://docs.oracle.com/en-us/iaas/api/#/en/organizations/20230401/methods/CreateChildTenancy).
 
-Example terraform configs related to the resource : https://github.com/oracle/terraform-provider-oci/tree/master/examples/tenantmanagercontrolplane
+See the [runnable child tenancy example](https://github.com/oracle/terraform-provider-oci/tree/master/examples/tenantmanagercontrolplane/child_tenancy) for prerequisites and setup.
 
 Creates a child tenancy asynchronously.
 
 ## Example Usage
 
 ```hcl
-resource "oci_tenantmanagercontrolplane_child_tenancy" "test_child_tenancy" {
-	#Required
-	admin_email = var.child_tenancy_admin_email
-	compartment_id = var.compartment_id
-	home_region = var.child_tenancy_home_region
-	tenancy_name = oci_identity_tenancy.test_tenancy.name
-
-	#Optional
-	features = var.child_tenancy_features
-	governance_status = var.child_tenancy_governance_status
-	policy_name = oci_identity_policy.test_policy.name
+resource "oci_tenantmanagercontrolplane_child_tenancy" "example" {
+  admin_email    = var.child_admin_email
+  compartment_id = var.parent_tenancy_ocid
+  home_region    = var.child_home_region
+  tenancy_name   = var.child_tenancy_name
 }
 ```
 
@@ -45,8 +39,8 @@ The following arguments are supported:
 * `tenancy_name` - (Required) The tenancy name to use for the child tenancy.
 
 
-** IMPORTANT **
-Any change to a property that does not support update will force the destruction and recreation of the resource with the new property values
+**IMPORTANT**
+Changing a creation argument can cause Terraform to create another child tenancy. Terraform destroy removes the resource from state. To delete the child tenancy in OCI, follow [Delete a Created Child Tenancy of an Organization](https://docs.oracle.com/en-us/iaas/Content/General/Tasks/deleting_tenancy.htm).
 
 ## Attributes Reference
 

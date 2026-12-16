@@ -25,6 +25,12 @@ import (
 )
 
 var (
+	OpensearchOpensearchClusterPipelineLoggingConfigRepresentation = map[string]interface{}{
+		"open_search_logging_config": acctest.RepresentationGroup{RepType: acctest.Optional, Group: OpensearchOpensearchClusterPipelineLoggingConfigOpenSearchLoggingConfigRepresentation},
+	}
+	OpensearchOpensearchClusterPipelineLoggingConfigOpenSearchLoggingConfigRepresentation = map[string]interface{}{
+		"log_retention_days": acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+	}
 	OpensearchOpensearchClusterPipelineRequiredOnlyResource = OpensearchOpensearchClusterPipelineResourceDependencies +
 		acctest.GenerateResourceFromRepresentationMap("oci_opensearch_opensearch_cluster_pipeline", "test_opensearch_cluster_pipeline", acctest.Required, acctest.Create, OpensearchOpensearchClusterPipelineRepresentation2)
 
@@ -51,6 +57,7 @@ var (
 	// replace vault secret for username and password, and clusterId
 	// replace {{clusterOCID}} {{username-vaultsecret}} {{password-vaultsecret}}
 	OpensearchOpensearchClusterPipelineRepresentation = map[string]interface{}{
+		"logging_config":                  acctest.RepresentationGroup{RepType: acctest.Optional, Group: OpensearchOpensearchClusterPipelineLoggingConfigRepresentation},
 		"compartment_id":                  acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
 		"data_prepper_configuration_body": acctest.Representation{RepType: acctest.Required, Create: "source_coordination:\\n  store:\\n    oci-object-bucket:\\n      name: data-prepper-source-coordination-testing\\n      namespace: idv3bncjikjv"},
 		"display_name":                    acctest.Representation{RepType: acctest.Required, Create: `tf_provider_pipeline_updated`, Update: `tf_provider_pipeline_updated`},
@@ -71,6 +78,7 @@ var (
 	}
 
 	OpensearchOpensearchClusterPipelineRepresentation2 = map[string]interface{}{
+		"logging_config":                  acctest.RepresentationGroup{RepType: acctest.Optional, Group: OpensearchOpensearchClusterPipelineLoggingConfigRepresentation},
 		"compartment_id":                  acctest.Representation{RepType: acctest.Required, Create: `${var.compartment_id}`},
 		"data_prepper_configuration_body": acctest.Representation{RepType: acctest.Required, Create: "source_coordination:\\n  store:\\n    oci-object-bucket:\\n      name: data-prepper-source-coordination-testing\\n      namespace: idv3bncjikjv"},
 		"display_name":                    acctest.Representation{RepType: acctest.Required, Create: `tf_provider_pipeline_updated`, Update: `tf_provider_pipeline_updated`},
@@ -156,6 +164,9 @@ func TestOpensearchOpensearchClusterPipelineResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "display_name", "tf_provider_pipeline_updated"),
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "logging_config.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "logging_config.0.open_search_logging_config.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "logging_config.0.open_search_logging_config.0.log_retention_days", "10"),
 				resource.TestCheckResourceAttr(resourceName, "opc_dry_run", "false"),
 				resource.TestCheckResourceAttr(resourceName, "memory_gb", "8"),
 				resource.TestCheckResourceAttr(resourceName, "node_count", "1"),
@@ -191,6 +202,9 @@ func TestOpensearchOpensearchClusterPipelineResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(resourceName, "display_name", "tf_provider_pipeline_updated"),
 				resource.TestCheckResourceAttr(resourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(resourceName, "id"),
+				resource.TestCheckResourceAttr(resourceName, "logging_config.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "logging_config.0.open_search_logging_config.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "logging_config.0.open_search_logging_config.0.log_retention_days", "11"),
 				resource.TestCheckResourceAttr(resourceName, "opc_dry_run", "false"),
 				resource.TestCheckResourceAttr(resourceName, "memory_gb", "16"),
 				resource.TestCheckResourceAttr(resourceName, "node_count", "2"),
@@ -243,6 +257,9 @@ func TestOpensearchOpensearchClusterPipelineResource_basic(t *testing.T) {
 				resource.TestCheckResourceAttr(singularDatasourceName, "display_name", "tf_provider_pipeline_updated"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "freeform_tags.%", "1"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "id"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "logging_config.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "logging_config.0.open_search_logging_config.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "logging_config.0.open_search_logging_config.0.log_retention_days", "11"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "memory_gb", "16"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "node_count", "2"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "ocpu_count", "2"),
@@ -390,4 +407,133 @@ func OpensearchOpensearchClusterPipelineSweepResponseFetchOperation(client *tf_c
 		},
 	})
 	return err
+}
+
+// issue-routing-tag: opensearch/default
+func TestOpensearchOpensearchClusterPipelineResource_customerLogging(t *testing.T) {
+	if utils.GetEnvSettingWithBlankDefault("TF_ACC") == "" {
+		t.Skip("set TF_ACC=1 to run the customer logging acceptance test")
+	}
+	httpreplay.SetScenario("TestOpensearchOpensearchClusterPipelineResource_customerLogging")
+	defer httpreplay.SaveScenario()
+	fixtureKeys := []string{"customer_logging_sink_cluster_id", "customer_logging_vcn_id", "customer_logging_subnet_id", "customer_logging_nsg_id", "customer_logging_username_secret_id", "customer_logging_password_secret_id", "customer_logging_source_bucket", "customer_logging_coordination_bucket"}
+	for _, key := range fixtureKeys {
+		if utils.GetEnvSettingWithBlankDefault(key) == "" {
+			t.Skipf("set TF_VAR_%s to run the pipeline logging acceptance test", key)
+		}
+	}
+	compartmentID := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
+	base := acctest.ProviderTestConfig() + fmt.Sprintf(`
+variable "compartment_id" { default = %q }
+variable "customer_logging_sink_cluster_id" { type = string }
+variable "customer_logging_vcn_id" { type = string }
+variable "customer_logging_subnet_id" { type = string }
+variable "customer_logging_nsg_id" { type = string }
+variable "customer_logging_username_secret_id" { type = string }
+variable "customer_logging_password_secret_id" { type = string }
+variable "customer_logging_source_bucket" { type = string }
+variable "customer_logging_coordination_bucket" { type = string }
+data "oci_objectstorage_namespace" "customer_logging" { compartment_id = var.tenancy_ocid }
+`, compartmentID)
+	config := func(retention int, displayName string, dataSources bool) string {
+		result := base + fmt.Sprintf(`
+resource "oci_opensearch_opensearch_cluster_pipeline" "customer_logging" {
+ compartment_id = var.compartment_id
+ display_name = %q
+ data_prepper_configuration_body = <<-YAML
+source_coordination:
+  store:
+    oci-object-bucket:
+      name: ${var.customer_logging_coordination_bucket}
+      namespace: ${data.oci_objectstorage_namespace.customer_logging.namespace}
+YAML
+ memory_gb = 8
+ node_count = 1
+ ocpu_count = 1
+ nsg_id = var.customer_logging_nsg_id
+ vcn_id = var.customer_logging_vcn_id
+ vcn_compartment_id = var.compartment_id
+ subnet_id = var.customer_logging_subnet_id
+ subnet_compartment_id = var.compartment_id
+ logging_config {
+  open_search_logging_config { log_retention_days = %d }
+ }
+ pipeline_configuration_body = <<-YAML
+version: 2
+pipeline_configurations:
+  oci:
+    secrets:
+      opensearch-username:
+        secret_id: ${var.customer_logging_username_secret_id}
+        refresh_interval: PT2H
+      opensearch-password:
+        secret_id: ${var.customer_logging_password_secret_id}
+        refresh_interval: PT2H
+tersi-5252-logging:
+  source:
+    oci-object:
+      acknowledgments: true
+      codec:
+        newline:
+      compression: none
+      scan:
+        scheduling:
+          interval: PT30S
+        buckets:
+          - bucket:
+              namespace: ${data.oci_objectstorage_namespace.customer_logging.namespace}
+              name: ${var.customer_logging_source_bucket}
+              region: ${var.region}
+  sink:
+    - opensearch:
+        hosts: [ "${var.customer_logging_sink_cluster_id}" ]
+        username: $${{oci_secrets:opensearch-username}}
+        password: $${{oci_secrets:opensearch-password}}
+        insecure: false
+        index: tersi-5252-logging
+YAML
+}
+`, displayName, retention)
+		if dataSources {
+			result += `
+data "oci_opensearch_opensearch_cluster_pipeline" "customer_logging" {
+ opensearch_cluster_pipeline_id = oci_opensearch_opensearch_cluster_pipeline.customer_logging.id
+}
+data "oci_opensearch_opensearch_cluster_pipelines" "customer_logging" {
+ compartment_id = var.compartment_id
+ id = oci_opensearch_opensearch_cluster_pipeline.customer_logging.id
+}
+`
+		}
+		return result
+	}
+	resourceName := "oci_opensearch_opensearch_cluster_pipeline.customer_logging"
+	retentionPath := "logging_config.0.open_search_logging_config.0.log_retention_days"
+	acctest.ResourceTest(t, testAccCheckOpensearchOpensearchClusterPipelineDestroy, []resource.TestStep{
+		{Config: config(10, "tersi-5252-pipeline-logging", false), Check: resource.TestCheckResourceAttr(resourceName, retentionPath, "10")},
+		{Config: config(11, "tersi-5252-pipeline-logging", false), Check: resource.TestCheckResourceAttr(resourceName, retentionPath, "11")},
+		{Config: config(11, "tersi-5252-pipeline-logging", true), Check: resource.ComposeAggregateTestCheckFunc(
+			resource.TestCheckResourceAttr("data.oci_opensearch_opensearch_cluster_pipeline.customer_logging", retentionPath, "11"),
+			resource.TestCheckResourceAttr("data.oci_opensearch_opensearch_cluster_pipelines.customer_logging", "opensearch_cluster_pipeline_collection.0.items.0."+retentionPath, "11"),
+		)},
+		{Config: config(11, "tersi-5252-pipeline-logging-updated", true), Check: resource.ComposeAggregateTestCheckFunc(
+			resource.TestCheckResourceAttr(resourceName, "display_name", "tersi-5252-pipeline-logging-updated"),
+			resource.TestCheckResourceAttr(resourceName, retentionPath, "11"),
+		)},
+	})
+}
+
+// issue-routing-tag: opensearch/default
+func TestOpensearchOpensearchClusterPipelineResource_customerLoggingResourceDiscovery(t *testing.T) {
+	resourceID := utils.GetEnvSettingWithBlankDefault("customer_logging_discovery_pipeline_id")
+	if resourceID == "" {
+		t.Skip("Set TF_VAR_customer_logging_discovery_pipeline_id to verify discovery of an existing test resource")
+	}
+	compartmentID := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
+	if compartmentID == "" {
+		t.Fatal("TF_VAR_compartment_ocid is required for resource discovery")
+	}
+	if err := resourcediscovery.TestExportCompartmentWithResourceName(&resourceID, &compartmentID, "oci_opensearch_opensearch_cluster_pipeline.customer_logging"); err != nil {
+		t.Fatal(err)
+	}
 }

@@ -109,10 +109,48 @@ func MeteringComputationScheduleResource() *schema.Resource {
 				Computed: true,
 				Elem:     schema.TypeString,
 			},
+			"invoice_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 			"output_file_format": {
 				Type:     schema.TypeString,
 				Optional: true,
 				Computed: true,
+			},
+			"output_options": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				MaxItems: 1,
+				MinItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"csv": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							MaxItems: 1,
+							MinItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"row_count": {
+										Type:     schema.TypeInt,
+										Optional: true,
+										Computed: true,
+									},
+									"should_split_files": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Computed: true,
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"query_properties": {
 				Type:     schema.TypeList,
@@ -248,11 +286,22 @@ func MeteringComputationScheduleResource() *schema.Resource {
 					},
 				},
 			},
+			"report_type": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 			"saved_report_id": {
 				Type:     schema.TypeString,
 				Optional: true,
 				Computed: true,
 				ForceNew: true,
+			},
+			"time_schedule_ended": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: tfresource.TimeDiffSuppressFunction,
 			},
 
 			// Computed
@@ -364,6 +413,11 @@ func (s *MeteringComputationScheduleResourceCrud) Create() error {
 		request.FreeformTags = tfresource.ObjectMapToStringMap(freeformTags.(map[string]interface{}))
 	}
 
+	if invoiceId, ok := s.D.GetOkExists("invoice_id"); ok {
+		tmp := invoiceId.(string)
+		request.InvoiceId = &tmp
+	}
+
 	if name, ok := s.D.GetOkExists("name"); ok {
 		tmp := name.(string)
 		request.Name = &tmp
@@ -371,6 +425,17 @@ func (s *MeteringComputationScheduleResourceCrud) Create() error {
 
 	if outputFileFormat, ok := s.D.GetOkExists("output_file_format"); ok {
 		request.OutputFileFormat = oci_metering_computation.CreateScheduleDetailsOutputFileFormatEnum(outputFileFormat.(string))
+	}
+
+	if outputOptions, ok := s.D.GetOkExists("output_options"); ok {
+		if tmpList := outputOptions.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "output_options", 0)
+			tmp, err := s.mapToOutputOptions(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.OutputOptions = &tmp
+		}
 	}
 
 	if queryProperties, ok := s.D.GetOkExists("query_properties"); ok {
@@ -382,6 +447,10 @@ func (s *MeteringComputationScheduleResourceCrud) Create() error {
 			}
 			request.QueryProperties = &tmp
 		}
+	}
+
+	if reportType, ok := s.D.GetOkExists("report_type"); ok {
+		request.ReportType = oci_metering_computation.ScheduleReportTypeEnum(reportType.(string))
 	}
 
 	if resultLocation, ok := s.D.GetOkExists("result_location"); ok {
@@ -403,6 +472,14 @@ func (s *MeteringComputationScheduleResourceCrud) Create() error {
 	if scheduleRecurrences, ok := s.D.GetOkExists("schedule_recurrences"); ok {
 		tmp := scheduleRecurrences.(string)
 		request.ScheduleRecurrences = &tmp
+	}
+
+	if timeScheduleEnded, ok := s.D.GetOkExists("time_schedule_ended"); ok {
+		tmp, err := time.Parse(time.RFC3339, timeScheduleEnded.(string))
+		if err != nil {
+			return err
+		}
+		request.TimeScheduleEnded = &oci_common.SDKTime{Time: tmp}
 	}
 
 	if timeScheduled, ok := s.D.GetOkExists("time_scheduled"); ok {
@@ -465,6 +542,21 @@ func (s *MeteringComputationScheduleResourceCrud) Update() error {
 		request.OutputFileFormat = oci_metering_computation.UpdateScheduleDetailsOutputFileFormatEnum(outputFileFormat.(string))
 	}
 
+	if outputOptions, ok := s.D.GetOkExists("output_options"); ok {
+		if tmpList := outputOptions.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "output_options", 0)
+			tmp, err := s.mapToOutputOptions(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.OutputOptions = &tmp
+		}
+	}
+
+	if reportType, ok := s.D.GetOkExists("report_type"); ok {
+		request.ReportType = oci_metering_computation.ScheduleReportTypeEnum(reportType.(string))
+	}
+
 	if resultLocation, ok := s.D.GetOkExists("result_location"); ok {
 		if tmpList := resultLocation.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "result_location", 0)
@@ -478,6 +570,14 @@ func (s *MeteringComputationScheduleResourceCrud) Update() error {
 
 	tmp := s.D.Id()
 	request.ScheduleId = &tmp
+
+	if timeScheduleEnded, ok := s.D.GetOkExists("time_schedule_ended"); ok {
+		tmp, err := time.Parse(time.RFC3339, timeScheduleEnded.(string))
+		if err != nil {
+			return err
+		}
+		request.TimeScheduleEnded = &oci_common.SDKTime{Time: tmp}
+	}
 
 	request.RequestMetadata.RetryPolicy = tfresource.GetRetryPolicy(s.DisableNotFoundRetries, "metering_computation")
 
@@ -517,17 +617,29 @@ func (s *MeteringComputationScheduleResourceCrud) SetData() error {
 
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
+	if s.Res.InvoiceId != nil {
+		s.D.Set("invoice_id", *s.Res.InvoiceId)
+	}
+
 	if s.Res.Name != nil {
 		s.D.Set("name", *s.Res.Name)
 	}
 
 	s.D.Set("output_file_format", s.Res.OutputFileFormat)
 
+	if s.Res.OutputOptions != nil {
+		s.D.Set("output_options", []interface{}{OutputOptionsToMap(s.Res.OutputOptions)})
+	} else {
+		s.D.Set("output_options", nil)
+	}
+
 	if s.Res.QueryProperties != nil {
 		s.D.Set("query_properties", []interface{}{QueryPropertiesToMap(s.Res.QueryProperties)})
 	} else {
 		s.D.Set("query_properties", nil)
 	}
+
+	s.D.Set("report_type", s.Res.ReportType)
 
 	if s.Res.ResultLocation != nil {
 		resultLocationArray := []interface{}{}
@@ -561,11 +673,45 @@ func (s *MeteringComputationScheduleResourceCrud) SetData() error {
 		s.D.Set("time_next_run", s.Res.TimeNextRun.String())
 	}
 
+	if s.Res.TimeScheduleEnded != nil {
+		s.D.Set("time_schedule_ended", s.Res.TimeScheduleEnded.Format(time.RFC3339Nano))
+	}
+
 	if s.Res.TimeScheduled != nil {
 		s.D.Set("time_scheduled", s.Res.TimeScheduled.Format(time.RFC3339Nano))
 	}
 
 	return nil
+}
+
+func (s *MeteringComputationScheduleResourceCrud) mapToCsvOutputOptions(fieldKeyFormat string) (oci_metering_computation.CsvOutputOptions, error) {
+	result := oci_metering_computation.CsvOutputOptions{}
+
+	if rowCount, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "row_count")); ok {
+		tmp := rowCount.(int)
+		result.RowCount = &tmp
+	}
+
+	if shouldSplitFiles, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "should_split_files")); ok {
+		tmp := shouldSplitFiles.(bool)
+		result.ShouldSplitFiles = &tmp
+	}
+
+	return result, nil
+}
+
+func CsvOutputOptionsToMap(obj *oci_metering_computation.CsvOutputOptions) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.RowCount != nil {
+		result["row_count"] = int(*obj.RowCount)
+	}
+
+	if obj.ShouldSplitFiles != nil {
+		result["should_split_files"] = bool(*obj.ShouldSplitFiles)
+	}
+
+	return result
 }
 
 func (s *MeteringComputationScheduleResourceCrud) mapToDateRange(fieldKeyFormat string) (oci_metering_computation.DateRange, error) {
@@ -628,6 +774,33 @@ func DateRangeToMap(obj *oci_metering_computation.DateRange) map[string]interfac
 	default:
 		log.Printf("[WARN] Received 'date_range_type' of unknown type %v", *obj)
 		return nil
+	}
+
+	return result
+}
+
+func (s *MeteringComputationScheduleResourceCrud) mapToOutputOptions(fieldKeyFormat string) (oci_metering_computation.OutputOptions, error) {
+	result := oci_metering_computation.OutputOptions{}
+
+	if csv, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "csv")); ok {
+		if tmpList := csv.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "csv"), 0)
+			tmp, err := s.mapToCsvOutputOptions(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, fmt.Errorf("unable to convert csv, encountered error: %v", err)
+			}
+			result.Csv = &tmp
+		}
+	}
+
+	return result, nil
+}
+
+func OutputOptionsToMap(obj *oci_metering_computation.OutputOptions) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.Csv != nil {
+		result["csv"] = []interface{}{CsvOutputOptionsToMap(obj.Csv)}
 	}
 
 	return result
@@ -824,6 +997,14 @@ func ScheduleSummaryToMap(obj oci_metering_computation.ScheduleSummary) map[stri
 		result["name"] = string(*obj.Name)
 	}
 
+	result["output_file_format"] = string(obj.OutputFileFormat)
+
+	if obj.OutputOptions != nil {
+		result["output_options"] = []interface{}{OutputOptionsToMap(obj.OutputOptions)}
+	}
+
+	result["report_type"] = string(obj.ReportType)
+
 	if obj.ScheduleRecurrences != nil {
 		result["schedule_recurrences"] = string(*obj.ScheduleRecurrences)
 	}
@@ -836,6 +1017,10 @@ func ScheduleSummaryToMap(obj oci_metering_computation.ScheduleSummary) map[stri
 
 	if obj.TimeNextRun != nil {
 		result["time_next_run"] = obj.TimeNextRun.String()
+	}
+
+	if obj.TimeScheduleEnded != nil {
+		result["time_schedule_ended"] = obj.TimeScheduleEnded.String()
 	}
 
 	if obj.TimeScheduled != nil {

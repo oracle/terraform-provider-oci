@@ -4,8 +4,22 @@
 package integrationtest
 
 import (
+	"os"
+	"testing"
+
+	"github.com/oracle/terraform-provider-oci/internal/acctest"
 	"github.com/oracle/terraform-provider-oci/internal/utils"
 )
+
+// A validly formatted, nonexistent work request fixture supplied by the test environment.
+var jmsMissingAnalysisWorkRequestID = utils.GetEnvSettingWithBlankDefault("jms_missing_analysis_work_request_ocid")
+
+func requireJmsMissingAnalysisWorkRequestID(t *testing.T) {
+	t.Helper()
+	if os.Getenv("TF_ACC") != "" && jmsMissingAnalysisWorkRequestID == "" {
+		t.Fatal("TF_VAR_jms_missing_analysis_work_request_ocid must identify a nonexistent work request for the empty-result filter tests")
+	}
+}
 
 var (
 	// these are GLOBAL variables used by JMS integration tests.
@@ -17,8 +31,12 @@ var (
 	JmsCreateCompartmentId = utils.GetEnvSettingWithBlankDefault("compartment_id_for_create")
 	JmsUpdateCompartmentId = utils.GetEnvSettingWithBlankDefault("compartment_id_for_update")
 
-	JmsCompartmentId     = utils.GetEnvSettingWithBlankDefault("compartment_id_for_static_resources")
-	JmsFleetId           = utils.GetEnvSettingWithBlankDefault("fleet_ocid")
+	JmsCompartmentId                                   = utils.GetEnvSettingWithBlankDefault("compartment_id_for_static_resources")
+	JmsFleetId                                         = utils.GetEnvSettingWithBlankDefault("fleet_ocid")
+	JmsAnalysisWorkRequestOnlyDataSourceRepresentation = map[string]interface{}{
+		"fleet_id":        acctest.Representation{RepType: acctest.Required, Create: JmsFleetId},
+		"work_request_id": acctest.Representation{RepType: acctest.Required, Create: jmsMissingAnalysisWorkRequestID},
+	}
 	JmsManagedInstanceId = utils.GetEnvSettingWithBlankDefault("managed_instance_ocid")
 
 	JmsLogGroupId       = utils.GetEnvSettingWithBlankDefault("fleet_log_group_ocid")

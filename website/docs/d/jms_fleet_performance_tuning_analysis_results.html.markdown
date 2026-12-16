@@ -15,6 +15,12 @@ List Performance Tuning Analysis results.
 ## Example Usage
 
 ```hcl
+variable "performance_tuning_analysis_work_request_id" {
+	type = string
+	default = null
+	description = "The JMS work-request OCID returned when starting the performance tuning analysis."
+}
+
 data "oci_jms_fleet_performance_tuning_analysis_results" "test_fleet_performance_tuning_analysis_results" {
 	#Required
 	fleet_id = oci_jms_fleet.test_fleet.id
@@ -26,6 +32,7 @@ data "oci_jms_fleet_performance_tuning_analysis_results" "test_fleet_performance
 	managed_instance_id = var.fleet_performance_tuning_analysis_result_managed_instance_id
 	time_end = var.fleet_performance_tuning_analysis_result_time_end
 	time_start = var.fleet_performance_tuning_analysis_result_time_start
+	work_request_id = var.performance_tuning_analysis_work_request_id
 }
 ```
 
@@ -40,6 +47,7 @@ The following arguments are supported:
 * `managed_instance_id` - (Optional) The Fleet-unique identifier of the related managed instance.
 * `time_end` - (Optional) The end of the time period during which resources are searched (formatted according to [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339)).
 * `time_start` - (Optional) The start of the time period during which resources are searched (formatted according to [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339)).
+* `work_request_id` - (Optional) Filter results by the [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the JMS work request that started the performance tuning analysis.
 
 
 ## Attributes Reference
@@ -69,4 +77,3 @@ The following attributes are exported:
 * `time_started` - The time the JFR recording has started.
 * `warning_count` - Total number of warnings reported by the analysis.
 * `work_request_id` - The OCID of the work request to start the analysis.
-

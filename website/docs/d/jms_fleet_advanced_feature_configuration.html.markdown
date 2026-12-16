@@ -53,7 +53,7 @@ The following attributes are exported:
 		* `disabled_tls_versions` - The following post JRE installation actions are supported by the field:
 			* Disable TLS 1.0 , TLS 1.1 
 		* `global_logging_level` - Sets the logging level in logging.properties file. 
-		* `minimum_key_size_settings` - test
+		* `minimum_key_size_settings` - Minimum key size settings are validated by target JDK property bucket. EC with key size 256 is supported in both `tls` and `certpath`; it is not supported in `jar`. 
 			* `certpath` - Updates the minimum key size for the specified encryption algorithm. The JDK property jdk.certpath.disabledAlgorithms will be updated with the following supported actions:
 				* Changing minimum key length for RSA signed jars
 				* Changing minimum key length for EC
@@ -62,12 +62,12 @@ The following attributes are exported:
 				* `name` - The algorithm name.
 			* `jar` - Updates the minimum key size for the specified encryption algorithm. The JDK property jdk.jar.disabledAlgorithms will be updated with the following supported actions:
 				* Changing minimum key length for RSA signed jars
-				* Changing minimum key length for EC
 				* Changing minimum key length for DSA 
 				* `key_size` - Key size for the encryption algorithm. Allowed values: 256 for EC, 2048 for DH/DSA/RSA 
 				* `name` - The algorithm name.
 			* `tls` - Updates the minimum key size for the specified encryption algorithm. The JDK property jdk.tls.disabledAlgorithms will be updated with the following supported actions:
-				* Changing minimum key length for Diffie-Hellman 
+				* Changing minimum key length for Diffie-Hellman
+				* Changing minimum key length for EC 
 				* `key_size` - Key size for the encryption algorithm. Allowed values: 256 for EC, 2048 for DH/DSA/RSA 
 				* `name` - The algorithm name.
 		* `proxies` - List of proxy properties to be configured in net.properties file. 

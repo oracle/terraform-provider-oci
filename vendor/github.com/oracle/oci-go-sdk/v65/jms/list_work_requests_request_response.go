@@ -145,6 +145,8 @@ const (
 	ListWorkRequestsOperationTypeScanLibraryUsage                 ListWorkRequestsOperationTypeEnum = "SCAN_LIBRARY_USAGE"
 	ListWorkRequestsOperationTypeScanLibraryDynamicUsage          ListWorkRequestsOperationTypeEnum = "SCAN_LIBRARY_DYNAMIC_USAGE"
 	ListWorkRequestsOperationTypeExportDataCsv                    ListWorkRequestsOperationTypeEnum = "EXPORT_DATA_CSV"
+	ListWorkRequestsOperationTypeExportLabels                     ListWorkRequestsOperationTypeEnum = "EXPORT_LABELS"
+	ListWorkRequestsOperationTypeImportLabels                     ListWorkRequestsOperationTypeEnum = "IMPORT_LABELS"
 	ListWorkRequestsOperationTypeCreateDrsFile                    ListWorkRequestsOperationTypeEnum = "CREATE_DRS_FILE"
 	ListWorkRequestsOperationTypeUpdateDrsFile                    ListWorkRequestsOperationTypeEnum = "UPDATE_DRS_FILE"
 	ListWorkRequestsOperationTypeDeleteDrsFile                    ListWorkRequestsOperationTypeEnum = "DELETE_DRS_FILE"
@@ -169,6 +171,8 @@ var mappingListWorkRequestsOperationTypeEnum = map[string]ListWorkRequestsOperat
 	"SCAN_LIBRARY_USAGE":                  ListWorkRequestsOperationTypeScanLibraryUsage,
 	"SCAN_LIBRARY_DYNAMIC_USAGE":          ListWorkRequestsOperationTypeScanLibraryDynamicUsage,
 	"EXPORT_DATA_CSV":                     ListWorkRequestsOperationTypeExportDataCsv,
+	"EXPORT_LABELS":                       ListWorkRequestsOperationTypeExportLabels,
+	"IMPORT_LABELS":                       ListWorkRequestsOperationTypeImportLabels,
 	"CREATE_DRS_FILE":                     ListWorkRequestsOperationTypeCreateDrsFile,
 	"UPDATE_DRS_FILE":                     ListWorkRequestsOperationTypeUpdateDrsFile,
 	"DELETE_DRS_FILE":                     ListWorkRequestsOperationTypeDeleteDrsFile,
@@ -193,6 +197,8 @@ var mappingListWorkRequestsOperationTypeEnumLowerCase = map[string]ListWorkReque
 	"scan_library_usage":                  ListWorkRequestsOperationTypeScanLibraryUsage,
 	"scan_library_dynamic_usage":          ListWorkRequestsOperationTypeScanLibraryDynamicUsage,
 	"export_data_csv":                     ListWorkRequestsOperationTypeExportDataCsv,
+	"export_labels":                       ListWorkRequestsOperationTypeExportLabels,
+	"import_labels":                       ListWorkRequestsOperationTypeImportLabels,
 	"create_drs_file":                     ListWorkRequestsOperationTypeCreateDrsFile,
 	"update_drs_file":                     ListWorkRequestsOperationTypeUpdateDrsFile,
 	"delete_drs_file":                     ListWorkRequestsOperationTypeDeleteDrsFile,
@@ -228,6 +234,8 @@ func GetListWorkRequestsOperationTypeEnumStringValues() []string {
 		"SCAN_LIBRARY_USAGE",
 		"SCAN_LIBRARY_DYNAMIC_USAGE",
 		"EXPORT_DATA_CSV",
+		"EXPORT_LABELS",
+		"IMPORT_LABELS",
 		"CREATE_DRS_FILE",
 		"UPDATE_DRS_FILE",
 		"DELETE_DRS_FILE",

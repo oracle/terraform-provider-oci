@@ -1,6 +1,8 @@
 package jms
 
 import (
+	"fmt"
+
 	oci_jms "github.com/oracle/oci-go-sdk/v65/jms"
 
 	tf_export "github.com/oracle/terraform-provider-oci/internal/commonexport"
@@ -9,6 +11,7 @@ import (
 func init() {
 	exportJmsFleetAdvancedFeatureConfigurationHints.GetIdFn = getJmsFleetAdvancedFeatureConfigurationId
 	exportJmsFleetAgentConfigurationHints.GetIdFn = getJmsFleetAgentConfigurationId
+	exportJmsFleetLabelHints.GetIdFn = getJmsFleetLabelId
 	tf_export.RegisterCompartmentGraphs("jms", jmsResourceGraph)
 }
 
@@ -24,6 +27,16 @@ func getJmsFleetAgentConfigurationId(resource *tf_export.OCIResource) (string, e
 
 	fleetId := resource.Parent.Id
 	return GetFleetAgentConfigurationCompositeId(fleetId), nil
+}
+
+func getJmsFleetLabelId(resource *tf_export.OCIResource) (string, error) {
+
+	fleetId := resource.Parent.Id
+	labelKey, ok := resource.SourceAttributes["label_key"].(string)
+	if !ok {
+		return "", fmt.Errorf("[ERROR] unable to find labelKey for Jms FleetLabel")
+	}
+	return GetFleetLabelCompositeId(fleetId, labelKey), nil
 }
 
 // Hints for discovering and exporting this resource to configuration and state files
@@ -77,6 +90,15 @@ var exportJmsFleetAgentConfigurationHints = &tf_export.TerraformResourceHints{
 	ResourceAbbreviation: "fleet_agent_configuration",
 }
 
+var exportJmsFleetLabelHints = &tf_export.TerraformResourceHints{
+	ResourceClass:          "oci_jms_fleet_label",
+	DatasourceClass:        "oci_jms_fleet_labels",
+	DatasourceItemsAttr:    "label_collection",
+	IsDatasourceCollection: true,
+	ResourceAbbreviation:   "fleet_label",
+	RequireResourceRefresh: true,
+}
+
 var jmsResourceGraph = tf_export.TerraformResourceGraph{
 	"oci_identity_compartment": {
 		{TerraformResourceHints: exportJmsFleetHints},
@@ -91,6 +113,12 @@ var jmsResourceGraph = tf_export.TerraformResourceGraph{
 		},
 		{
 			TerraformResourceHints: exportJmsFleetAgentConfigurationHints,
+			DatasourceQueryParams: map[string]string{
+				"fleet_id": "id",
+			},
+		},
+		{
+			TerraformResourceHints: exportJmsFleetLabelHints,
 			DatasourceQueryParams: map[string]string{
 				"fleet_id": "id",
 			},

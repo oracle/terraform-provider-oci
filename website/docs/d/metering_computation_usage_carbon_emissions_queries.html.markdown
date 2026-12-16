@@ -52,7 +52,7 @@ The following attributes are exported:
 		* `emission_calculation_method` - Specifies the method used for emission calculation, such as POWER_BASED or SPEND_BASED
 		* `emission_type` - Specifies the type of emission, such as MARKET_BASED or LOCATION_BASED.
 		* `granularity` - The carbon emission granularity. DAILY - Daily data aggregation. MONTHLY - Monthly data aggregation.
-		* `group_by` - Specifies what to aggregate the result by. For example: `["tagNamespace", "tagKey", "tagValue", "service", "skuName", "skuPartNumber", "unit", "compartmentName", "compartmentPath", "compartmentId", "platform", "region", "logicalAd", "resourceId", "tenantId", "tenantName"]` 
+		* `group_by` - Specifies what to aggregate the result by. For example: `["tagNamespace", "tagKey", "tagValue", "service", "skuName", "skuPartNumber", "unit", "compartmentName", "compartmentPath", "compartmentId", "platform", "region", "logicalAd", "resourceId", "tenantId", "tenantName", "invoiceId"]` 
 		* `group_by_tag` - GroupBy a specific tagKey. Provide the tagNamespace and tagKey in the tag object. Only supports one tag in the list. For example: `[{"namespace":"oracle", "key":"createdBy"]` 
 			* `key` - The tag key.
 			* `namespace` - The tag namespace.

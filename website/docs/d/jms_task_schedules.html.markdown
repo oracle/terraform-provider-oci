@@ -81,6 +81,28 @@ The following attributes are exported:
 			* `managed_instance_id` - The OCID of the managed instance that hosts the application for which the Java migration analyses was performed.
 			* `source_jdk_version` - The JDK version the application is currently running on.
 			* `target_jdk_version` - The JDK version against which the migration analyses was performed to identify effort required to move from source JDK.
+	* `export_data_task_request` - Details of the request to start data export. 
+		* `display_name` - The name of the scheduled data export.
+		* `export_data_filters` - Filters applied when exporting data 
+			* `application_labels` - List of application labels to filter by exact match 
+			* `application_name_contains` - List of application names to filter by partial match 
+			* `application_name_equal_to` - List of application names to filter by exact match 
+			* `cvss_score_greater_than` - Common Vulnerability Scoring System (CVSS) Score reported by the analysis for each vulnerability per library. 
+			* `cvss_score_less_than` - Common Vulnerability Scoring System (CVSS) Score reported by the analysis for each vulnerability per library. 
+			* `java_major_versions` - List of Java major versions to filter by 
+			* `java_vendors` - List of Java vendors to filter by 
+			* `java_versions` - List of Java versions to filter by 
+			* `library_name_contains` - List of library names to filter by partial match 
+			* `library_name_equal_to` - List of library names to filter by exact match 
+			* `security_statuses` - The security statuses of the Java Runtime
+			* `vulnerability_key_contains` - List of vulnerability keys to filter by partial match 
+			* `vulnerability_key_equal_to` - List of vulnerability keys to filter by exact match 
+		* `export_duration` - The duration of data to be exported for fleets. For report type Unhealthy Managed Instances, it indicates the last seen duration. 
+		* `export_resources` - Resource to export data associated from the fleets. 
+		* `is_cross_region_acknowledged` - Acknowledgement for cross region target bucket configuration. 
+		* `target_bucket_name` - The name of the bucket where data will be exported. 
+		* `target_bucket_namespace` - The namespace of the bucket where data will be exported. 
+		* `target_bucket_region` - The id of the region of the target bucket. 
 	* `java_migration_task_request` - Details of the request to start a Java migration analysis. The analysis requires the managed instance OCID, application installation key, source JDK version, and target JDK version of each selected application. 
 		* `targets` - An array of migration analysis requests.
 			* `application_installation_key` - The unique key that identifies the application's installation path that is to be used for the Java migration analysis.

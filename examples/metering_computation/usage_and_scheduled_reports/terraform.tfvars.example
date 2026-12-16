@@ -1,0 +1,16 @@
+# Optional: copy to terraform.tfvars and uncomment only the inputs to override.
+# Replace placeholders before uncommenting. File values override TF_VAR_ values.
+# These three inputs have no defaults; supply them here OR through TF_VAR_ exports.
+# tenancy_ocid     = "REPLACE_WITH_TEST_TENANCY_OCID"
+# region           = "REPLACE_WITH_USAGE_API_REGION"
+# scheduled_run_id = "REPLACE_WITH_EXISTING_COMPLETED_SCHEDULED_RUN_OCID"
+
+# Defaults below match main.tf. Bucket settings come from ../schedule/main.tf;
+# verify the destination is appropriate and accessible for your test tenancy.
+# time_usage_started        = "2020-01-01T00:00:00.000Z"
+# time_usage_ended          = "2020-01-02T00:00:00.000Z"
+# schedule_name             = "tf-bc-metering-schedule"
+# schedule_time_scheduled   = "2026-11-12T00:00:00Z" # Override before this date.
+# result_location_bucket    = "costCsv"
+# result_location_namespace = "r1uoqjtybbv4"
+# result_location_region    = "us-seattle-1"
