@@ -475,7 +475,6 @@ func MysqlMysqlDbSystemResource() *schema.Resource {
 				Type:             schema.TypeString,
 				Optional:         true,
 				Computed:         true,
-				ForceNew:         true,
 				DiffSuppressFunc: tfresource.MySqlVersionDiffSuppress,
 			},
 			"nsg_ids": {
@@ -1815,6 +1814,11 @@ func (s *MysqlMysqlDbSystemResourceCrud) Update() error {
 			}
 			request.Maintenance = &tmp
 		}
+	}
+
+	if mysqlVersion, ok := s.D.GetOk("mysql_version"); ok && s.D.HasChange("mysql_version") {
+		version := mysqlVersion.(string)
+		request.MysqlVersion = &version
 	}
 
 	if nsgIds, ok := s.D.GetOkExists("nsg_ids"); ok {

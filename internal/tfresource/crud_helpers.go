@@ -772,17 +772,13 @@ func MySqlVersionDiffSuppress(key string, old string, new string, d *schema.Reso
 	if old == "" || new == "" {
 		return false
 	}
-	oldVersion := strings.Split(old, ".")
-	newVersion := strings.Split(new, ".")
+	oldVersion, _, _ := strings.Cut(old, "-")
+	newVersion, _, _ := strings.Cut(new, "-")
 
-	oldMajorVersion := oldVersion[0] + "." + oldVersion[1]
-	newMajorVersion := newVersion[0] + "." + newVersion[1]
-
-	if oldMajorVersion == newMajorVersion {
-		return true
-	}
-
-	return false
+	// OCI can report a service revision suffix, and a configured series such as
+	// 8.4 leaves its patch version to OCI. Honor explicitly pinned patch versions.
+	return oldVersion == newVersion ||
+		(strings.Count(newVersion, ".") == 1 && strings.HasPrefix(oldVersion, newVersion+"."))
 }
 
 func LoadBalancersSuppressDiff(key string, old string, new string, d *schema.ResourceData) bool {
