@@ -282,7 +282,7 @@ The following arguments are supported:
 		"{time-of-day}" is the "Time" portion of an RFC3339-formatted timestamp. Any second or sub-second time data will be truncated to zero.
 
 		If you set the read replica maintenance window to "" or if not specified, the read replica is set same as the DB system maintenance window. 
-* `mysql_version` - (Optional) The specific MySQL version identifier.
+* `mysql_version` - (Optional) (Updatable) The specific MySQL version identifier. OCI upgrades the existing DB System when it supports the requested version change. A version series such as `8.4` leaves the patch version to OCI. Specify the patch version, such as `8.4.9`, to request an exact patch upgrade.
 * `nsg_ids` - (Optional) (Updatable) Network Security Group OCIDs used for the VNIC attachment.
 * `port` - (Optional) The port for primary endpoint of the DB System to listen on.
 * `port_x` - (Optional) The TCP network port on which X Plugin listens for connections. This is the X Plugin equivalent of port. 
