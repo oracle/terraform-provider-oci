@@ -18,36 +18,54 @@ type ServiceEnum string
 
 // Set of constants representing the allowable values for ServiceEnum
 const (
-	ServiceAdb            ServiceEnum = "ADB"
-	ServiceGgcs           ServiceEnum = "GGCS"
-	ServiceObjectstorage  ServiceEnum = "OBJECTSTORAGE"
-	ServiceGenai          ServiceEnum = "GENAI"
-	ServiceDataflow       ServiceEnum = "DATAFLOW"
-	ServiceAidataplatform ServiceEnum = "AIDATAPLATFORM"
-	ServiceOmk            ServiceEnum = "OMK"
-	ServiceOke            ServiceEnum = "OKE"
+	ServiceAdb             ServiceEnum = "ADB"
+	ServiceGgcs            ServiceEnum = "GGCS"
+	ServiceObjectstorage   ServiceEnum = "OBJECTSTORAGE"
+	ServiceGenai           ServiceEnum = "GENAI"
+	ServiceDataflow        ServiceEnum = "DATAFLOW"
+	ServiceAidataplatform  ServiceEnum = "AIDATAPLATFORM"
+	ServiceOmk             ServiceEnum = "OMK"
+	ServiceOke             ServiceEnum = "OKE"
+	ServiceManagedkafka    ServiceEnum = "MANAGEDKAFKA"
+	ServiceCache           ServiceEnum = "CACHE"
+	ServiceDataintegration ServiceEnum = "DATAINTEGRATION"
+	ServiceEnterpriseai    ServiceEnum = "ENTERPRISEAI"
+	ServiceOpensearch      ServiceEnum = "OPENSEARCH"
+	ServicePostgresql      ServiceEnum = "POSTGRESQL"
 )
 
 var mappingServiceEnum = map[string]ServiceEnum{
-	"ADB":            ServiceAdb,
-	"GGCS":           ServiceGgcs,
-	"OBJECTSTORAGE":  ServiceObjectstorage,
-	"GENAI":          ServiceGenai,
-	"DATAFLOW":       ServiceDataflow,
-	"AIDATAPLATFORM": ServiceAidataplatform,
-	"OMK":            ServiceOmk,
-	"OKE":            ServiceOke,
+	"ADB":             ServiceAdb,
+	"GGCS":            ServiceGgcs,
+	"OBJECTSTORAGE":   ServiceObjectstorage,
+	"GENAI":           ServiceGenai,
+	"DATAFLOW":        ServiceDataflow,
+	"AIDATAPLATFORM":  ServiceAidataplatform,
+	"OMK":             ServiceOmk,
+	"OKE":             ServiceOke,
+	"MANAGEDKAFKA":    ServiceManagedkafka,
+	"CACHE":           ServiceCache,
+	"DATAINTEGRATION": ServiceDataintegration,
+	"ENTERPRISEAI":    ServiceEnterpriseai,
+	"OPENSEARCH":      ServiceOpensearch,
+	"POSTGRESQL":      ServicePostgresql,
 }
 
 var mappingServiceEnumLowerCase = map[string]ServiceEnum{
-	"adb":            ServiceAdb,
-	"ggcs":           ServiceGgcs,
-	"objectstorage":  ServiceObjectstorage,
-	"genai":          ServiceGenai,
-	"dataflow":       ServiceDataflow,
-	"aidataplatform": ServiceAidataplatform,
-	"omk":            ServiceOmk,
-	"oke":            ServiceOke,
+	"adb":             ServiceAdb,
+	"ggcs":            ServiceGgcs,
+	"objectstorage":   ServiceObjectstorage,
+	"genai":           ServiceGenai,
+	"dataflow":        ServiceDataflow,
+	"aidataplatform":  ServiceAidataplatform,
+	"omk":             ServiceOmk,
+	"oke":             ServiceOke,
+	"managedkafka":    ServiceManagedkafka,
+	"cache":           ServiceCache,
+	"dataintegration": ServiceDataintegration,
+	"enterpriseai":    ServiceEnterpriseai,
+	"opensearch":      ServiceOpensearch,
+	"postgresql":      ServicePostgresql,
 }
 
 // GetServiceEnumValues Enumerates the set of values for ServiceEnum
@@ -70,6 +88,12 @@ func GetServiceEnumStringValues() []string {
 		"AIDATAPLATFORM",
 		"OMK",
 		"OKE",
+		"MANAGEDKAFKA",
+		"CACHE",
+		"DATAINTEGRATION",
+		"ENTERPRISEAI",
+		"OPENSEARCH",
+		"POSTGRESQL",
 	}
 }
 

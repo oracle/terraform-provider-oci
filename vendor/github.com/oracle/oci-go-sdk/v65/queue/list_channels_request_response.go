@@ -22,6 +22,7 @@ type ListChannelsRequest struct {
 	QueueId *string `mandatory:"true" contributesTo:"path" name:"queueId"`
 
 	// Optional parameter to specify a consumer group.
+	// FIFO queues do not support consumer groups. Supplying this parameter for a FIFO queue is invalid.
 	ConsumerGroupId *string `mandatory:"false" contributesTo:"query" name:"consumerGroupId"`
 
 	// Unique Oracle-assigned identifier for the request. If you need to contact Oracle about a particular request, please provide the request ID.
@@ -34,6 +35,7 @@ type ListChannelsRequest struct {
 	Page *string `mandatory:"false" contributesTo:"query" name:"page"`
 
 	// Optional parameter to filter the channels.
+	// For FIFO GetMessages, this value selects exactly one channel by its channel ID. If omitted, the service selects a random channel with deliverable messages and no in-flight messages.
 	ChannelFilter *string `mandatory:"false" contributesTo:"query" name:"channelFilter"`
 
 	// Metadata about the request. This information will not be transmitted to the service, but

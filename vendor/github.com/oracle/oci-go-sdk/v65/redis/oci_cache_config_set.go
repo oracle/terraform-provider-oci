@@ -149,6 +149,7 @@ const (
 	OciCacheConfigSetSoftwareVersionRedis70  OciCacheConfigSetSoftwareVersionEnum = "REDIS_7_0"
 	OciCacheConfigSetSoftwareVersionValkey72 OciCacheConfigSetSoftwareVersionEnum = "VALKEY_7_2"
 	OciCacheConfigSetSoftwareVersionValkey81 OciCacheConfigSetSoftwareVersionEnum = "VALKEY_8_1"
+	OciCacheConfigSetSoftwareVersionValkey92 OciCacheConfigSetSoftwareVersionEnum = "VALKEY_9_2"
 )
 
 var mappingOciCacheConfigSetSoftwareVersionEnum = map[string]OciCacheConfigSetSoftwareVersionEnum{
@@ -156,6 +157,7 @@ var mappingOciCacheConfigSetSoftwareVersionEnum = map[string]OciCacheConfigSetSo
 	"REDIS_7_0":  OciCacheConfigSetSoftwareVersionRedis70,
 	"VALKEY_7_2": OciCacheConfigSetSoftwareVersionValkey72,
 	"VALKEY_8_1": OciCacheConfigSetSoftwareVersionValkey81,
+	"VALKEY_9_2": OciCacheConfigSetSoftwareVersionValkey92,
 }
 
 var mappingOciCacheConfigSetSoftwareVersionEnumLowerCase = map[string]OciCacheConfigSetSoftwareVersionEnum{
@@ -163,6 +165,7 @@ var mappingOciCacheConfigSetSoftwareVersionEnumLowerCase = map[string]OciCacheCo
 	"redis_7_0":  OciCacheConfigSetSoftwareVersionRedis70,
 	"valkey_7_2": OciCacheConfigSetSoftwareVersionValkey72,
 	"valkey_8_1": OciCacheConfigSetSoftwareVersionValkey81,
+	"valkey_9_2": OciCacheConfigSetSoftwareVersionValkey92,
 }
 
 // GetOciCacheConfigSetSoftwareVersionEnumValues Enumerates the set of values for OciCacheConfigSetSoftwareVersionEnum
@@ -181,6 +184,7 @@ func GetOciCacheConfigSetSoftwareVersionEnumStringValues() []string {
 		"REDIS_7_0",
 		"VALKEY_7_2",
 		"VALKEY_8_1",
+		"VALKEY_9_2",
 	}
 }
 

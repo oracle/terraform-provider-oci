@@ -7,8 +7,8 @@ import (
 	"log"
 )
 
-const Version = "10.0.0"
-const ReleaseDate = "2026-12-16"
+const Version = "10.1.0"
+const ReleaseDate = "2026-12-22"
 
 func PrintVersion() {
 	log.Printf("[INFO] terraform-provider-oci %s\n", Version)

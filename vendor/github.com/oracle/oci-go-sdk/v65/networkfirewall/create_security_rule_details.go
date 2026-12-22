@@ -37,6 +37,8 @@ type CreateSecurityRuleDetails struct {
 	//   * INTRUSION_PREVENTION - Intrusion Detection and Prevention. Traffic classified as potentially malicious will be rejected as described in `type`.
 	Inspection TrafficInspectionTypeEnum `mandatory:"false" json:"inspection,omitempty"`
 
+	InspectionProfiles *SecurityRuleInspectionProfiles `mandatory:"false" json:"inspectionProfiles"`
+
 	Position *RulePosition `mandatory:"false" json:"position"`
 
 	// The description of the security rule. This field can be used to add additional info.

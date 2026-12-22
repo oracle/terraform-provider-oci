@@ -26,6 +26,8 @@ import (
 	"github.com/oracle/terraform-provider-oci/httpreplay"
 )
 
+const notebookSessionIngressTestPublicKey = `ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCY5L4zH9iynQXxo+r3U0gKhUE6ZXkTpU2i/mfqS7jqfzD1YOXk3yRd+OWPFxIYWUklH6bVcQB56HnXbfYjWEMjsU1nFhu3lBigZYYlTCjaKGUNlLnrdRMs8wUN30ZdHPVfq+Hyunm+CEVQP5BnQt/R4wbcACIDEhz3Mlb/fyh8R5/aBw1nE1+dVERtgKoKwlGiCATwYJGDIYCHZybxuF4Q11YwI7Q+D27j/4daR+PK2+hTAdWfPCwXZ4JOIJUnqvaOQ0JFq8wsKBNX9uc3XIIe6pY3emPP6s3cxaKOYVRgVawvtoQ/+NaBgmfvLIE1e3e/iJdfzo/g/fP347u3ZyWl`
+
 var (
 	DatascienceNotebookSessionRequiredOnlyResource = DatascienceNotebookSessionResourceDependencies +
 		acctest.GenerateResourceFromRepresentationMap("oci_datascience_notebook_session", "test_notebook_session", acctest.Required, acctest.Create, DatascienceNotebookSessionRepresentation)
@@ -82,15 +84,29 @@ var (
 		"display_name":                    acctest.Representation{RepType: acctest.Optional, Create: `displayName`, Update: `displayName2`},
 		"freeform_tags":                   acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
 		"notebook_session_config_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: notebookSessionConfigDetailsRepresentation},
-		"lifecycle":                       acctest.RepresentationGroup{RepType: acctest.Optional, Group: definedTagsIgnoreRepresentation},
+		"notebook_session_ingress_config_details": acctest.RepresentationGroup{RepType: acctest.Optional, Group: notebookSessionIngressConfigRepresentation},
+		"lifecycle": acctest.RepresentationGroup{RepType: acctest.Optional, Group: definedTagsIgnoreRepresentation},
 	}
 
 	notebookSessionConfigDetailsRepresentation = map[string]interface{}{
 		"shape":                                 acctest.Representation{RepType: acctest.Required, Create: `VM.Standard.E4.Flex`},
 		"block_storage_size_in_gbs":             acctest.Representation{RepType: acctest.Optional, Create: `100`},
 		"notebook_session_shape_config_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: notebookSessionConfigDetailsShapeConfigDetailsRepresentation},
-		"private_endpoint_id":                   acctest.Representation{RepType: acctest.Required, Create: `${oci_datascience_private_endpoint.test_data_science_private_endpoint.id}`},
 		"subnet_id":                             acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+	}
+
+	notebookSessionIngressConfigRepresentation = map[string]interface{}{
+		"port_mappings": acctest.RepresentationGroup{RepType: acctest.Optional, Group: notebookSessionIngressPortMappingRepresentation},
+		"ssh_users":     acctest.RepresentationGroup{RepType: acctest.Optional, Group: notebookSessionIngressSSHUserRepresentation},
+	}
+
+	notebookSessionIngressPortMappingRepresentation = map[string]interface{}{
+		"port":  acctest.Representation{RepType: acctest.Required, Create: `2022`, Update: `3022`},
+		"route": acctest.Representation{RepType: acctest.Required, Create: `/portmapping/route1`, Update: `/portmapping/route2`},
+	}
+
+	notebookSessionIngressSSHUserRepresentation = map[string]interface{}{
+		"pub_key": acctest.Representation{RepType: acctest.Required, Create: notebookSessionIngressTestPublicKey},
 	}
 
 	notebookSessionConfigurationDetailsRepresentation = map[string]interface{}{
@@ -107,7 +123,6 @@ var (
 		"shape":                     acctest.Representation{RepType: acctest.Required, Create: `VM.Standard2.1`},
 		"subnet_id":                 acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
 		"block_storage_size_in_gbs": acctest.Representation{RepType: acctest.Optional, Create: `100`},
-		"private_endpoint_id":       acctest.Representation{RepType: acctest.Required, Create: `${oci_datascience_private_endpoint.test_data_science_private_endpoint.id}`},
 	}
 
 	notebookSessionConfigDetailsShapeConfigDetailsRepresentation = map[string]interface{}{
@@ -120,14 +135,12 @@ var (
 		"ignore_changes": acctest.Representation{RepType: acctest.Required, Create: []string{`defined_tags`, `compartment_id`, `lifecycle_details`, `notebook_session_configuration_details[0].notebook_session_shape_config_details`, `notebook_session_config_details[0].notebook_session_shape_config_details`, `notebook_session_runtime_config_details`}},
 	}
 
-	DatascienceNotebookSessionResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_datascience_private_endpoint", "test_data_science_private_endpoint", acctest.Required, acctest.Create, DataSciencePrivateEndpointRepresentation) +
-		acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
+	DatascienceNotebookSessionResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
 		acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, CoreVcnRepresentation) +
 		acctest.GenerateResourceFromRepresentationMap("oci_datascience_project", "test_project", acctest.Required, acctest.Create, DatascienceProjectRepresentation) +
 		DefinedTagsDependencies
 
-	NotebookSessionConfigurationDetailsResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_datascience_private_endpoint", "test_data_science_private_endpoint", acctest.Required, acctest.Create, DataSciencePrivateEndpointRepresentation) +
-		acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
+	NotebookSessionConfigurationDetailsResourceDependencies = acctest.GenerateResourceFromRepresentationMap("oci_core_subnet", "test_subnet", acctest.Required, acctest.Create, CoreSubnetRepresentation) +
 		acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create, CoreVcnRepresentation) +
 		acctest.GenerateResourceFromRepresentationMap("oci_datascience_project", "test_project", acctest.Required, acctest.Create, DatascienceProjectRepresentation) +
 		AvailabilityDomainConfig +
@@ -191,7 +204,13 @@ func TestDatascienceNotebookSessionWithConfigDetailsResource_basic(t *testing.T)
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.cpu_baseline", "BASELINE_1_8"),
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.memory_in_gbs", "14"),
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.ocpus", "2"),
-				resource.TestCheckResourceAttrSet(resourceName, "notebook_session_config_details.0.private_endpoint_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "notebook_session_config_details.0.subnet_id"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.0.port", "2022"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.0.route", "/portmapping/route1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.ssh_users.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.ssh_users.0.pub_key", notebookSessionIngressTestPublicKey),
 				resource.TestCheckResourceAttrSet(resourceName, "project_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
@@ -251,9 +270,14 @@ func TestDatascienceNotebookSessionWithConfigDetailsResource_basic(t *testing.T)
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.cpu_baseline", "BASELINE_1_8"),
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.memory_in_gbs", "14"),
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.ocpus", "2"),
-				resource.TestCheckResourceAttrSet(resourceName, "notebook_session_config_details.0.private_endpoint_id"),
-				resource.TestCheckResourceAttrSet(resourceName, "notebook_session_configuration_details.0.private_endpoint_id"),
+				resource.TestCheckResourceAttrSet(resourceName, "notebook_session_config_details.0.subnet_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "notebook_session_configuration_details.0.subnet_id"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.0.port", "2022"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.0.route", "/portmapping/route1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.ssh_users.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.ssh_users.0.pub_key", notebookSessionIngressTestPublicKey),
 				resource.TestCheckResourceAttrSet(resourceName, "project_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
@@ -284,9 +308,14 @@ func TestDatascienceNotebookSessionWithConfigDetailsResource_basic(t *testing.T)
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.cpu_baseline", "BASELINE_1_8"),
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.memory_in_gbs", "14"),
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.0.ocpus", "2"),
-				resource.TestCheckResourceAttrSet(resourceName, "notebook_session_config_details.0.private_endpoint_id"),
 				resource.TestCheckResourceAttr(resourceName, "notebook_session_config_details.0.shape", "VM.Standard.E4.Flex"),
 				resource.TestCheckResourceAttrSet(resourceName, "notebook_session_config_details.0.subnet_id"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.0.port", "3022"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.port_mappings.0.route", "/portmapping/route2"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.ssh_users.#", "1"),
+				resource.TestCheckResourceAttr(resourceName, "notebook_session_ingress_config_details.0.ssh_users.0.pub_key", notebookSessionIngressTestPublicKey),
 				resource.TestCheckResourceAttrSet(resourceName, "project_id"),
 				resource.TestCheckResourceAttrSet(resourceName, "state"),
 				resource.TestCheckResourceAttrSet(resourceName, "time_created"),
@@ -317,6 +346,12 @@ func TestDatascienceNotebookSessionWithConfigDetailsResource_basic(t *testing.T)
 				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_config_details.0.block_storage_size_in_gbs", "100"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_config_details.0.notebook_session_shape_config_details.#", "1"),
 				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_config_details.0.shape", "VM.Standard.E4.Flex"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_ingress_config_details.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_ingress_config_details.0.port_mappings.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_ingress_config_details.0.port_mappings.0.port", "3022"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_ingress_config_details.0.port_mappings.0.route", "/portmapping/route2"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_ingress_config_details.0.ssh_users.#", "1"),
+				resource.TestCheckResourceAttr(singularDatasourceName, "notebook_session_ingress_config_details.0.ssh_users.0.pub_key", notebookSessionIngressTestPublicKey),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "notebook_session_url"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "state"),
 				resource.TestCheckResourceAttrSet(singularDatasourceName, "time_created"),

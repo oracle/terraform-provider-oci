@@ -46,6 +46,8 @@ type ComputeHpcIsland struct {
 
 	// The total number of compute bare metal hosts located in this compute HPC island.
 	TotalComputeBareMetalHostCount *int64 `mandatory:"true" json:"totalComputeBareMetalHostCount"`
+
+	FabricDetails *ComputeHpcIslandFabricDetails `mandatory:"false" json:"fabricDetails"`
 }
 
 func (m ComputeHpcIsland) String() string {

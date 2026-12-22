@@ -1357,7 +1357,7 @@ func (s *ContainerengineNodePoolResourceCrud) UpdateWithContext(ctx context.Cont
 		request.NodeShape = &tmp
 	}
 
-	if nodeShapeConfig, ok := s.D.GetOkExists("node_shape_config"); ok {
+	if nodeShapeConfig, ok := s.D.GetOkExists("node_shape_config"); ok && s.D.HasChange("node_shape_config") {
 		if tmpList := nodeShapeConfig.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "node_shape_config", 0)
 			tmp, err := s.mapToUpdateNodeShapeConfigDetails(fieldKeyFormat)
@@ -1368,7 +1368,7 @@ func (s *ContainerengineNodePoolResourceCrud) UpdateWithContext(ctx context.Cont
 		}
 	}
 
-	if nodeSourceDetails, ok := s.D.GetOkExists("node_source_details"); ok {
+	if nodeSourceDetails, ok := s.D.GetOkExists("node_source_details"); ok && s.D.HasChange("node_source_details") {
 		if tmpList := nodeSourceDetails.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "node_source_details", 0)
 			tmp, err := s.mapToNodeSourceDetails(fieldKeyFormat)

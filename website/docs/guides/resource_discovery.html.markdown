@@ -1257,6 +1257,7 @@ network_firewall
 * oci\_network\_firewall\_network\_firewall\_policy\_decryption\_profile
 * oci\_network\_firewall\_network\_firewall\_policy\_tunnel\_inspection\_rule
 * oci\_network\_firewall\_network\_firewall\_policy\_nat\_rule
+* oci\_network\_firewall\_network\_firewall\_policy\_profile\_url\_filtering
 
 network_load_balancer
 

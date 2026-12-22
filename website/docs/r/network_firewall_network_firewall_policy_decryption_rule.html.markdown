@@ -28,7 +28,10 @@ resource "oci_network_firewall_network_firewall_policy_decryption_rule" "test_ne
 	action = var.network_firewall_policy_decryption_rule_action
 	condition {
 		destination_address = var.network_firewall_policy_decryption_rule_condition_destination_address
+		predefined_url_category = var.network_firewall_policy_decryption_rule_condition_predefined_url_category
+		services = var.network_firewall_policy_decryption_rule_condition_services
 		source_address = var.network_firewall_policy_decryption_rule_condition_source_address
+		url = var.network_firewall_policy_decryption_rule_condition_url
 	}
 	network_firewall_policy_id = oci_network_firewall_network_firewall_policy.test_network_firewall_policy.id
 	#Optional
@@ -53,7 +56,10 @@ The following arguments are supported:
 	* DECRYPT - Matching traffic is decrypted with the specified `secret` according to the specified `decryptionProfile`.
 * `condition` - (Required) (Updatable) Match criteria used in Decryption Rule used on the firewall policy rules.
 	* `destination_address` - (Optional) (Updatable) An array of IP address list names to be evaluated against the traffic destination address.
+	* `predefined_url_category` - (Optional) (Updatable) An array of predefined URL category names to be evaluated against the request URL.
+	* `services` - (Optional) (Updatable) An array of Service List names in the same Network Firewall Policy to be evaluated against the traffic protocol and protocol-specific parameters.
 	* `source_address` - (Optional) (Updatable) An array of IP address list names to be evaluated against the traffic source address.
+	* `url` - (Optional) (Updatable) An array of custom URL List names in the same Network Firewall Policy to be evaluated against the request URL. Predefined URL Lists are not supported and must be rejected during validation.
 * `decryption_profile` - (Required only when action is `DECRYPT`) (Updatable) The name of the decryption profile to use.
 * `secret` - (Required only when action is `DECRYPT`) (Updatable) The name of a mapped secret. Its `type` must match that of the specified decryption profile.
 * `secrets` - (Required only when action is `DECRYPT`) (Updatable) An array of mapped secrets. Its `type` must match that of the specified decryption profile.
@@ -68,6 +74,8 @@ The following arguments are supported:
 ** IMPORTANT **
 Any change to a property that does not support update will force the destruction and recreation of the resource with the new property values
 
+To clear `condition.predefined_url_category`, `condition.url`, or `condition.services`, set the corresponding list to `[]`. The provider sends a JSON null for an empty criterion, as required by the API. Omitting one of these optional computed criteria preserves its existing value in Terraform state.
+
 ## Attributes Reference
 
 The following attributes are exported:
@@ -77,7 +85,10 @@ The following attributes are exported:
 	* DECRYPT - Matching traffic is decrypted with the specified `secret` according to the specified `decryptionProfile`. 
 * `condition` - Match criteria used in Decryption Rule used on the firewall policy rules.
 	* `destination_address` - An array of address list names to be evaluated against the traffic destination address.
+	* `predefined_url_category` - An array of predefined URL category names to be evaluated against the request URL.
+	* `services` - An array of Service List names in the same Network Firewall Policy to be evaluated against the traffic protocol and protocol-specific parameters.
 	* `source_address` - An array of address list names to be evaluated against the traffic source address.
+	* `url` - An array of custom URL List names in the same Network Firewall Policy to be evaluated against the request URL. Predefined URL Lists are not supported and must be rejected during validation.
 * `decryption_profile` - The name of the decryption profile to use.
 * `description` - The description of the decryption rule. This field can be used to add additional info.
 * `secret` - The name of a mapped secret. Its `type` must match that of the specified decryption profile.

@@ -47,6 +47,24 @@ type AddServiceDetails struct {
 
 	// OKE Details if oke is included in services to be added.
 	Oke []OkeDetail `mandatory:"false" json:"oke"`
+
+	// Managed Kafka cluster details if managedkafka is included in the services to be added.
+	Managedkafka []ManagedKafkaDetail `mandatory:"false" json:"managedkafka"`
+
+	// Data Integration Details if Data Integration is included in services to be added.
+	Dataintegration []DataIntegrationDetail `mandatory:"false" json:"dataintegration"`
+
+	// Enterprise AI details if enterpriseai is included in services to be added.
+	Enterpriseai []EnterpriseAiDetail `mandatory:"false" json:"enterpriseai"`
+
+	// OpenSearch details if opensearch is included in services to be added.
+	Opensearch []OpenSearchDetail `mandatory:"false" json:"opensearch"`
+
+	// PostgreSql DB System details if postgresql is included in the services to be added.
+	Postgresql []PostgreSqlDbSystemDetail `mandatory:"false" json:"postgresql"`
+
+	// OCI Cache details if CACHE is included in services to be added.
+	Cache []CacheServiceDetail `mandatory:"false" json:"cache"`
 }
 
 func (m AddServiceDetails) String() string {

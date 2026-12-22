@@ -46,6 +46,10 @@ The following attributes are exported:
 
 * `items` - The list of compute HPC islands.
 	* `compute_capacity_topology_id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the compute capacity topology.
+	* `fabric_details` - RDMA fabric configuration for a compute HPC island. Terraform returns an empty list when the API omits fabric details. For partially populated fabric details, Terraform uses an empty string for unknown `fabric_type`, `false` for unknown `is_ipv6enabled`, and `0` for unknown `planes`. If all three attributes are unknown, Terraform returns `null` for each. An explicit `false` or `0` in the API response produces the same Terraform value.
+		* `fabric_type` - The RDMA fabric type. Example: `GFAB`.
+		* `is_ipv6enabled` - Whether the RDMA fabric uses IPv6. VNIC addressing is configured separately.
+		* `planes` - The number of RDMA fabric planes. A zero returned by the API indicates a fabric without multiple planes.
 	* `id` - The [OCID](https://docs.cloud.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the compute HPC island.
 	* `state` - The current state of the compute HPC island.
 	* `time_created` - The date and time that the compute HPC island was created, in the format defined by [RFC3339](https://tools.ietf.org/html/rfc3339).  Example: `2016-08-25T21:10:29.600Z` 

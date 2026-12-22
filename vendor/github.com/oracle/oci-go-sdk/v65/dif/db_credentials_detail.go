@@ -15,10 +15,10 @@ import (
 	"strings"
 )
 
-// DbCredentialsDetail DB credentials for ADB connection.
+// DbCredentialsDetail Database credentials for ADB and PostgreSQL artifact deployment connections.
 type DbCredentialsDetail struct {
 
-	// Username for ADB to be created or updated.
+	// Database username associated with the Vault secret.
 	UserName *string `mandatory:"true" json:"userName"`
 
 	// Vault secret OCID containing the corresponding user password.

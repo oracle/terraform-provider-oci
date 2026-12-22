@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,11 +17,13 @@ import (
 	"github.com/oracle/terraform-provider-oci/internal/tfresource"
 	"github.com/oracle/terraform-provider-oci/internal/utils"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/oracle/oci-go-sdk/v65/common"
 	oci_email "github.com/oracle/oci-go-sdk/v65/email"
+	oci_identity "github.com/oracle/oci-go-sdk/v65/identity"
 
 	"github.com/oracle/terraform-provider-oci/httpreplay"
 	emailpkg "github.com/oracle/terraform-provider-oci/internal/service/email"
@@ -223,12 +226,232 @@ func TestEmailSenderResource_basic(t *testing.T) {
 		},
 		// verify resource import
 		{
-			Config:                  config + EmailSenderRequiredOnlyResource,
+			Config:                  config + compartmentIdVariableStr + EmailSenderRequiredOnlyResource,
 			ImportState:             true,
 			ImportStateVerify:       true,
 			ImportStateVerifyIgnore: []string{},
 			ResourceName:            resourceName,
 		},
+	})
+}
+
+// issue-routing-tag: email/default
+func TestEmailSenderResource_compartmentIsolation(t *testing.T) {
+	httpreplay.SetScenario("TestEmailSenderResource_compartmentIsolation")
+	defer httpreplay.SaveScenario()
+
+	compartmentA := utils.GetEnvSettingWithBlankDefault("compartment_ocid")
+	compartmentB := utils.GetEnvSettingWithBlankDefault("compartment_id_for_update")
+	if compartmentA == "" || compartmentB == "" || compartmentA == compartmentB {
+		t.Skip("compartment isolation requires distinct compartment_ocid and compartment_id_for_update values")
+	}
+
+	// Both domains deliberately have the same name. Domain OCIDs must isolate their senders.
+	domainName := fmt.Sprintf("tf-cied-%d.email.ap-mumbai-1.oci.oc-test.com", time.Now().UnixNano())
+	base := acctest.ProviderTestConfig() + fmt.Sprintf(`
+resource "oci_email_email_domain" "isolation_a" {
+  compartment_id = %q
+  name = %q
+}
+resource "oci_email_email_domain" "isolation_b" {
+  compartment_id = %q
+  name = %q
+}
+resource "oci_email_sender" "isolation_b" {
+  compartment_id = %q
+  email_address = %q
+  email_domain_id = oci_email_email_domain.isolation_b.id
+}
+`, compartmentA, domainName, compartmentB, domainName, compartmentB, "sender-b@"+domainName)
+
+	configuration := func(domain string) string {
+		config := base + fmt.Sprintf(`
+resource "oci_email_sender" "isolation_a" {
+  compartment_id = %q
+  email_address = %q
+  email_domain_id = oci_email_email_domain.%s.id
+}
+data "oci_email_sender" "isolation_a" {
+  sender_id = oci_email_sender.isolation_a.id
+}
+`, compartmentA, "sender-a@"+domainName, domain)
+		for _, query := range []struct{ name, compartment, domain string }{
+			{"a_a", compartmentA, "isolation_a"},
+			{"a_b", compartmentA, "isolation_b"},
+			{"b_a", compartmentB, "isolation_a"},
+			{"b_b", compartmentB, "isolation_b"},
+		} {
+			// Do not add client-side ID filters or email-address filters: they can hide leakage.
+			config += fmt.Sprintf(`
+data "oci_email_senders" "%s" {
+  compartment_id = %q
+  email_domain_id = oci_email_email_domain.%s.id
+  depends_on = [oci_email_sender.isolation_a, oci_email_sender.isolation_b]
+}
+`, query.name, query.compartment, query.domain)
+		}
+		return config
+	}
+
+	// A cross-tenancy run cannot establish compartment isolation within one tenancy.
+	checkSameTenancy := func(_ *terraform.State) error {
+		client := acctest.TestAccProvider.Meta().(*tf_client.OracleClients).IdentityClient()
+		for _, compartment := range []string{compartmentA, compartmentB} {
+			parent := compartment
+			seen := map[string]bool{}
+			for !strings.HasPrefix(parent, "ocid1.tenancy.") {
+				if parent == "" || seen[parent] {
+					return fmt.Errorf("cannot resolve tenancy for compartment %s", compartment)
+				}
+				seen[parent] = true
+				response, err := client.GetCompartment(context.Background(), oci_identity.GetCompartmentRequest{CompartmentId: &parent})
+				if err != nil {
+					return fmt.Errorf("cannot verify isolation compartment tenancy: %w", err)
+				}
+				if response.CompartmentId == nil {
+					return fmt.Errorf("missing parent for isolation compartment %s", parent)
+				}
+				parent = *response.CompartmentId
+			}
+			if parent != acctest.GetTenancyOcid() {
+				return fmt.Errorf("isolation compartment %s must belong to configured test tenancy %s, got %s", compartment, acctest.GetTenancyOcid(), parent)
+			}
+		}
+		return nil
+	}
+
+	var senderID string
+	checks := func(domain, populated, empty string) resource.TestCheckFunc {
+		return resource.ComposeAggregateTestCheckFunc(
+			resource.TestCheckResourceAttrPair("oci_email_sender.isolation_a", "email_domain_id", "oci_email_email_domain."+domain, "id"),
+			resource.TestCheckResourceAttrPair("data.oci_email_sender.isolation_a", "email_domain_id", "oci_email_email_domain."+domain, "id"),
+			resource.TestCheckResourceAttr("oci_email_sender.isolation_a", "compartment_id", compartmentA),
+			resource.TestCheckResourceAttr("data.oci_email_senders."+populated, "senders.#", "1"),
+			resource.TestCheckResourceAttrPair("data.oci_email_senders."+populated, "senders.0.id", "oci_email_sender.isolation_a", "id"),
+			resource.TestCheckResourceAttrPair("data.oci_email_senders."+populated, "senders.0.email_domain_id", "oci_email_email_domain."+domain, "id"),
+			resource.TestCheckResourceAttr("data.oci_email_senders."+empty, "senders.#", "0"),
+			resource.TestCheckResourceAttr("data.oci_email_senders.b_a", "senders.#", "0"),
+			resource.TestCheckResourceAttr("data.oci_email_senders.b_b", "senders.#", "1"),
+			resource.TestCheckResourceAttrPair("data.oci_email_senders.b_b", "senders.0.id", "oci_email_sender.isolation_b", "id"),
+			resource.TestCheckResourceAttrPair("data.oci_email_senders.b_b", "senders.0.email_domain_id", "oci_email_email_domain.isolation_b", "id"),
+			func(s *terraform.State) error {
+				id, err := acctest.FromInstanceState(s, "oci_email_sender.isolation_a", "id")
+				if err != nil {
+					return err
+				}
+				if senderID != "" && senderID != id {
+					return fmt.Errorf("sender was recreated when its email_domain_id changed")
+				}
+				senderID = id
+				return nil
+			},
+		)
+	}
+
+	const senderResource = "oci_email_sender.isolation_a"
+	const domainResource = "oci_email_email_domain.isolation_a"
+	// First prove automatic association without configuring email_domain_id.
+	senderConfig := acctest.ProviderTestConfig() + fmt.Sprintf(`
+resource "oci_email_sender" "isolation_a" {
+  compartment_id = %q
+  email_address = %q
+}
+`, compartmentA, "sender-a@"+domainName)
+	domainConfig := senderConfig + fmt.Sprintf(`
+resource "oci_email_email_domain" "isolation_a" {
+  compartment_id = %q
+  name = %q
+}
+`, compartmentA, domainName)
+
+	acctest.ResourceTest(t, testAccCheckEmailSenderDestroy, []resource.TestStep{
+		{
+			Config: senderConfig,
+			Check: resource.ComposeAggregateTestCheckFunc(
+				checkSameTenancy,
+				resource.TestCheckResourceAttr(senderResource, "state", "ACTIVE"),
+				func(s *terraform.State) error {
+					var err error
+					senderID, err = acctest.FromInstanceState(s, senderResource, "id")
+					if err != nil {
+						return err
+					}
+					client := acctest.TestAccProvider.Meta().(*tf_client.OracleClients).EmailClient()
+					response, err := client.GetSender(context.Background(), oci_email.GetSenderRequest{SenderId: common.String(senderID)})
+					if err != nil {
+						return err
+					}
+					if response.LifecycleState != oci_email.SenderLifecycleStateActive {
+						return fmt.Errorf("sender must be ACTIVE before creating domain, got %s", response.LifecycleState)
+					}
+					if response.EmailDomainId != nil && *response.EmailDomainId != "" {
+						return fmt.Errorf("sender already has domain association %s before domain creation", *response.EmailDomainId)
+					}
+					return nil
+				},
+			),
+		},
+		{
+			Config: domainConfig,
+			Check: func(s *terraform.State) error {
+				id, err := acctest.FromInstanceState(s, senderResource, "id")
+				if err != nil {
+					return err
+				}
+				if id != senderID {
+					return fmt.Errorf("sender was recreated during domain creation")
+				}
+				domainID, err := acctest.FromInstanceState(s, domainResource, "id")
+				if err != nil {
+					return err
+				}
+				client := acctest.TestAccProvider.Meta().(*tf_client.OracleClients).EmailClient()
+				wait := &retry.StateChangeConf{
+					Pending: []string{"WAITING"}, Target: []string{"ASSOCIATED"},
+					Timeout: 5 * time.Minute, MinTimeout: 5 * time.Second,
+					Refresh: func() (interface{}, string, error) {
+						response, err := client.GetSender(context.Background(), oci_email.GetSenderRequest{SenderId: common.String(senderID)})
+						if err != nil {
+							return nil, "", err
+						}
+						if response.EmailDomainId != nil && *response.EmailDomainId == domainID && response.LifecycleState == oci_email.SenderLifecycleStateActive {
+							return response.Sender, "ASSOCIATED", nil
+						}
+						return response.Sender, "WAITING", nil
+					},
+				}
+				_, err = wait.WaitForStateContext(context.Background())
+				return err
+			},
+		},
+		{
+			// Association is already verified. This dependency only orders cleanup.
+			Config: strings.Replace(domainConfig, `resource "oci_email_sender" "isolation_a" {`, `resource "oci_email_sender" "isolation_a" {
+  depends_on = [oci_email_email_domain.isolation_a]`, 1) + `
+data "oci_email_sender" "isolation_a" {
+  sender_id = oci_email_sender.isolation_a.id
+}
+`,
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttrPair(senderResource, "email_domain_id", domainResource, "id"),
+				resource.TestCheckResourceAttrPair("data.oci_email_sender.isolation_a", "email_domain_id", domainResource, "id"),
+				func(s *terraform.State) error {
+					id, err := acctest.FromInstanceState(s, senderResource, "id")
+					if err != nil {
+						return err
+					}
+					if id != senderID {
+						return fmt.Errorf("sender was recreated after automatic domain association")
+					}
+					return nil
+				},
+			),
+		},
+		// Continue with same-name domains in both compartments and explicit association updates.
+		{Config: configuration("isolation_a"), Check: resource.ComposeAggregateTestCheckFunc(checkSameTenancy, checks("isolation_a", "a_a", "a_b"))},
+		{Config: configuration("isolation_b"), Check: checks("isolation_b", "a_b", "a_a")},
+		{Config: configuration("isolation_a"), Check: checks("isolation_a", "a_a", "a_b")},
+		{ResourceName: "oci_email_sender.isolation_a", ImportState: true, ImportStateVerify: true},
 	})
 }
 

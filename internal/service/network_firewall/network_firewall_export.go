@@ -21,6 +21,7 @@ func init() {
 	exportNetworkFirewallNetworkFirewallPolicyDecryptionProfileHints.GetIdFn = getNetworkFirewallNetworkFirewallPolicyDecryptionProfileId
 	exportNetworkFirewallNetworkFirewallPolicyTunnelInspectionRuleHints.GetIdFn = getNetworkFirewallNetworkFirewallPolicyTunnelInspectionRuleId
 	exportNetworkFirewallNetworkFirewallPolicyNatRuleHints.GetIdFn = getNetworkFirewallNetworkFirewallPolicyNatRuleId
+	exportNetworkFirewallNetworkFirewallPolicyProfileUrlFilteringHints.GetIdFn = getNetworkFirewallNetworkFirewallPolicyProfileUrlFilteringId
 	tf_export.RegisterCompartmentGraphs("network_firewall", networkFirewallResourceGraph)
 }
 
@@ -159,6 +160,16 @@ func getNetworkFirewallNetworkFirewallPolicyNatRuleId(resource *tf_export.OCIRes
 	return GetNetworkFirewallPolicyNatRuleCompositeId(natRuleName, networkFirewallPolicyId), nil
 }
 
+func getNetworkFirewallNetworkFirewallPolicyProfileUrlFilteringId(resource *tf_export.OCIResource) (string, error) {
+
+	networkFirewallPolicyId := resource.Parent.Id
+	name, ok := resource.SourceAttributes["name"].(string)
+	if !ok {
+		return "", fmt.Errorf("[ERROR] unable to find name for NetworkFirewall NetworkFirewallPolicyProfileUrlFiltering")
+	}
+	return GetNetworkFirewallPolicyProfileUrlFilteringCompositeId(name, networkFirewallPolicyId), nil
+}
+
 // Hints for discovering and exporting this resource to configuration and state files
 var exportNetworkFirewallNetworkFirewallPolicyHints = &tf_export.TerraformResourceHints{
 	ResourceClass:          "oci_network_firewall_network_firewall_policy",
@@ -294,6 +305,15 @@ var exportNetworkFirewallNetworkFirewallPolicyNatRuleHints = &tf_export.Terrafor
 	RequireResourceRefresh: true,
 }
 
+var exportNetworkFirewallNetworkFirewallPolicyProfileUrlFilteringHints = &tf_export.TerraformResourceHints{
+	ResourceClass:          "oci_network_firewall_network_firewall_policy_profile_url_filtering",
+	DatasourceClass:        "oci_network_firewall_network_firewall_policy_profile_url_filterings",
+	DatasourceItemsAttr:    "url_filtering_profile_summary_collection",
+	IsDatasourceCollection: true,
+	ResourceAbbreviation:   "network_firewall_policy_profile_url_filtering",
+	RequireResourceRefresh: true,
+}
+
 var networkFirewallResourceGraph = tf_export.TerraformResourceGraph{
 	"oci_identity_compartment": {
 		{TerraformResourceHints: exportNetworkFirewallNetworkFirewallPolicyHints},
@@ -338,6 +358,12 @@ var networkFirewallResourceGraph = tf_export.TerraformResourceGraph{
 		},
 		{
 			TerraformResourceHints: exportNetworkFirewallNetworkFirewallPolicyNatRuleHints,
+			DatasourceQueryParams: map[string]string{
+				"network_firewall_policy_id": "id",
+			},
+		},
+		{
+			TerraformResourceHints: exportNetworkFirewallNetworkFirewallPolicyProfileUrlFilteringHints,
 			DatasourceQueryParams: map[string]string{
 				"network_firewall_policy_id": "id",
 			},

@@ -47,6 +47,8 @@ type AdbDetail struct {
 
 	// If true then subnetId should not be provided.
 	IsPublic *bool `mandatory:"false" json:"isPublic"`
+
+	ExternalDataLake *AdbReference `mandatory:"false" json:"externalDataLake"`
 }
 
 func (m AdbDetail) String() string {

@@ -45,15 +45,20 @@ resource "oci_network_firewall_network_firewall_policy_decryption_rule" "test_ne
   #Required
   name                       = var.network_firewall_policy_decryption_rule_name_no_decrypt
   network_firewall_policy_id = oci_network_firewall_network_firewall_policy.test_network_firewall_policy.id
-  action = var.network_firewall_policy_decryption_rule_action_no_decrypt
+  action                     = var.network_firewall_policy_decryption_rule_action_no_decrypt
   condition {
 
     #Optional
     destination_address = [oci_network_firewall_network_firewall_policy_address_list.test_network_firewall_policy_address_list_ip.name]
     source_address      = [oci_network_firewall_network_firewall_policy_address_list.test_network_firewall_policy_address_list_fqdn.name]
+    # Optional: service/custom URL lists must belong to this policy.
+    services                = [oci_network_firewall_network_firewall_policy_service_list.test_network_firewall_policy_service_list.name]
+    url                     = [oci_network_firewall_network_firewall_policy_url_list.test_network_firewall_policy_url_list.name]
+    predefined_url_category = ["adult"]
+    # Set a criterion to [] to clear it; omission retains a value already in state.
   }
   #Optional
-  description           = "A decryption rule with no decryption"
+  description = "A decryption rule with no decryption"
   position {
     # Optional - Either 'after_rule' or 'before_rule' parameter should be set. This should be set only if there is an existing rule before this.
     # after_rule  = var.network_firewall_policy_decryption_rule_position_after_rule
@@ -65,12 +70,17 @@ resource "oci_network_firewall_network_firewall_policy_decryption_rule" "test_ne
   #Required
   name                       = var.network_firewall_policy_decryption_rule_name_decrypt
   network_firewall_policy_id = oci_network_firewall_network_firewall_policy.test_network_firewall_policy.id
-  action = var.network_firewall_policy_decryption_rule_action_decrypt
+  action                     = var.network_firewall_policy_decryption_rule_action_decrypt
   condition {
 
     #Optional
     destination_address = [oci_network_firewall_network_firewall_policy_address_list.test_network_firewall_policy_address_list_ip.name]
     source_address      = [oci_network_firewall_network_firewall_policy_address_list.test_network_firewall_policy_address_list_fqdn.name]
+    # Optional: service/custom URL lists must belong to this policy.
+    services                = [oci_network_firewall_network_firewall_policy_service_list.test_network_firewall_policy_service_list.name]
+    url                     = [oci_network_firewall_network_firewall_policy_url_list.test_network_firewall_policy_url_list.name]
+    predefined_url_category = ["adult"]
+    # Set a criterion to [] to clear it; omission retains a value already in state.
   }
   #Required when action is chosen as "DECRYPT"
   decryption_profile = oci_network_firewall_network_firewall_policy_decryption_profile.test_network_firewall_policy_decryption_profile_inbound_inspection.name

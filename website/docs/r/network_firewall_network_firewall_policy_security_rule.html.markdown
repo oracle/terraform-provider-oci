@@ -38,6 +38,10 @@ resource "oci_network_firewall_network_firewall_policy_security_rule" "test_netw
 	#Optional
 	description = var.network_firewall_policy_security_rule_description
 	inspection = var.network_firewall_policy_security_rule_inspection
+	inspection_profiles {
+		#Required
+		url_filtering_profile_name = oci_network_firewall_network_firewall_policy_profile_url_filtering.test_network_firewall_policy_profile_url_filtering.name
+	}
 	position {
 
 		#Optional
@@ -65,7 +69,9 @@ The following arguments are supported:
 * `description` - (Optional) (Updatable) The description of the security rule. This field can be used to add additional info.
 * `inspection` - (Required only when action is `INSPECT`) (Updatable) Type of inspection to affect the traffic flow.
 	* INTRUSION_DETECTION - Intrusion detection.
-	* INTRUSION_PREVENTION - Intrusion detection and prevention. Traffic classified as potentially malicious will be rejected as described in `type`. 
+	* INTRUSION_PREVENTION - Intrusion detection and prevention. Traffic classified as potentially malicious will be rejected as described in `type`.
+* `inspection_profiles` - (Optional) (Updatable) Inspection profiles to apply after a Security Rule matches traffic. Inspection profiles are supported only when the rule `action` is ALLOW, or when the rule `action` is INSPECT and `inspection` is INTRUSION_DETECTION or INTRUSION_PREVENTION. The service rejects inspection profiles for DROP, REJECT, or incompatible inspection settings.
+	* `url_filtering_profile_name` - (Required) (Updatable) Name of a URL filtering profile in the same Network Firewall Policy.
 * `name` - (Required) Name for the Security rule, must be unique within the policy.
 * `network_firewall_policy_id` - (Required) Unique Network Firewall Policy identifier
 * `position` - (Optional) (Updatable) An object which defines the position of the rule. Only one of the following position references should be provided.
@@ -75,6 +81,8 @@ The following arguments are supported:
 
 ** IMPORTANT **
 Any change to a property that does not support update will force the destruction and recreation of the resource with the new property values
+
+Set `inspection_profiles = []` to remove the attached URL filtering profile. At most one profile can be attached. Omitting this computed optional attribute preserves the existing attachment.
 
 ## Attributes Reference
 
@@ -95,6 +103,8 @@ The following attributes are exported:
 * `inspection` - Type of inspection to affect the traffic flow. This is only applicable if action is INSPECT.
 	* INTRUSION_DETECTION - Intrusion Detection.
 	* INTRUSION_PREVENTION - Intrusion Detection and Prevention. Traffic classified as potentially malicious will be rejected as described in `type`. 
+* `inspection_profiles` - Inspection profiles to apply after a Security Rule matches traffic. Inspection profiles are supported only when the rule `action` is ALLOW, or when the rule `action` is INSPECT and `inspection` is INTRUSION_DETECTION or INTRUSION_PREVENTION. The service rejects inspection profiles for DROP, REJECT, or incompatible inspection settings.
+	* `url_filtering_profile_name` - Name of a URL filtering profile in the same Network Firewall Policy.
 * `name` - Name for the security rule, must be unique within the policy.
 * `parent_resource_id` - OCID of the Network Firewall Policy this security rule belongs to.
 * `position` - An object which defines the position of the rule.

@@ -209,6 +209,47 @@ func DatascienceNotebookSessionResource() *schema.Resource {
 					},
 				},
 			},
+			"notebook_session_ingress_config_details": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				MaxItems: 1,
+				MinItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"port_mappings": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"port": {
+										Type:     schema.TypeInt,
+										Required: true,
+									},
+									"route": {
+										Type:     schema.TypeString,
+										Required: true,
+									},
+								},
+							},
+						},
+						"ssh_users": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"pub_key": {
+										Type:     schema.TypeString,
+										Required: true,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"notebook_session_runtime_config_details": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -520,6 +561,17 @@ func (s *DatascienceNotebookSessionResourceCrud) Create() error {
 		}
 	}
 
+	if notebookSessionIngressConfigDetails, ok := s.D.GetOkExists("notebook_session_ingress_config_details"); ok {
+		if tmpList := notebookSessionIngressConfigDetails.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "notebook_session_ingress_config_details", 0)
+			tmp, err := s.mapToNotebookSessionIngressConfigDetails(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.NotebookSessionIngressConfigDetails = &tmp
+		}
+	}
+
 	if notebookSessionRuntimeConfigDetails, ok := s.D.GetOkExists("notebook_session_runtime_config_details"); ok {
 		if tmpList := notebookSessionRuntimeConfigDetails.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "notebook_session_runtime_config_details", 0)
@@ -624,6 +676,17 @@ func (s *DatascienceNotebookSessionResourceCrud) Update() error {
 	tmp := s.D.Id()
 	request.NotebookSessionId = &tmp
 
+	if notebookSessionIngressConfigDetails, ok := s.D.GetOkExists("notebook_session_ingress_config_details"); ok {
+		if tmpList := notebookSessionIngressConfigDetails.([]interface{}); len(tmpList) > 0 {
+			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "notebook_session_ingress_config_details", 0)
+			tmp, err := s.mapToNotebookSessionIngressConfigDetails(fieldKeyFormat)
+			if err != nil {
+				return err
+			}
+			request.NotebookSessionIngressConfigDetails = &tmp
+		}
+	}
+
 	if notebookSessionRuntimeConfigDetails, ok := s.D.GetOkExists("notebook_session_runtime_config_details"); ok {
 		if tmpList := notebookSessionRuntimeConfigDetails.([]interface{}); len(tmpList) > 0 {
 			fieldKeyFormat := fmt.Sprintf("%s.%d.%%s", "notebook_session_runtime_config_details", 0)
@@ -708,6 +771,12 @@ func (s *DatascienceNotebookSessionResourceCrud) SetData() error {
 		s.D.Set("notebook_session_configuration_details", []interface{}{NotebookSessionConfigurationDetailsToMap(s.Res.NotebookSessionConfigurationDetails)})
 	} else {
 		s.D.Set("notebook_session_configuration_details", nil)
+	}
+
+	if s.Res.NotebookSessionIngressConfigDetails != nil {
+		s.D.Set("notebook_session_ingress_config_details", []interface{}{NotebookSessionIngressConfigDetailsToMap(s.Res.NotebookSessionIngressConfigDetails)})
+	} else {
+		s.D.Set("notebook_session_ingress_config_details", nil)
 	}
 
 	if s.Res.NotebookSessionRuntimeConfigDetails != nil {
@@ -939,6 +1008,64 @@ func NotebookSessionGitRepoConfigDetailsToMap(obj oci_datascience.NotebookSessio
 	return result
 }
 
+func (s *DatascienceNotebookSessionResourceCrud) mapToNotebookSessionIngressConfigDetails(fieldKeyFormat string) (oci_datascience.NotebookSessionIngressConfigDetails, error) {
+	result := oci_datascience.NotebookSessionIngressConfigDetails{}
+
+	if portMappings, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "port_mappings")); ok {
+		interfaces := portMappings.([]interface{})
+		tmp := make([]oci_datascience.PortMapping, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "port_mappings"), stateDataIndex)
+			converted, err := s.mapToPortMapping(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "port_mappings")) {
+			result.PortMappings = tmp
+		}
+	}
+
+	if sshUsers, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "ssh_users")); ok {
+		interfaces := sshUsers.([]interface{})
+		tmp := make([]oci_datascience.SshUser, len(interfaces))
+		for i := range interfaces {
+			stateDataIndex := i
+			fieldKeyFormatNextLevel := fmt.Sprintf("%s.%d.%%s", fmt.Sprintf(fieldKeyFormat, "ssh_users"), stateDataIndex)
+			converted, err := s.mapToSshUser(fieldKeyFormatNextLevel)
+			if err != nil {
+				return result, err
+			}
+			tmp[i] = converted
+		}
+		if len(tmp) != 0 || s.D.HasChange(fmt.Sprintf(fieldKeyFormat, "ssh_users")) {
+			result.SshUsers = tmp
+		}
+	}
+
+	return result, nil
+}
+
+func NotebookSessionIngressConfigDetailsToMap(obj *oci_datascience.NotebookSessionIngressConfigDetails) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	portMappings := []interface{}{}
+	for _, item := range obj.PortMappings {
+		portMappings = append(portMappings, PortMappingToMap(item))
+	}
+	result["port_mappings"] = portMappings
+
+	sshUsers := []interface{}{}
+	for _, item := range obj.SshUsers {
+		sshUsers = append(sshUsers, SshUserToMap(item))
+	}
+	result["ssh_users"] = sshUsers
+
+	return result
+}
+
 func (s *DatascienceNotebookSessionResourceCrud) mapToNotebookSessionRuntimeConfigDetails(fieldKeyFormat string) (oci_datascience.NotebookSessionRuntimeConfigDetails, error) {
 	result := oci_datascience.NotebookSessionRuntimeConfigDetails{}
 
@@ -1003,6 +1130,57 @@ func NotebookSessionShapeConfigDetailsToMap(obj *oci_datascience.NotebookSession
 
 	if obj.Ocpus != nil {
 		result["ocpus"] = float32(*obj.Ocpus)
+	}
+
+	return result
+}
+
+func (s *DatascienceNotebookSessionResourceCrud) mapToPortMapping(fieldKeyFormat string) (oci_datascience.PortMapping, error) {
+	result := oci_datascience.PortMapping{}
+
+	if port, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "port")); ok {
+		tmp := port.(int)
+		result.Port = &tmp
+	}
+
+	if route, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "route")); ok {
+		tmp := route.(string)
+		result.Route = &tmp
+	}
+
+	return result, nil
+}
+
+func PortMappingToMap(obj oci_datascience.PortMapping) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.Port != nil {
+		result["port"] = int(*obj.Port)
+	}
+
+	if obj.Route != nil {
+		result["route"] = string(*obj.Route)
+	}
+
+	return result
+}
+
+func (s *DatascienceNotebookSessionResourceCrud) mapToSshUser(fieldKeyFormat string) (oci_datascience.SshUser, error) {
+	result := oci_datascience.SshUser{}
+
+	if pubKey, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "pub_key")); ok {
+		tmp := pubKey.(string)
+		result.PubKey = &tmp
+	}
+
+	return result, nil
+}
+
+func SshUserToMap(obj oci_datascience.SshUser) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.PubKey != nil {
+		result["pub_key"] = string(*obj.PubKey)
 	}
 
 	return result

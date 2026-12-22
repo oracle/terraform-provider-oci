@@ -50,7 +50,10 @@ The following attributes are exported:
 	* DECRYPT - Matching traffic is decrypted with the specified `secret` according to the specified `decryptionProfile`. 
 * `condition` - Match criteria used in Decryption Rule used on the firewall policy rules.
 	* `destination_address` - An array of address list names to be evaluated against the traffic destination address.
+	* `predefined_url_category` - An array of predefined URL category names to be evaluated against the request URL.
+	* `services` - An array of Service List names in the same Network Firewall Policy to be evaluated against the traffic protocol and protocol-specific parameters.
 	* `source_address` - An array of address list names to be evaluated against the traffic source address.
+	* `url` - An array of custom URL List names in the same Network Firewall Policy to be evaluated against the request URL. Predefined URL Lists are not supported and must be rejected during validation.
 * `decryption_profile` - The name of the decryption profile to use.
 * `description` - The description of the decryption rule. This field can be used to add additional info.
 * `name` - Name for the decryption rule, must be unique within the policy.

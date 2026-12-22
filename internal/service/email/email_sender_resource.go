@@ -44,6 +44,11 @@ func EmailSenderResource() *schema.Resource {
 				DiffSuppressFunc: tfresource.DefinedTagsDiffSuppressFunction,
 				Elem:             schema.TypeString,
 			},
+			"email_domain_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 			"email_ip_pool_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -57,10 +62,6 @@ func EmailSenderResource() *schema.Resource {
 			},
 
 			// Computed
-			"email_domain_id": {
-				Type:     schema.TypeString,
-				Computed: true,
-			},
 			"is_spf": {
 				Type:     schema.TypeBool,
 				Computed: true,
@@ -206,6 +207,11 @@ func (s *EmailSenderResourceCrud) Create() error {
 		request.EmailAddress = &tmp
 	}
 
+	if emailDomainId, ok := s.D.GetOkExists("email_domain_id"); ok {
+		tmp := emailDomainId.(string)
+		request.EmailDomainId = &tmp
+	}
+
 	if emailIpPoolId, ok := s.D.GetOkExists("email_ip_pool_id"); ok {
 		tmp := emailIpPoolId.(string)
 		request.EmailIpPoolId = &tmp
@@ -261,6 +267,11 @@ func (s *EmailSenderResourceCrud) Update() error {
 			return err
 		}
 		request.DefinedTags = convertedDefinedTags
+	}
+
+	if emailDomainId, ok := s.D.GetOkExists("email_domain_id"); ok {
+		tmp := emailDomainId.(string)
+		request.EmailDomainId = &tmp
 	}
 
 	if emailIpPoolId, ok := s.D.GetOkExists("email_ip_pool_id"); ok {

@@ -38,6 +38,7 @@ The following attributes are exported:
 * `name` - Unique name identifier for the URL list.
 * `parent_resource_id` - OCID of the Network Firewall Policy this URL List belongs to.
 * `total_urls` - Total count of URLs in the URL List
+* `type` - Type of URL list. Individual URL list operations return CUSTOM; PREDEFINED entries are available only through ListUrlLists.
 * `urls` - List of urls.
 	* `pattern` - A string consisting of a concatenation of optional host component and optional path component. The host component may start with `*.` to match the case-insensitive domain and all its subdomains. The path component must start with a `/`, and may end with `*` to match all paths of which it is a case-sensitive prefix. A missing host component matches all request domains, and a missing path component matches all request paths. An empty value matches all requests. 
 	* `type` - The type of pattern.

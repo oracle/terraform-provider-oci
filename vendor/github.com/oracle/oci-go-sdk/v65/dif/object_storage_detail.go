@@ -29,6 +29,8 @@ type ObjectStorageDetail struct {
 
 	// It sets the auto-tiering status on the bucket.Allowed values are "DISABLED" / "INFREQUENTACCESS"
 	AutoTiering AutoTieringEnum `mandatory:"false" json:"autoTiering,omitempty"`
+
+	ExternalDataLake *BucketReference `mandatory:"false" json:"externalDataLake"`
 }
 
 func (m ObjectStorageDetail) String() string {

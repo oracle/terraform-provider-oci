@@ -44,6 +44,11 @@ type QueueSummary struct {
 	// Any additional details about the current state of the queue.
 	LifecycleDetails *string `mandatory:"false" json:"lifecycleDetails"`
 
+	// The queue type.
+	QueueType QueueTypeEnum `mandatory:"false" json:"queueType,omitempty"`
+
+	FifoConfig *FifoQueueConfig `mandatory:"false" json:"fifoConfig"`
+
 	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
 	// Example: `{"bar-key": "value"}`
 	FreeformTags map[string]string `mandatory:"false" json:"freeformTags"`
@@ -56,7 +61,8 @@ type QueueSummary struct {
 	// Example: `{"orcl-cloud": {"free-tier-retained": "true"}}`
 	SystemTags map[string]map[string]interface{} `mandatory:"false" json:"systemTags"`
 
-	// The list of capabilities enabled on the queue
+	// The list of capabilities enabled on the queue.
+	// FIFO queues do not support the CONSUMER_GROUPS capability.
 	Capabilities []QueueCapabilityEnum `mandatory:"false" json:"capabilities,omitempty"`
 }
 
@@ -73,6 +79,9 @@ func (m QueueSummary) ValidateEnumValue() (bool, error) {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for LifecycleState: %s. Supported values are: %s.", m.LifecycleState, strings.Join(GetQueueLifecycleStateEnumStringValues(), ",")))
 	}
 
+	if _, ok := GetMappingQueueTypeEnum(string(m.QueueType)); !ok && m.QueueType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for QueueType: %s. Supported values are: %s.", m.QueueType, strings.Join(GetQueueTypeEnumStringValues(), ",")))
+	}
 	for _, val := range m.Capabilities {
 		if _, ok := GetMappingQueueCapabilityEnum(string(val)); !ok && val != "" {
 			errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for Capabilities: %s. Supported values are: %s.", val, strings.Join(GetQueueCapabilityEnumStringValues(), ",")))

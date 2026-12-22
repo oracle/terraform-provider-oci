@@ -1,0 +1,52 @@
+// Copyright (c) 2016, 2018, 2026, Oracle and/or its affiliates.  All rights reserved.
+// This software is dual-licensed to you under the Universal Permissive License (UPL) 1.0 as shown at https://oss.oracle.com/licenses/upl or Apache License 2.0 as shown at http://www.apache.org/licenses/LICENSE-2.0. You may choose either license.
+// Code generated. DO NOT EDIT.
+
+// DataIntelligences Control Plane API
+//
+// Use the DataIntelligences Control Plane API to manage dataIntelligences.
+//
+
+package dif
+
+import (
+	"strings"
+)
+
+// AidpCatalogTypeEnum Enum with underlying type: string
+type AidpCatalogTypeEnum string
+
+// Set of constants representing the allowable values for AidpCatalogTypeEnum
+const (
+	AidpCatalogTypeExternal AidpCatalogTypeEnum = "EXTERNAL"
+)
+
+var mappingAidpCatalogTypeEnum = map[string]AidpCatalogTypeEnum{
+	"EXTERNAL": AidpCatalogTypeExternal,
+}
+
+var mappingAidpCatalogTypeEnumLowerCase = map[string]AidpCatalogTypeEnum{
+	"external": AidpCatalogTypeExternal,
+}
+
+// GetAidpCatalogTypeEnumValues Enumerates the set of values for AidpCatalogTypeEnum
+func GetAidpCatalogTypeEnumValues() []AidpCatalogTypeEnum {
+	values := make([]AidpCatalogTypeEnum, 0)
+	for _, v := range mappingAidpCatalogTypeEnum {
+		values = append(values, v)
+	}
+	return values
+}
+
+// GetAidpCatalogTypeEnumStringValues Enumerates the set of values in String for AidpCatalogTypeEnum
+func GetAidpCatalogTypeEnumStringValues() []string {
+	return []string{
+		"EXTERNAL",
+	}
+}
+
+// GetMappingAidpCatalogTypeEnum performs case Insensitive comparison on enum value and return the desired enum
+func GetMappingAidpCatalogTypeEnum(val string) (AidpCatalogTypeEnum, bool) {
+	enum, ok := mappingAidpCatalogTypeEnumLowerCase[strings.ToLower(val)]
+	return enum, ok
+}

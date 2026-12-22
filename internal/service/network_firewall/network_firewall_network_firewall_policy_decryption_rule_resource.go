@@ -50,9 +50,33 @@ func NetworkFirewallNetworkFirewallPolicyDecryptionRuleResource() *schema.Resour
 								Type: schema.TypeString,
 							},
 						},
+						"predefined_url_category": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"services": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 						"source_address": {
 							Type:     schema.TypeList,
 							Optional: true,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
+						"url": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Computed: true,
 							Elem: &schema.Schema{
 								Type: schema.TypeString,
 							},
@@ -444,6 +468,32 @@ func (s *NetworkFirewallNetworkFirewallPolicyDecryptionRuleResourceCrud) mapToDe
 		}
 	}
 
+	if predefinedUrlCategory, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "predefined_url_category")); ok {
+		interfaces := predefinedUrlCategory.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 {
+			result.PredefinedUrlCategory = tmp
+		}
+	}
+
+	if services, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "services")); ok {
+		interfaces := services.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 {
+			result.Services = tmp
+		}
+	}
+
 	if sourceAddress, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "source_address")); ok {
 		interfaces := sourceAddress.([]interface{})
 		tmp := make([]string, len(interfaces))
@@ -457,6 +507,19 @@ func (s *NetworkFirewallNetworkFirewallPolicyDecryptionRuleResourceCrud) mapToDe
 		}
 	}
 
+	if url, ok := s.D.GetOkExists(fmt.Sprintf(fieldKeyFormat, "url")); ok {
+		interfaces := url.([]interface{})
+		tmp := make([]string, len(interfaces))
+		for i := range interfaces {
+			if interfaces[i] != nil {
+				tmp[i] = interfaces[i].(string)
+			}
+		}
+		if len(tmp) != 0 {
+			result.Url = tmp
+		}
+	}
+
 	return result, nil
 }
 
@@ -466,8 +529,14 @@ func DecryptionRuleMatchCriteriaToMap(obj *oci_network_firewall.DecryptionRuleMa
 	result["destination_address"] = obj.DestinationAddress
 	result["destination_address"] = obj.DestinationAddress
 
+	result["predefined_url_category"] = obj.PredefinedUrlCategory
+
+	result["services"] = obj.Services
+
 	result["source_address"] = obj.SourceAddress
 	result["source_address"] = obj.SourceAddress
+
+	result["url"] = obj.Url
 
 	return result
 }

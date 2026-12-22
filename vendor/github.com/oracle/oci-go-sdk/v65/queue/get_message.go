@@ -43,6 +43,10 @@ type GetMessage struct {
 	// Example: `2018-04-20T00:00:07.405Z`
 	CreatedAt *common.SDKTime `mandatory:"true" json:"createdAt"`
 
+	// For FIFO queues, the sequence number assigned to this message within its channel.
+	// The sequence number is stable for the lifetime of the message. Sequence numbers can be compared only within the same queue and channel; they do not define an order across channels.
+	SequenceNumber *int64 `mandatory:"false" json:"sequenceNumber"`
+
 	Metadata *MessageMetadata `mandatory:"false" json:"metadata"`
 }
 

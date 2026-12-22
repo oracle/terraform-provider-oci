@@ -17,10 +17,16 @@ import (
 )
 
 // UpdateQueueDetails The information to be updated.
+// FIFO configuration is immutable after creation. Supplied fields must match the existing values; identical partial or complete values are accepted without changing the policy.
 type UpdateQueueDetails struct {
 
 	// The OCID (https://docs.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the queue.
 	DisplayName *string `mandatory:"false" json:"displayName"`
+
+	// The queue type. Queue type is immutable after creation.
+	QueueType QueueTypeEnum `mandatory:"false" json:"queueType,omitempty"`
+
+	FifoConfig *FifoQueueConfig `mandatory:"false" json:"fifoConfig"`
 
 	// The default visibility timeout of the messages consumed from the queue, in seconds.
 	VisibilityInSeconds *int `mandatory:"false" json:"visibilityInSeconds"`
@@ -39,7 +45,8 @@ type UpdateQueueDetails struct {
 	// The OCID (https://docs.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the custom encryption key to be used to encrypt messages content. A string with a length of 0 means the custom key should be removed from queue.
 	CustomEncryptionKeyId *string `mandatory:"false" json:"customEncryptionKeyId"`
 
-	// The list of capabilities enabled on the queue
+	// The list of capabilities enabled on the queue.
+	// FIFO queues do not support the CONSUMER_GROUPS capability.
 	Capabilities []CapabilityDetails `mandatory:"false" json:"capabilities"`
 
 	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
@@ -61,6 +68,9 @@ func (m UpdateQueueDetails) String() string {
 func (m UpdateQueueDetails) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingQueueTypeEnum(string(m.QueueType)); !ok && m.QueueType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for QueueType: %s. Supported values are: %s.", m.QueueType, strings.Join(GetQueueTypeEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}
@@ -71,6 +81,8 @@ func (m UpdateQueueDetails) ValidateEnumValue() (bool, error) {
 func (m *UpdateQueueDetails) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
 		DisplayName                  *string                           `json:"displayName"`
+		QueueType                    QueueTypeEnum                     `json:"queueType"`
+		FifoConfig                   *FifoQueueConfig                  `json:"fifoConfig"`
 		VisibilityInSeconds          *int                              `json:"visibilityInSeconds"`
 		TimeoutInSeconds             *int                              `json:"timeoutInSeconds"`
 		ChannelConsumptionLimit      *int                              `json:"channelConsumptionLimit"`
@@ -87,6 +99,10 @@ func (m *UpdateQueueDetails) UnmarshalJSON(data []byte) (e error) {
 	}
 	var nn interface{}
 	m.DisplayName = model.DisplayName
+
+	m.QueueType = model.QueueType
+
+	m.FifoConfig = model.FifoConfig
 
 	m.VisibilityInSeconds = model.VisibilityInSeconds
 

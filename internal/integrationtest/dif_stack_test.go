@@ -20,6 +20,7 @@ import (
 	"github.com/oracle/terraform-provider-oci/httpreplay"
 	"github.com/oracle/terraform-provider-oci/internal/acctest"
 	tf_client "github.com/oracle/terraform-provider-oci/internal/client"
+	"github.com/oracle/terraform-provider-oci/internal/resourcediscovery"
 	"github.com/oracle/terraform-provider-oci/internal/tfresource"
 	"github.com/oracle/terraform-provider-oci/internal/utils"
 )
@@ -116,7 +117,7 @@ var (
 		"adb":             acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackAdbRepresentation},
 		"aidataplatform":  acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackAidataplatformRepresentation},
 		"dataflow":        acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackDataflowRepresentation},
-		"defined_tags":    acctest.Representation{RepType: acctest.Optional, Create: `${map("example-tag-namespace-all.example-tag", "value")}`, Update: `${map("example-tag-namespace-all.example-tag", "updatedValue")}`},
+		"defined_tags":    acctest.Representation{RepType: acctest.Optional, Create: `${map("${oci_identity_tag_namespace.tag-namespace-terraform.name}.example-tag", "value")}`, Update: `${map("${oci_identity_tag_namespace.tag-namespace-terraform.name}.example-tag", "updatedValue")}`},
 		"freeform_tags":   acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"Department": "Finance"}, Update: map[string]string{"Department": "Accounting"}},
 		//"genai":                    acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackGenaiRepresentation},
 		"ggcs":               acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackGgcsRepresentation},
@@ -140,6 +141,10 @@ var (
 		"default_workspace_name": acctest.Representation{RepType: acctest.Required, Create: `testWorkspace`},
 		"instance_id":            acctest.Representation{RepType: acctest.Required, Create: `testAidp`},
 	}
+	DifStackCacheRepresentation = map[string]interface{}{
+		"clusters": acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackCacheClustersRepresentation},
+		"users":    acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackCacheUsersRepresentation},
+	}
 	DifStackDataflowRepresentation = map[string]interface{}{
 		"driver_shape":                 acctest.Representation{RepType: acctest.Required, Create: `VM.Standard.E5.Flex`, Update: `VM.Standard.E5.Flex`},
 		"executor_shape":               acctest.Representation{RepType: acctest.Required, Create: `VM.Standard.E5.Flex`, Update: `VM.Standard.E5.Flex`},
@@ -150,6 +155,18 @@ var (
 		"driver_shape_config":          acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackDataflowDriverShapeConfigRepresentation},
 		"executor_shape_config":        acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackDataflowExecutorShapeConfigRepresentation},
 		"warehouse_bucket_instance_id": acctest.Representation{RepType: acctest.Optional, Create: `testBucket`},
+	}
+	DifStackDataintegrationRepresentation = map[string]interface{}{
+		"instance_id":                acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"is_private_network_enabled": acctest.Representation{RepType: acctest.Required, Create: `false`},
+		"subnet_id":                  acctest.Representation{RepType: acctest.Optional, Create: `${oci_core_subnet.test_subnet.id}`},
+	}
+	DifStackEnterpriseaiRepresentation = map[string]interface{}{
+		"instance_id":      acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"application":      acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiApplicationRepresentation},
+		"private_endpoint": acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiPrivateEndpointRepresentation},
+		"project":          acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiProjectRepresentation},
+		"vector_store":     acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiVectorStoreRepresentation},
 	}
 	DifStackGenaiRepresentation = map[string]interface{}{
 		"base_model":   acctest.Representation{RepType: acctest.Required, Create: `baseModel`},
@@ -166,6 +183,14 @@ var (
 		"subnet_id":          acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_private_subnet.id}`},
 		"ogg_version":        acctest.Representation{RepType: acctest.Optional, Create: `oggoracle:23.9.0.0.0_250903.1222_1314`},
 	}
+	DifStackManagedkafkaRepresentation = map[string]interface{}{
+		"access_subnets":       acctest.Representation{RepType: acctest.Required, Create: []string{`accessSubnets`}, Update: []string{`accessSubnets2`}},
+		"broker_shape":         acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackManagedkafkaBrokerShapeRepresentation},
+		"coordination_type":    acctest.Representation{RepType: acctest.Required, Create: `coordinationType`, Update: `coordinationType2`},
+		"instance_id":          acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"kafka_version":        acctest.Representation{RepType: acctest.Required, Create: `kafkaVersion`},
+		"super_user_secret_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_vault_secret.test_secret.id}`},
+	}
 	DifStackObjectstorageRepresentation = map[string]interface{}{
 		"instance_id":       acctest.Representation{RepType: acctest.Required, Create: `testBucket`},
 		"object_versioning": acctest.Representation{RepType: acctest.Required, Create: `ENABLED`},
@@ -173,15 +198,63 @@ var (
 		"auto_tiering":      acctest.Representation{RepType: acctest.Optional, Create: `DISABLED`},
 	}
 	DifStackOkeRepresentation = map[string]interface{}{
-		"cluster_id":  acctest.Representation{RepType: acctest.Required, Create: `${oci_containerengine_cluster.test_cluster.id}`},
-		"instance_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
-		"namespace":   acctest.Representation{RepType: acctest.Required, Create: `namespace`},
+		"cluster_id":     acctest.Representation{RepType: acctest.Required, Create: `${oci_containerengine_cluster.test_cluster.id}`},
+		"instance_id":    acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"namespace_name": acctest.Representation{RepType: acctest.Required, Create: `namespace`},
 	}
 	DifStackOmkRepresentation = map[string]interface{}{
 		"cluster_id":           acctest.Representation{RepType: acctest.Required, Create: `${oci_containerengine_cluster.test_cluster.id}`},
 		"cluster_namespace_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_log_analytics_namespace.test_namespace.id}`},
 		"instance_id":          acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
-		"namespace":            acctest.Representation{RepType: acctest.Required, Create: `namespace`},
+		"namespace_name":       acctest.Representation{RepType: acctest.Required, Create: `namespace`},
+	}
+	DifStackOpensearchRepresentation = map[string]interface{}{
+		"dashboard_node":   acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackOpensearchDashboardNodeRepresentation},
+		"data_node":        acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackOpensearchDataNodeRepresentation},
+		"instance_id":      acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"master_node":      acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackOpensearchMasterNodeRepresentation},
+		"master_secret_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_vault_secret.test_secret.id}`},
+		"subnet_id":        acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+		"version":          acctest.Representation{RepType: acctest.Required, Create: `version`, Update: `version2`},
+	}
+	DifStackPostgresqlRepresentation = map[string]interface{}{
+		"credentials":                 acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackPostgresqlCredentialsRepresentation},
+		"db_version":                  acctest.Representation{RepType: acctest.Required, Create: `dbVersion`},
+		"instance_id":                 acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"iops":                        acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"network_details":             acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackPostgresqlNetworkDetailsRepresentation},
+		"shape":                       acctest.Representation{RepType: acctest.Required, Create: `shape`, Update: `shape2`},
+		"config_id":                   acctest.Representation{RepType: acctest.Optional, Create: `${oci_apm_config_config.test_config.id}`},
+		"instance_memory_size_in_gbs": acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"instance_ocpu_count":         acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"node_count":                  acctest.Representation{RepType: acctest.Optional, Create: `10`},
+		"node_details":                acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackPostgresqlNodeDetailsRepresentation},
+	}
+	DifStackAdbExternalDataLakeRepresentation = map[string]interface{}{
+		"adb_id": acctest.Representation{RepType: acctest.Required, Create: `${var.external_adb_id}`},
+	}
+	DifStackAidataplatformAlhConfigurationRepresentation = map[string]interface{}{
+		"admin_password_id": acctest.Representation{RepType: acctest.Required, Create: `${var.password_secret_id}`},
+		"dif_dependency":    acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackAidataplatformAlhConfigurationDifDependencyRepresentation},
+	}
+	DifStackCacheClustersRepresentation = map[string]interface{}{
+		"cluster_mode":       acctest.Representation{RepType: acctest.Required, Create: `SHARDED`},
+		"instance_id":        acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"node_count":         acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"node_memory_in_gbs": acctest.Representation{RepType: acctest.Required, Create: `1.0`, Update: `1.1`},
+		"software_version":   acctest.Representation{RepType: acctest.Required, Create: `softwareVersion`, Update: `softwareVersion2`},
+		"subnet_id":          acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+		"config_set_detail":  acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackCacheClustersConfigSetDetailRepresentation},
+		"config_set_id":      acctest.Representation{RepType: acctest.Optional, Create: `${var.cache_config_set_id}`},
+		"dif_dependencies":   acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackCacheClustersDifDependenciesRepresentation},
+		"nsg_ids":            acctest.Representation{RepType: acctest.Optional, Create: []string{`nsgIds`}, Update: []string{`nsgIds2`}},
+		"shard_count":        acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+	}
+	DifStackCacheUsersRepresentation = map[string]interface{}{
+		"acl_string":          acctest.Representation{RepType: acctest.Required, Create: `aclString`, Update: `aclString2`},
+		"authentication_mode": acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackCacheUsersAuthenticationModeRepresentation},
+		"instance_id":         acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"status":              acctest.Representation{RepType: acctest.Optional, Create: `ON`, Update: `OFF`},
 	}
 	DifStackDataflowConnectionsRepresentation = map[string]interface{}{
 		"connection_details": acctest.RepresentationGroup{RepType: acctest.Required, Group: DataflowConnectionDetailsRepresentation},
@@ -195,6 +268,33 @@ var (
 		"memory_in_gbs": acctest.Representation{RepType: acctest.Required, Create: `16`, Update: `32`},
 		"ocpus":         acctest.Representation{RepType: acctest.Required, Create: `1`, Update: `2`},
 	}
+	DifStackEnterpriseaiApplicationRepresentation = map[string]interface{}{
+		"inbound_auth_config":        acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackEnterpriseaiApplicationInboundAuthConfigRepresentation},
+		"inbound_networking_config":  acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackEnterpriseaiApplicationInboundNetworkingConfigRepresentation},
+		"outbound_networking_config": acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackEnterpriseaiApplicationOutboundNetworkingConfigRepresentation},
+		"environment_variables":      acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiApplicationEnvironmentVariablesRepresentation},
+		"scaling_config":             acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiApplicationScalingConfigRepresentation},
+		"storage_configs":            acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiApplicationStorageConfigsRepresentation},
+	}
+	DifStackEnterpriseaiPrivateEndpointRepresentation = map[string]interface{}{
+		"dns_prefix":         acctest.Representation{RepType: acctest.Required, Create: `dnsPrefix`, Update: `dnsPrefix2`},
+		"subnet_id":          acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+		"is_allow_on_demand": acctest.Representation{RepType: acctest.Optional, Create: `false`, Update: `true`},
+		"nsg_ids":            acctest.Representation{RepType: acctest.Optional, Create: []string{`nsgIds`}, Update: []string{`nsgIds2`}},
+		"resource_type":      acctest.Representation{RepType: acctest.Optional, Create: `APPLICATION`, Update: `ENDPOINT`},
+	}
+	DifStackEnterpriseaiProjectRepresentation = map[string]interface{}{
+		"conversation_config":                   acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiProjectConversationConfigRepresentation},
+		"long_term_memory_config":               acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiProjectLongTermMemoryConfigRepresentation},
+		"short_term_memory_optimization_config": acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackEnterpriseaiProjectShortTermMemoryOptimizationConfigRepresentation},
+	}
+	DifStackEnterpriseaiVectorStoreRepresentation = map[string]interface{}{
+		"data_source_type":         acctest.Representation{RepType: acctest.Required, Create: `STRUCTURED`, Update: `UNSTRUCTURED`},
+		"enrichment_connection_id": acctest.Representation{RepType: acctest.Optional, Create: `${oci_database_migration_connection.test_connection.id}`},
+		"querying_connection_id":   acctest.Representation{RepType: acctest.Optional, Create: `${oci_database_migration_connection.test_connection.id}`},
+		"refresh_schedule":         acctest.Representation{RepType: acctest.Optional, Create: `refreshSchedule`, Update: `refreshSchedule2`},
+		"schemas":                  acctest.Representation{RepType: acctest.Optional, Create: []string{`schemas`}, Update: []string{`schemas2`}},
+	}
 	DifStackGenaiEndpointsRepresentation = map[string]interface{}{
 		"endpoint_name":                 acctest.Representation{RepType: acctest.Required, Create: `${oci_ai_language_endpoint.test_endpoint.name}`},
 		"is_content_moderation_enabled": acctest.Representation{RepType: acctest.Required, Create: `false`, Update: `true`},
@@ -203,19 +303,183 @@ var (
 		"dif_dependencies":   acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackGgcsConnectionsDifDependenciesRepresentation},
 		"gg_admin_secret_id": acctest.Representation{RepType: acctest.Optional, Create: `${var.gg_admin_password_secret_id}`},
 	}
-	DataflowConnectionDetailsRepresentation = map[string]interface{}{
-		"dif_dependencies": acctest.RepresentationGroup{RepType: acctest.Optional, Group: DataflowDifDependenciesRepresentation},
-		"domain_names":     acctest.Representation{RepType: acctest.Optional, Create: []string{`custpvtsubnet.oraclevcn.com`}, Update: []string{`custpvtsubnet.oraclevcn.com`, `db.custpvtsubnet.oraclevcn.com`}},
+	DifStackManagedkafkaBrokerShapeRepresentation = map[string]interface{}{
+		"node_count":          acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"ocpu_count":          acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"node_shape":          acctest.Representation{RepType: acctest.Optional, Create: `nodeShape`, Update: `nodeShape2`},
+		"storage_size_in_gbs": acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
 	}
-	DifStackGgcsConnectionsDifDependenciesRepresentation = map[string]interface{}{
+	DifStackObjectstorageExternalDataLakeRepresentation = map[string]interface{}{
+		"bucket":    acctest.Representation{RepType: acctest.Required, Create: `bucket`},
+		"bucket_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_objectstorage_bucket.test_bucket.id}`},
+	}
+	DifStackOkeNewOkeDetailsRepresentation = map[string]interface{}{
+		"kubernetes_version":            acctest.Representation{RepType: acctest.Required, Create: `kubernetesVersion`, Update: `kubernetesVersion2`},
+		"vcn_id":                        acctest.Representation{RepType: acctest.Required, Create: `${oci_core_vcn.test_vcn.id}`},
+		"cni_type":                      acctest.Representation{RepType: acctest.Optional, Create: `OCI_VCN_IP_NATIVE`},
+		"endpoint_nsg_ids":              acctest.Representation{RepType: acctest.Optional, Create: []string{`endpointNsgIds`}, Update: []string{`endpointNsgIds2`}},
+		"endpoint_subnet_id":            acctest.Representation{RepType: acctest.Optional, Create: `${oci_core_subnet.test_subnet.id}`},
+		"ip_families":                   acctest.Representation{RepType: acctest.Optional, Create: []string{`ipFamilies`}},
+		"is_endpoint_public_ip_enabled": acctest.Representation{RepType: acctest.Optional, Create: `false`, Update: `true`},
+		"node_pools":                    acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackOkeNewOkeDetailsNodePoolsRepresentation},
+		"pods_cidr":                     acctest.Representation{RepType: acctest.Optional, Create: `10.1.0.0/16`},
+		"service_lb_subnet_ids":         acctest.Representation{RepType: acctest.Optional, Create: []string{`${oci_core_subnet.clusterSubnet_1.id}`, `${oci_core_subnet.clusterSubnet_2.id}`}},
+		"services_cidr":                 acctest.Representation{RepType: acctest.Optional, Create: `10.2.0.0/16`},
+		"type":                          acctest.Representation{RepType: acctest.Optional, Create: `BASIC_CLUSTER`},
+	}
+	DifStackOmkNewOmkDetailsRepresentation = map[string]interface{}{
+		"cluster_namespace_profile_version_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_os_management_hub_profile_version.test_profile_version.id}`},
+		"namespace_annotations":                acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackOmkNewOmkDetailsNamespaceAnnotationsRepresentation},
+		"namespace_labels":                     acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackOmkNewOmkDetailsNamespaceLabelsRepresentation},
+	}
+	DifStackOpensearchDashboardNodeRepresentation = map[string]interface{}{
+		"opendashboard_node_count":           acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"opendashboard_node_host_memory_gb":  acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"opendashboard_node_host_ocpu_count": acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+	}
+	DifStackOpensearchDataNodeRepresentation = map[string]interface{}{
+		"data_node_count":           acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"data_node_host_memory_gb":  acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"data_node_host_ocpu_count": acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"data_node_storage_gb":      acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+	}
+	DifStackOpensearchMasterNodeRepresentation = map[string]interface{}{
+		"master_node_count":           acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"master_node_host_memory_gb":  acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"master_node_host_ocpu_count": acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+	}
+	DifStackPostgresqlCredentialsRepresentation = map[string]interface{}{
+		"secret_id":      acctest.Representation{RepType: acctest.Required, Create: `${oci_vault_secret.test_secret.id}`},
+		"username":       acctest.Representation{RepType: acctest.Required, Create: `username`},
+		"secret_version": acctest.Representation{RepType: acctest.Optional, Create: `secretVersion`},
+	}
+	DifStackPostgresqlNetworkDetailsRepresentation = map[string]interface{}{
+		"subnet_id":                      acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+		"is_reader_endpoint_enabled":     acctest.Representation{RepType: acctest.Optional, Create: `false`, Update: `true`},
+		"nsg_ids":                        acctest.Representation{RepType: acctest.Optional, Create: []string{`nsgIds`}, Update: []string{`nsgIds2`}},
+		"primary_db_endpoint_private_ip": acctest.Representation{RepType: acctest.Optional, Create: `primaryDbEndpointPrivateIp`},
+	}
+	DifStackPostgresqlNodeDetailsRepresentation = map[string]interface{}{
+		"display_name": acctest.Representation{RepType: acctest.Required, Create: `displayName`},
+		"private_ip":   acctest.Representation{RepType: acctest.Optional, Create: `privateIp`},
+	}
+	DifStackAidataplatformAlhConfigurationDifDependencyRepresentation = map[string]interface{}{
+		"service_instance_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"service_type":        acctest.Representation{RepType: acctest.Required, Create: `serviceType`},
+	}
+	DifStackCacheClustersConfigSetDetailRepresentation = map[string]interface{}{
+		"config_key":   acctest.Representation{RepType: acctest.Required, Create: `configKey`, Update: `configKey2`},
+		"config_value": acctest.Representation{RepType: acctest.Required, Create: `configValue`, Update: `configValue2`},
+	}
+	DifStackCacheClustersDifDependenciesRepresentation = map[string]interface{}{
 		"service_instance_id": acctest.Representation{RepType: acctest.Required, Create: `testAdb`},
 		"service_type":        acctest.Representation{RepType: acctest.Required, Create: `ADB`},
+	}
+	DifStackCacheUsersAuthenticationModeRepresentation = map[string]interface{}{
+		"type":      acctest.Representation{RepType: acctest.Required, Create: `PASSWORD`, Update: `IAM`},
+		"secret_id": acctest.Representation{RepType: acctest.Optional, Create: `${oci_vault_secret.test_secret.id}`},
+	}
+	DifStackDataflowConnectionsConnectionDetailsRepresentation = map[string]interface{}{
+		"dif_dependencies": acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackDataflowConnectionsConnectionDetailsDifDependenciesRepresentation},
+		"domain_names":     acctest.Representation{RepType: acctest.Optional, Create: []string{`domainNames`}, Update: []string{`domainNames2`}},
+	}
+	DifStackEnterpriseaiApplicationInboundAuthConfigRepresentation = map[string]interface{}{
+		"domain_url": acctest.Representation{RepType: acctest.Required, Create: `domainUrl`, Update: `domainUrl2`},
+		"scope":      acctest.Representation{RepType: acctest.Required, Create: `scope`, Update: `scope2`},
+		"audience":   acctest.Representation{RepType: acctest.Optional, Create: `audience`, Update: `audience2`},
+	}
+	DifStackEnterpriseaiApplicationInboundNetworkingConfigRepresentation = map[string]interface{}{
+		"endpoint_mode":       acctest.Representation{RepType: acctest.Required, Create: `PUBLIC`, Update: `PRIVATE`},
+		"private_endpoint_id": acctest.Representation{RepType: acctest.Optional, Create: `${oci_dataflow_private_endpoint.test_private_endpoint.id}`},
+	}
+	DifStackEnterpriseaiApplicationOutboundNetworkingConfigRepresentation = map[string]interface{}{
+		"network_mode":     acctest.Representation{RepType: acctest.Required, Create: `CUSTOM`, Update: `MANAGED`},
+		"custom_subnet_id": acctest.Representation{RepType: acctest.Optional, Create: `${oci_core_subnet.test_subnet.id}`},
+		"nsg_ids":          acctest.Representation{RepType: acctest.Optional, Create: []string{`nsgIds`}, Update: []string{`nsgIds2`}},
+	}
+	DifStackEnterpriseaiApplicationEnvironmentVariablesRepresentation = map[string]interface{}{
+		"name":  acctest.Representation{RepType: acctest.Required, Create: `name`, Update: `name2`},
+		"type":  acctest.Representation{RepType: acctest.Required, Create: `PLAINTEXT`, Update: `VAULT`},
+		"value": acctest.Representation{RepType: acctest.Required, Create: `value`, Update: `value2`},
+	}
+	DifStackEnterpriseaiApplicationScalingConfigRepresentation = map[string]interface{}{
+		"max_replica":                  acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"min_replica":                  acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"scaling_type":                 acctest.Representation{RepType: acctest.Optional, Create: `CPU`, Update: `MEMORY`},
+		"target_concurrency_threshold": acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"target_cpu_threshold":         acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"target_memory_threshold":      acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"target_rps_threshold":         acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+	}
+	DifStackEnterpriseaiApplicationStorageConfigsRepresentation = map[string]interface{}{
+		"environment_variable_key": acctest.Representation{RepType: acctest.Required, Create: `environmentVariableKey`, Update: `environmentVariableKey2`},
+		"storage_id":               acctest.Representation{RepType: acctest.Required, Create: `${var.enterpriseai_storage_id}`},
+	}
+	DifStackEnterpriseaiProjectConversationConfigRepresentation = map[string]interface{}{
+		"conversations_retention_in_hours": acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"responses_retention_in_hours":     acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+	}
+	DifStackEnterpriseaiProjectLongTermMemoryConfigRepresentation = map[string]interface{}{
+		"embedding_model_id":  acctest.Representation{RepType: acctest.Required, Create: `${oci_ai_document_model.test_model.id}`},
+		"extraction_model_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_ai_document_model.test_model.id}`},
+	}
+	DifStackEnterpriseaiProjectShortTermMemoryOptimizationConfigRepresentation = map[string]interface{}{
+		"condenser_config_model_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_ai_document_model.test_model.id}`},
+	}
+	DifStackGgcsConnectionsDifDependenciesRepresentation = map[string]interface{}{
+		"service_instance_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"service_type":        acctest.Representation{RepType: acctest.Required, Create: `serviceType`, Update: `serviceType2`},
+	}
+	DifStackOkeNewOkeDetailsNodePoolsRepresentation = map[string]interface{}{
+		"is_virtual_node":             acctest.Representation{RepType: acctest.Required, Create: `false`, Update: `true`},
+		"node_pool_name":              acctest.Representation{RepType: acctest.Required, Create: `${oci_containerengine_node_pool.test_node_pool.name}`},
+		"placement_configs":           acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackOkeNewOkeDetailsNodePoolsPlacementConfigsRepresentation},
+		"size":                        acctest.Representation{RepType: acctest.Required, Create: `10`, Update: `11`},
+		"boot_volume_size_in_gbs":     acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"image_id":                    acctest.Representation{RepType: acctest.Optional, Create: `${oci_core_image.test_image.id}`},
+		"initial_virtual_node_labels": acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackOkeNewOkeDetailsNodePoolsInitialVirtualNodeLabelsRepresentation},
+		"kubernetes_version":          acctest.Representation{RepType: acctest.Optional, Create: `kubernetesVersion`, Update: `kubernetesVersion2`},
+		"max_pods_per_node":           acctest.Representation{RepType: acctest.Optional, Create: `10`, Update: `11`},
+		"memory_in_gbs":               acctest.Representation{RepType: acctest.Optional, Create: `1.0`, Update: `1.1`},
+		"node_metadata":               acctest.Representation{RepType: acctest.Optional, Create: map[string]string{"nodeMetadata": "nodeMetadata"}, Update: map[string]string{"nodeMetadata2": "nodeMetadata2"}},
+		"node_nsg_ids":                acctest.Representation{RepType: acctest.Optional, Create: []string{`nodeNsgIds`}, Update: []string{`nodeNsgIds2`}},
+		"node_shape":                  acctest.Representation{RepType: acctest.Optional, Create: `nodeShape`, Update: `nodeShape2`},
+		"ocpus":                       acctest.Representation{RepType: acctest.Optional, Create: `1.0`, Update: `1.1`},
+		"pod_nsg_ids":                 acctest.Representation{RepType: acctest.Optional, Create: []string{`podNsgIds`}, Update: []string{`podNsgIds2`}},
+		"pod_shape":                   acctest.Representation{RepType: acctest.Optional, Create: `podShape`, Update: `podShape2`},
+		"pod_subnet_ids":              acctest.Representation{RepType: acctest.Optional, Create: []string{`podSubnetIds`}, Update: []string{`podSubnetIds2`}},
+		"taints":                      acctest.RepresentationGroup{RepType: acctest.Optional, Group: DifStackOkeNewOkeDetailsNodePoolsTaintsRepresentation},
+	}
+	DifStackOmkNewOmkDetailsNamespaceAnnotationsRepresentation = map[string]interface{}{
+		"key":   acctest.Representation{RepType: acctest.Required, Create: `key`, Update: `key2`},
+		"value": acctest.Representation{RepType: acctest.Required, Create: `value`, Update: `value2`},
+	}
+	DifStackOmkNewOmkDetailsNamespaceLabelsRepresentation = map[string]interface{}{
+		"key":   acctest.Representation{RepType: acctest.Required, Create: `key`, Update: `key2`},
+		"value": acctest.Representation{RepType: acctest.Required, Create: `value`, Update: `value2`},
+	}
+	DifStackDataflowConnectionsConnectionDetailsDifDependenciesRepresentation = map[string]interface{}{
+		"service_instance_id": acctest.Representation{RepType: acctest.Required, Create: `${oci_core_instance.test_instance.id}`},
+		"service_type":        acctest.Representation{RepType: acctest.Required, Create: `serviceType`, Update: `serviceType2`},
+	}
+	DifStackOkeNewOkeDetailsNodePoolsPlacementConfigsRepresentation = map[string]interface{}{
+		"availability_domain": acctest.Representation{RepType: acctest.Required, Create: `${data.oci_identity_availability_domains.test_availability_domains.availability_domains.0.name}`, Update: `availabilityDomain2`},
+		"subnet_id":           acctest.Representation{RepType: acctest.Required, Create: `${oci_core_subnet.test_subnet.id}`},
+		"fault_domains":       acctest.Representation{RepType: acctest.Optional, Create: []string{`faultDomains`}, Update: []string{`faultDomains2`}},
+	}
+	DifStackOkeNewOkeDetailsNodePoolsInitialVirtualNodeLabelsRepresentation = map[string]interface{}{
+		"key":   acctest.Representation{RepType: acctest.Optional, Create: `key`, Update: `key2`},
+		"value": acctest.Representation{RepType: acctest.Optional, Create: `value`, Update: `value2`},
+	}
+	DifStackOkeNewOkeDetailsNodePoolsTaintsRepresentation = map[string]interface{}{
+		"effect": acctest.Representation{RepType: acctest.Optional, Create: `effect`, Update: `effect2`},
+		"key":    acctest.Representation{RepType: acctest.Optional, Create: `key`, Update: `key2`},
+		"value":  acctest.Representation{RepType: acctest.Optional, Create: `value`, Update: `value2`},
 	}
 	DataflowDifDependenciesRepresentation = map[string]interface{}{
 		"service_instance_id": acctest.Representation{RepType: acctest.Required, Create: `testAdb`},
 		"service_type":        acctest.Representation{RepType: acctest.Required, Create: `ADB`},
 	}
-
 	MinimumValidDifStackAdbRepresentation = acctest.RepresentationCopyWithNewProperties(
 		DifStackAdbRepresentation,
 		map[string]interface{}{
@@ -231,6 +495,10 @@ var (
 		acctest.GenerateResourceFromRepresentationMap("oci_core_vcn", "test_vcn", acctest.Required, acctest.Create,
 			acctest.RepresentationCopyWithNewProperties(CoreVcnRepresentation, map[string]interface{}{"dns_label": acctest.Representation{RepType: acctest.Required, Create: `testvcn`}})) +
 		PrivateSubnetDifDependency
+	DataflowConnectionDetailsRepresentation = map[string]interface{}{
+		"dif_dependencies": acctest.RepresentationGroup{RepType: acctest.Optional, Group: DataflowDifDependenciesRepresentation},
+		"domain_names":     acctest.Representation{RepType: acctest.Optional, Create: []string{`custpvtsubnet.oraclevcn.com`}, Update: []string{`custpvtsubnet.oraclevcn.com`, `db.custpvtsubnet.oraclevcn.com`}},
+	}
 )
 
 func checkServiceDetailFields(resourceName, serviceType, expectedInstanceID string, requireId, requireStatus bool, extra func(map[string]string, string) error) resource.TestCheckFunc {
@@ -333,8 +601,12 @@ func TestDifStackResource_basic(t *testing.T) {
 	// Ensure unique stack display name for parallel test runs
 	stackDisplayName := "tfdif" + utils.RandomString(8, utils.CharsetLowerCaseWithoutDigits)
 
+	// Keep the basic fixture limited to its four declared services.
+	basicStackRepresentation := acctest.RepresentationCopyWithRemovedProperties(
+		DifStackRepresentation, []string{"aidataplatform"})
+
 	MinimumValidDifStackRepresentation := acctest.RepresentationCopyWithNewProperties(
-		DifStackRepresentation,
+		basicStackRepresentation,
 		map[string]interface{}{
 			"display_name":  acctest.Representation{RepType: acctest.Required, Create: stackDisplayName},
 			"objectstorage": acctest.RepresentationGroup{RepType: acctest.Required, Group: DifStackObjectstorageRepresentation},
@@ -359,7 +631,7 @@ func TestDifStackResource_basic(t *testing.T) {
 		},
 	)
 	DifStackRepresentationWithFlexShape := acctest.RepresentationCopyWithNewProperties(
-		DifStackRepresentation,
+		basicStackRepresentation,
 		map[string]interface{}{
 			"display_name":    acctest.Representation{RepType: acctest.Required, Create: stackDisplayName},
 			"services":        acctest.Representation{RepType: acctest.Required, Create: []string{`OBJECTSTORAGE`, `ADB`, `DATAFLOW`, `GGCS`}, Update: []string{`OBJECTSTORAGE`, `ADB`, `DATAFLOW`, `GGCS`}},
@@ -399,7 +671,13 @@ func TestDifStackResource_basic(t *testing.T) {
 					log.Printf("[DEBUG] Step 1: verify Create - Starting")
 					resId, err = acctest.FromInstanceState(s, resourceName, "id")
 					log.Printf("[DEBUG] Step 1: verify Create - Completed, resId: %s", resId)
-					return err
+					if err != nil {
+						return err
+					}
+					if isEnableExportCompartment, _ := strconv.ParseBool(utils.GetEnvSettingWithDefault("enable_export_compartment", "true")); isEnableExportCompartment {
+						return resourcediscovery.TestExportCompartmentWithResourceName(&resId, &testCompartmentId, resourceName)
+					}
+					return nil
 				},
 			),
 		},

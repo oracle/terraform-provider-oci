@@ -18,7 +18,7 @@ import (
 // GgcsArtifactsDetail Details required to deploy artifacts in the GGCS deployment.
 type GgcsArtifactsDetail struct {
 
-	// Instance id of the exisitng GGCS instance.
+	// Instance id of the existing GGCS instance.
 	InstanceId *string `mandatory:"true" json:"instanceId"`
 
 	// Object storage root path containing GGCS artifacts.
