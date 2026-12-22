@@ -1,3 +1,17 @@
+## 10.1.0 (December 22, 2026)
+
+### Added
+- Support additional DIF services
+- Support FIFO queues in OCI Queue service
+- Support for OCI Compute: RDMA Fabric Details in Capacity Topology HPC Island API
+- Support for Remote SSH access for Data Science Notebooks VS Code Integration
+- Support for compartment isolation of email domains
+- Support Advanced URL Filtering with Network Firewall validation
+
+### Bug Fix
+- Prevent sending node_source_details and node_shape_config updates if there are no changes
+- Write Data Safe audit trail start time in RFC3339
+
 ## 10.0.0 (December 16, 2026)
 
 ### Added
