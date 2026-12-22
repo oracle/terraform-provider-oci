@@ -979,6 +979,21 @@ func TestUnitMySqlVersionDiffSuppress(t *testing.T) {
 			args:   args{key: "", old: "15.0.0.0", new: "15.1.0.0", d: reqResourceData},
 			output: false,
 		},
+		{
+			name:   "explicit patch upgrade",
+			args:   args{old: "8.4.8", new: "8.4.9", d: reqResourceData},
+			output: false,
+		},
+		{
+			name:   "configured version series",
+			args:   args{old: "8.4.9-u1", new: "8.4", d: reqResourceData},
+			output: true,
+		},
+		{
+			name:   "same patch with service revision",
+			args:   args{old: "8.4.9-u1", new: "8.4.9", d: reqResourceData},
+			output: true,
+		},
 	}
 	for _, test := range tests {
 		t.Logf("Running %s", test.name)
