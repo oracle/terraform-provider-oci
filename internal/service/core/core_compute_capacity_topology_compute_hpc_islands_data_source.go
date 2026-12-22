@@ -46,6 +46,26 @@ func CoreComputeCapacityTopologyComputeHpcIslandsDataSource() *schema.Resource {
 										Type:     schema.TypeString,
 										Computed: true,
 									},
+									"fabric_details": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"fabric_type": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"is_ipv6enabled": {
+													Type:     schema.TypeBool,
+													Computed: true,
+												},
+												"planes": {
+													Type:     schema.TypeInt,
+													Computed: true,
+												},
+											},
+										},
+									},
 									"id": {
 										Type:     schema.TypeString,
 										Computed: true,
@@ -151,7 +171,9 @@ func (s *CoreComputeCapacityTopologyComputeHpcIslandsDataSourceCrud) SetData() e
 	computeCapacityTopologyComputeHpcIsland["items"] = items
 
 	if f, fOk := s.D.GetOkExists("filter"); fOk {
-		items = tfresource.ApplyFiltersInCollection(f.(*schema.Set), items, CoreComputeCapacityTopologyComputeHpcIslandsDataSource().Schema["compute_hpc_island_collection"].Elem.(*schema.Resource).Schema)
+		collection := CoreComputeCapacityTopologyComputeHpcIslandsDataSource().Schema["compute_hpc_island_collection"].Elem.(*schema.Resource)
+		island := collection.Schema["items"].Elem.(*schema.Resource)
+		items = tfresource.ApplyFiltersInCollection(f.(*schema.Set), items, island.Schema)
 		computeCapacityTopologyComputeHpcIsland["items"] = items
 	}
 
@@ -163,11 +185,33 @@ func (s *CoreComputeCapacityTopologyComputeHpcIslandsDataSourceCrud) SetData() e
 	return nil
 }
 
+func ComputeHpcIslandFabricDetailsToMap(obj *oci_core.ComputeHpcIslandFabricDetails) map[string]interface{} {
+	result := map[string]interface{}{}
+
+	if obj.FabricType != nil {
+		result["fabric_type"] = string(*obj.FabricType)
+	}
+
+	if obj.IsIpv6Enabled != nil {
+		result["is_ipv6enabled"] = bool(*obj.IsIpv6Enabled)
+	}
+
+	if obj.Planes != nil {
+		result["planes"] = int(*obj.Planes)
+	}
+
+	return result
+}
+
 func ComputeHpcIslandSummaryToMap(obj oci_core.ComputeHpcIslandSummary) map[string]interface{} {
 	result := map[string]interface{}{}
 
 	if obj.ComputeCapacityTopologyId != nil {
 		result["compute_capacity_topology_id"] = string(*obj.ComputeCapacityTopologyId)
+	}
+
+	if obj.FabricDetails != nil {
+		result["fabric_details"] = []interface{}{ComputeHpcIslandFabricDetailsToMap(obj.FabricDetails)}
 	}
 
 	if obj.Id != nil {

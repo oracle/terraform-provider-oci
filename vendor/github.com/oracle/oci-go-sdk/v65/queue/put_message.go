@@ -21,6 +21,16 @@ type PutMessage struct {
 	// The ID of the message.
 	Id *int64 `mandatory:"true" json:"id"`
 
+	// For FIFO queues, the sequence number assigned to this message within its channel.
+	// Sequence numbers increase for newly inserted messages in the same queue and channel and remain stable for the lifetime of each message. They do not define an order across channels.
+	// Newly inserted FIFO messages consume new sequence numbers in request order.
+	// Deduplicated FIFO messages return the existing sequence number of the matching message and do not consume a new sequence number.
+	SequenceNumber *int64 `mandatory:"false" json:"sequenceNumber"`
+
+	// For FIFO queues, indicates whether this message entry was deduplicated against an existing message.
+	// A deduplicated entry is not an error and returns the existing message identifier and sequence number.
+	IsDeduplicated *bool `mandatory:"false" json:"isDeduplicated"`
+
 	// The time after which the message will be automatically deleted, expressed in RFC 3339 (https://tools.ietf.org/rfc/rfc3339) timestamp format.
 	// Example: `2018-04-20T00:00:07.405Z`
 	ExpireAfter *common.SDKTime `mandatory:"false" json:"expireAfter"`

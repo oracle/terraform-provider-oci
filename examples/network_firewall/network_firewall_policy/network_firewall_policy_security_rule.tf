@@ -48,7 +48,7 @@ resource "oci_network_firewall_network_firewall_policy_security_rule" "test_netw
   #Required
   name                       = var.network_firewall_policy_security_rule_allow_name
   network_firewall_policy_id = oci_network_firewall_network_firewall_policy.test_network_firewall_policy.id
-  action = var.network_firewall_policy_security_rule_action_allow
+  action                     = var.network_firewall_policy_security_rule_action_allow
   condition {
 
     #Optional
@@ -59,7 +59,14 @@ resource "oci_network_firewall_network_firewall_policy_security_rule" "test_netw
     url                 = [oci_network_firewall_network_firewall_policy_url_list.test_network_firewall_policy_url_list.name]
   }
   #Optional
-  description           = "A security rule to allow traffic"
+  description = "A security rule to allow traffic"
+
+  # Optional: apply the URL filtering profile defined in network_firewall_policy_profile_url_filtering.tf.
+  # Supported with ALLOW or INSPECT. Use inspection_profiles = [] to detach it.
+  inspection_profiles {
+    url_filtering_profile_name = oci_network_firewall_network_firewall_policy_profile_url_filtering.test_network_firewall_policy_profile_url_filtering.name
+  }
+
 
   position {
     # Optional - #Optional - Either 'after_rule' or 'before_rule' parameter should be set. These should be set only if there is an existing rule before this.
@@ -72,7 +79,7 @@ resource "oci_network_firewall_network_firewall_policy_security_rule" "test_netw
   #Required
   name                       = var.network_firewall_policy_security_rule_inspect_name
   network_firewall_policy_id = oci_network_firewall_network_firewall_policy.test_network_firewall_policy.id
-  action = var.network_firewall_policy_security_rule_action_inspect
+  action                     = var.network_firewall_policy_security_rule_action_inspect
   condition {
 
     #Optional
@@ -85,8 +92,15 @@ resource "oci_network_firewall_network_firewall_policy_security_rule" "test_netw
 
   #Optional - provide 'inspection' value only when action is selected as 'INSPECT'
   inspection = var.network_firewall_policy_security_rule_inspection
+
+  # Optional: apply the URL filtering profile defined in network_firewall_policy_profile_url_filtering.tf.
+  # Supported with ALLOW or INSPECT. Use inspection_profiles = [] to detach it.
+  inspection_profiles {
+    url_filtering_profile_name = oci_network_firewall_network_firewall_policy_profile_url_filtering.test_network_firewall_policy_profile_url_filtering.name
+  }
+
   position {
-    after_rule  = oci_network_firewall_network_firewall_policy_security_rule.test_network_firewall_policy_security_rule_allow.name
+    after_rule = oci_network_firewall_network_firewall_policy_security_rule.test_network_firewall_policy_security_rule_allow.name
   }
 }
 
@@ -94,13 +108,13 @@ resource "oci_network_firewall_network_firewall_policy_security_rule" "test_netw
   #Required
   name                       = var.network_firewall_policy_security_rule_empty_condition_name
   network_firewall_policy_id = oci_network_firewall_network_firewall_policy.test_network_firewall_policy.id
-  action = var.network_firewall_policy_security_rule_action_inspect
+  action                     = var.network_firewall_policy_security_rule_action_inspect
   condition {}
 
   #Optional - provide 'inspection' value only when action is selected as 'INSPECT'
   inspection = var.network_firewall_policy_security_rule_inspection
   position {
-    after_rule  = oci_network_firewall_network_firewall_policy_security_rule.test_network_firewall_policy_security_rule_allow.name
+    after_rule = oci_network_firewall_network_firewall_policy_security_rule.test_network_firewall_policy_security_rule_allow.name
   }
 }
 
@@ -116,5 +130,5 @@ data "oci_network_firewall_network_firewall_policy_security_rules" "test_network
 data "oci_network_firewall_network_firewall_policy_security_rule" "test_network_firewall_policy_security_rule" {
   #Required
   network_firewall_policy_id = oci_network_firewall_network_firewall_policy.test_network_firewall_policy.id
-  name = var.network_firewall_policy_security_rule_inspect_name
+  name                       = var.network_firewall_policy_security_rule_inspect_name
 }

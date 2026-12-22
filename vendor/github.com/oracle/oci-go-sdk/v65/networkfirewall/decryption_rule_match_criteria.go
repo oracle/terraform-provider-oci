@@ -23,6 +23,15 @@ type DecryptionRuleMatchCriteria struct {
 
 	// An array of address list names to be evaluated against the traffic destination address.
 	DestinationAddress []string `mandatory:"false" json:"destinationAddress"`
+
+	// An array of Service List names in the same Network Firewall Policy to be evaluated against the traffic protocol and protocol-specific parameters.
+	Services []string `mandatory:"false" json:"services"`
+
+	// An array of custom URL List names in the same Network Firewall Policy to be evaluated against the request URL. Predefined URL Lists are not supported and must be rejected during validation.
+	Url []string `mandatory:"false" json:"url"`
+
+	// An array of predefined URL category names to be evaluated against the request URL.
+	PredefinedUrlCategory []string `mandatory:"false" json:"predefinedUrlCategory"`
 }
 
 func (m DecryptionRuleMatchCriteria) String() string {

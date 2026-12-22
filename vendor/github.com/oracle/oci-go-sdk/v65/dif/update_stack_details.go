@@ -42,6 +42,27 @@ type UpdateStackDetails struct {
 	// GenAI Details if genai is included in services to be updated.
 	Genai []GenAiUpdateDetail `mandatory:"false" json:"genai"`
 
+	// Managed Kafka cluster details if managedkafka is included in the services to be updated.
+	Managedkafka []ManagedKafkaUpdateDetail `mandatory:"false" json:"managedkafka"`
+
+	// OpenSearch Details if opensearch is included in services to be updated.
+	Opensearch []OpenSearchUpdateDetail `mandatory:"false" json:"opensearch"`
+
+	// Enterprise AI details if enterpriseai is included in services to be updated.
+	Enterpriseai []EnterpriseAiUpdateDetail `mandatory:"false" json:"enterpriseai"`
+
+	// PostgreSql DB System details if postgresql is included in the services to be updated.
+	Postgresql []PostgreSqlDbSystemUpdateDetail `mandatory:"false" json:"postgresql"`
+
+	// OMK details if omk is included in services to be updated.
+	Omk []OmkUpdateDetail `mandatory:"false" json:"omk"`
+
+	// OKE details if oke is included in services to be updated.
+	Oke []OkeUpdateDetail `mandatory:"false" json:"oke"`
+
+	// OCI Cache details if CACHE is included in services to be updated.
+	Cache []CacheServiceUpdateDetail `mandatory:"false" json:"cache"`
+
 	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace.
 	// For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm).
 	// Example: `{"Department": "Finance"}`

@@ -96,6 +96,12 @@ func (s *QueueQueueDataSourceCrud) SetData() error {
 		s.D.Set("display_name", *s.Res.DisplayName)
 	}
 
+	if s.Res.FifoConfig != nil {
+		s.D.Set("fifo_config", []interface{}{FifoQueueConfigToMap(s.Res.FifoConfig)})
+	} else {
+		s.D.Set("fifo_config", nil)
+	}
+
 	s.D.Set("freeform_tags", s.Res.FreeformTags)
 
 	if s.Res.LifecycleDetails != nil {
@@ -105,6 +111,8 @@ func (s *QueueQueueDataSourceCrud) SetData() error {
 	if s.Res.MessagesEndpoint != nil {
 		s.D.Set("messages_endpoint", *s.Res.MessagesEndpoint)
 	}
+
+	s.D.Set("queue_type", s.Res.QueueType)
 
 	if s.Res.RetentionInSeconds != nil {
 		s.D.Set("retention_in_seconds", *s.Res.RetentionInSeconds)

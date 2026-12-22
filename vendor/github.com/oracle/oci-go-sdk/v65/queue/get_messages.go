@@ -16,6 +16,7 @@ import (
 )
 
 // GetMessages A list of messages from a queue.
+// For FIFO queues, all messages in a response belong to one channel, identified by metadata.channelId, and are returned in channel order.
 type GetMessages struct {
 
 	// List of messages from a queue.

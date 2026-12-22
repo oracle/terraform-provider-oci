@@ -28,6 +28,7 @@ type DeleteMessageRequest struct {
 	OpcRequestId *string `mandatory:"false" contributesTo:"header" name:"opc-request-id"`
 
 	// Optional parameter to specify a consumer group.
+	// FIFO queues do not support consumer groups. Supplying this parameter for a FIFO queue is invalid.
 	ConsumerGroupId *string `mandatory:"false" contributesTo:"query" name:"consumerGroupId"`
 
 	// Metadata about the request. This information will not be transmitted to the service, but

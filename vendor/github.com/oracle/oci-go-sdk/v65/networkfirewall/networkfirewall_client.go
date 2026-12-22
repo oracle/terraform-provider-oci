@@ -847,6 +847,69 @@ func (client NetworkFirewallClient) bulkUploadTunnelInspectionRules(ctx context.
 	return response, err
 }
 
+// BulkUploadUrlFilteringProfiles Creates URL filtering profiles in bulk for the Network Firewall Policy. Each profile in the uploaded content is subject to the same validation as `CreateUrlFilteringProfileDetails`.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/networkfirewall/BulkUploadUrlFilteringProfiles.go.html to see an example of how to use BulkUploadUrlFilteringProfiles API.
+// A default retry strategy applies to this operation BulkUploadUrlFilteringProfiles()
+func (client NetworkFirewallClient) BulkUploadUrlFilteringProfiles(ctx context.Context, request BulkUploadUrlFilteringProfilesRequest) (response BulkUploadUrlFilteringProfilesResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.DefaultRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+
+	if !(request.OpcRetryToken != nil && *request.OpcRetryToken != "") {
+		request.OpcRetryToken = common.String(common.RetryToken())
+	}
+
+	ociResponse, err = common.Retry(ctx, request, client.bulkUploadUrlFilteringProfiles, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = BulkUploadUrlFilteringProfilesResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = BulkUploadUrlFilteringProfilesResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(BulkUploadUrlFilteringProfilesResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into BulkUploadUrlFilteringProfilesResponse")
+	}
+	return
+}
+
+// bulkUploadUrlFilteringProfiles implements the OCIOperation interface (enables retrying operations)
+func (client NetworkFirewallClient) bulkUploadUrlFilteringProfiles(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodPost, "/networkFirewallPolicies/{networkFirewallPolicyId}/profiles/urlFiltering/actions/bulkUpload", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response BulkUploadUrlFilteringProfilesResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "networkFirewall", "BulkUploadUrlFilteringProfiles")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/network-firewall/20230501/UrlFilteringProfile/BulkUploadUrlFilteringProfiles"
+		err = common.PostProcessServiceError(err, "NetworkFirewall", "BulkUploadUrlFilteringProfiles", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
 // BulkUploadUrlLists Creates a new Url Lists at bulk for the Network Firewall Policy.
 //
 // # See also
@@ -1094,7 +1157,7 @@ func (client NetworkFirewallClient) changeNetworkFirewallPolicyCompartment(ctx c
 	return response, err
 }
 
-// CloneNetworkFirewallPolicy Clones a NetworkFirewallPolicy resource from an existing Network Firewall Policy. When provided, If-Match is checked against ETag values of the resource.
+// CloneNetworkFirewallPolicy Clones a NetworkFirewallPolicy resource from an existing Network Firewall Policy. When provided, If-Match is checked against ETag values of the resource. Clone requires user to be authorised for both - reading existing policy and creation of new policy in the target compartment.
 //
 // # See also
 //
@@ -1976,6 +2039,69 @@ func (client NetworkFirewallClient) createTunnelInspectionRule(ctx context.Conte
 	return response, err
 }
 
+// CreateUrlFilteringProfile Creates a URL filtering profile for the Network Firewall Policy.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/networkfirewall/CreateUrlFilteringProfile.go.html to see an example of how to use CreateUrlFilteringProfile API.
+// A default retry strategy applies to this operation CreateUrlFilteringProfile()
+func (client NetworkFirewallClient) CreateUrlFilteringProfile(ctx context.Context, request CreateUrlFilteringProfileRequest) (response CreateUrlFilteringProfileResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.DefaultRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+
+	if !(request.OpcRetryToken != nil && *request.OpcRetryToken != "") {
+		request.OpcRetryToken = common.String(common.RetryToken())
+	}
+
+	ociResponse, err = common.Retry(ctx, request, client.createUrlFilteringProfile, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = CreateUrlFilteringProfileResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = CreateUrlFilteringProfileResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(CreateUrlFilteringProfileResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into CreateUrlFilteringProfileResponse")
+	}
+	return
+}
+
+// createUrlFilteringProfile implements the OCIOperation interface (enables retrying operations)
+func (client NetworkFirewallClient) createUrlFilteringProfile(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodPost, "/networkFirewallPolicies/{networkFirewallPolicyId}/profiles/urlFiltering", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response CreateUrlFilteringProfileResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "networkFirewall", "CreateUrlFilteringProfile")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/network-firewall/20230501/UrlFilteringProfile/CreateUrlFilteringProfile"
+		err = common.PostProcessServiceError(err, "NetworkFirewall", "CreateUrlFilteringProfile", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
 // CreateUrlList Creates a new Url List for the Network Firewall Policy.
 //
 // # See also
@@ -2786,6 +2912,64 @@ func (client NetworkFirewallClient) deleteTunnelInspectionRule(ctx context.Conte
 	if err != nil {
 		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/network-firewall/20230501/TunnelInspectionRule/DeleteTunnelInspectionRule"
 		err = common.PostProcessServiceError(err, "NetworkFirewall", "DeleteTunnelInspectionRule", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
+// DeleteUrlFilteringProfile Deletes a URL filtering profile by name in the context of a Network Firewall Policy. The service rejects the request with a 409 response when a Security Rule references the profile; remove all Security Rule references before deleting it.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/networkfirewall/DeleteUrlFilteringProfile.go.html to see an example of how to use DeleteUrlFilteringProfile API.
+// A default retry strategy applies to this operation DeleteUrlFilteringProfile()
+func (client NetworkFirewallClient) DeleteUrlFilteringProfile(ctx context.Context, request DeleteUrlFilteringProfileRequest) (response DeleteUrlFilteringProfileResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.DefaultRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+	ociResponse, err = common.Retry(ctx, request, client.deleteUrlFilteringProfile, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = DeleteUrlFilteringProfileResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = DeleteUrlFilteringProfileResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(DeleteUrlFilteringProfileResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into DeleteUrlFilteringProfileResponse")
+	}
+	return
+}
+
+// deleteUrlFilteringProfile implements the OCIOperation interface (enables retrying operations)
+func (client NetworkFirewallClient) deleteUrlFilteringProfile(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodDelete, "/networkFirewallPolicies/{networkFirewallPolicyId}/profiles/urlFiltering/{urlFilteringProfileName}", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response DeleteUrlFilteringProfileResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "networkFirewall", "DeleteUrlFilteringProfile")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/network-firewall/20230501/UrlFilteringProfile/DeleteUrlFilteringProfile"
+		err = common.PostProcessServiceError(err, "NetworkFirewall", "DeleteUrlFilteringProfile", apiReferenceLink)
 		return response, err
 	}
 
@@ -3663,6 +3847,64 @@ func (client NetworkFirewallClient) getTunnelInspectionRule(ctx context.Context,
 	return response, err
 }
 
+// GetUrlFilteringProfile Gets a URL filtering profile by name in the context of a Network Firewall Policy.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/networkfirewall/GetUrlFilteringProfile.go.html to see an example of how to use GetUrlFilteringProfile API.
+// A default retry strategy applies to this operation GetUrlFilteringProfile()
+func (client NetworkFirewallClient) GetUrlFilteringProfile(ctx context.Context, request GetUrlFilteringProfileRequest) (response GetUrlFilteringProfileResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.DefaultRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+	ociResponse, err = common.Retry(ctx, request, client.getUrlFilteringProfile, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = GetUrlFilteringProfileResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = GetUrlFilteringProfileResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(GetUrlFilteringProfileResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into GetUrlFilteringProfileResponse")
+	}
+	return
+}
+
+// getUrlFilteringProfile implements the OCIOperation interface (enables retrying operations)
+func (client NetworkFirewallClient) getUrlFilteringProfile(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodGet, "/networkFirewallPolicies/{networkFirewallPolicyId}/profiles/urlFiltering/{urlFilteringProfileName}", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response GetUrlFilteringProfileResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "networkFirewall", "GetUrlFilteringProfile")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/network-firewall/20230501/UrlFilteringProfile/GetUrlFilteringProfile"
+		err = common.PostProcessServiceError(err, "NetworkFirewall", "GetUrlFilteringProfile", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
 // GetUrlList Get Url List by the given name in the context of network firewall policy.
 //
 // # See also
@@ -4533,7 +4775,68 @@ func (client NetworkFirewallClient) listTunnelInspectionRules(ctx context.Contex
 	return response, err
 }
 
+// ListUrlFilteringProfiles Returns a list of URL filtering profile summaries for the Network Firewall Policy.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/networkfirewall/ListUrlFilteringProfiles.go.html to see an example of how to use ListUrlFilteringProfiles API.
+// A default retry strategy applies to this operation ListUrlFilteringProfiles()
+func (client NetworkFirewallClient) ListUrlFilteringProfiles(ctx context.Context, request ListUrlFilteringProfilesRequest) (response ListUrlFilteringProfilesResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.DefaultRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+	ociResponse, err = common.Retry(ctx, request, client.listUrlFilteringProfiles, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = ListUrlFilteringProfilesResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = ListUrlFilteringProfilesResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(ListUrlFilteringProfilesResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into ListUrlFilteringProfilesResponse")
+	}
+	return
+}
+
+// listUrlFilteringProfiles implements the OCIOperation interface (enables retrying operations)
+func (client NetworkFirewallClient) listUrlFilteringProfiles(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodGet, "/networkFirewallPolicies/{networkFirewallPolicyId}/profiles/urlFiltering", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response ListUrlFilteringProfilesResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "networkFirewall", "ListUrlFilteringProfiles")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/network-firewall/20230501/UrlFilteringProfile/ListUrlFilteringProfiles"
+		err = common.PostProcessServiceError(err, "NetworkFirewall", "ListUrlFilteringProfiles", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
+	return response, err
+}
+
 // ListUrlLists Returns a list of URL lists for the Network Firewall Policy.
+// By default, returns custom URL lists.
+// Set urlListType to PREDEFINED to return active, read-only predefined URL categories.
+// PREDEFINED URL lists do not count toward URL list quotas.
 //
 // # See also
 //
@@ -5579,6 +5882,64 @@ func (client NetworkFirewallClient) updateTunnelInspectionRule(ctx context.Conte
 	}
 
 	err = common.UnmarshalResponseWithPolymorphicBody(httpResponse, &response, &tunnelinspectionrule{})
+	return response, err
+}
+
+// UpdateUrlFilteringProfile Updates a URL filtering profile by name in the context of a Network Firewall Policy.
+//
+// # See also
+//
+// Click https://docs.oracle.com/en-us/iaas/tools/go-sdk-examples/latest/networkfirewall/UpdateUrlFilteringProfile.go.html to see an example of how to use UpdateUrlFilteringProfile API.
+// A default retry strategy applies to this operation UpdateUrlFilteringProfile()
+func (client NetworkFirewallClient) UpdateUrlFilteringProfile(ctx context.Context, request UpdateUrlFilteringProfileRequest) (response UpdateUrlFilteringProfileResponse, err error) {
+	var ociResponse common.OCIResponse
+	policy := common.DefaultRetryPolicy()
+	if client.RetryPolicy() != nil {
+		policy = *client.RetryPolicy()
+	}
+	if request.RetryPolicy() != nil {
+		policy = *request.RetryPolicy()
+	}
+	ociResponse, err = common.Retry(ctx, request, client.updateUrlFilteringProfile, policy)
+	if err != nil {
+		if ociResponse != nil {
+			if httpResponse := ociResponse.HTTPResponse(); httpResponse != nil {
+				opcRequestId := httpResponse.Header.Get("opc-request-id")
+				response = UpdateUrlFilteringProfileResponse{RawResponse: httpResponse, OpcRequestId: &opcRequestId}
+			} else {
+				response = UpdateUrlFilteringProfileResponse{}
+			}
+		}
+		return
+	}
+	if convertedResponse, ok := ociResponse.(UpdateUrlFilteringProfileResponse); ok {
+		response = convertedResponse
+	} else {
+		err = fmt.Errorf("failed to convert OCIResponse into UpdateUrlFilteringProfileResponse")
+	}
+	return
+}
+
+// updateUrlFilteringProfile implements the OCIOperation interface (enables retrying operations)
+func (client NetworkFirewallClient) updateUrlFilteringProfile(ctx context.Context, request common.OCIRequest, binaryReqBody *common.OCIReadSeekCloser, extraHeaders map[string]string) (common.OCIResponse, error) {
+
+	httpRequest, err := request.HTTPRequest(http.MethodPut, "/networkFirewallPolicies/{networkFirewallPolicyId}/profiles/urlFiltering/{urlFilteringProfileName}", binaryReqBody, extraHeaders)
+	if err != nil {
+		return nil, err
+	}
+
+	var response UpdateUrlFilteringProfileResponse
+	var httpResponse *http.Response
+	httpResponse, err = client.CallWithServiceAndOperationName(ctx, &httpRequest, "networkFirewall", "UpdateUrlFilteringProfile")
+	defer common.CloseBodyIfValid(httpResponse)
+	response.RawResponse = httpResponse
+	if err != nil {
+		apiReferenceLink := "https://docs.oracle.com/iaas/api/#/en/network-firewall/20230501/UrlFilteringProfile/UpdateUrlFilteringProfile"
+		err = common.PostProcessServiceError(err, "NetworkFirewall", "UpdateUrlFilteringProfile", apiReferenceLink)
+		return response, err
+	}
+
+	err = common.UnmarshalResponse(httpResponse, &response)
 	return response, err
 }
 

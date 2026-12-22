@@ -508,5 +508,11 @@
         "realmKey": "oc21",
         "regionIdentifier": "me-alrayyan-1",
         "realmDomainComponent": "oraclecloud21.com"
+    },
+    {
+        "regionKey": "kxt",
+        "realmKey": "oc1",
+        "regionIdentifier": "af-nairobi-1",
+        "realmDomainComponent": "oraclecloud.com"
     }
 ]

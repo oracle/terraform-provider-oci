@@ -89,6 +89,12 @@ func (s *NetworkFirewallNetworkFirewallPolicySecurityRuleDataSourceCrud) SetData
 
 	s.D.Set("inspection", s.Res.Inspection)
 
+	if s.Res.InspectionProfiles != nil {
+		s.D.Set("inspection_profiles", []interface{}{SecurityRuleInspectionProfilesToMap(s.Res.InspectionProfiles)})
+	} else {
+		s.D.Set("inspection_profiles", nil)
+	}
+
 	if s.Res.Name != nil {
 		s.D.Set("name", *s.Res.Name)
 	}

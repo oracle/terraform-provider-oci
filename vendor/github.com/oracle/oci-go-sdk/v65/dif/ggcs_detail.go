@@ -36,6 +36,9 @@ type GgcsDetail struct {
 	// Version of OGG.
 	OggVersion *string `mandatory:"false" json:"oggVersion"`
 
+	// The type of GGCS Deployment.
+	DeploymentType DeploymentTypeEnum `mandatory:"false" json:"deploymentType,omitempty"`
+
 	// Connection details to be associated with the Goldengate deployment.
 	Connections []GgcsConnectionDetails `mandatory:"false" json:"connections"`
 }
@@ -50,6 +53,9 @@ func (m GgcsDetail) String() string {
 func (m GgcsDetail) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingDeploymentTypeEnum(string(m.DeploymentType)); !ok && m.DeploymentType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for DeploymentType: %s. Supported values are: %s.", m.DeploymentType, strings.Join(GetDeploymentTypeEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}

@@ -34,6 +34,10 @@ func EmailSendersDataSource() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"email_domain_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"state": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -88,6 +92,11 @@ func (s *EmailSendersDataSourceCrud) Get() error {
 		request.EmailIpPoolId = &tmp
 	}
 
+	if emailDomainId, ok := s.D.GetOkExists("email_domain_id"); ok {
+		tmp := emailDomainId.(string)
+		request.EmailDomainId = &tmp
+	}
+
 	if state, ok := s.D.GetOkExists("state"); ok {
 		request.LifecycleState = oci_email.SenderLifecycleStateEnum(state.(string))
 	}
@@ -138,6 +147,10 @@ func (s *EmailSendersDataSourceCrud) SetData() error {
 
 		if r.EmailIpPoolId != nil {
 			sender["email_ip_pool_id"] = *r.EmailIpPoolId
+		}
+
+		if r.EmailDomainId != nil {
+			sender["email_domain_id"] = *r.EmailDomainId
 		}
 
 		sender["freeform_tags"] = r.FreeformTags

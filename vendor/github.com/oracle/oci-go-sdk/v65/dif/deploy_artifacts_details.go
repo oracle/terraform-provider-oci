@@ -27,8 +27,14 @@ type DeployArtifactsDetails struct {
 	// Subnet id for the Private Endpoint creation for artifact deployment.
 	SubnetId *string `mandatory:"false" json:"subnetId"`
 
+	// Object Storage bucket instance id for archiving artifacts required for AIDP.
+	ArchiveBucketInstanceId *string `mandatory:"false" json:"archiveBucketInstanceId"`
+
 	// ADB artifact details if adb is included in the services.
 	Adb []AdbArtifactsDetail `mandatory:"false" json:"adb"`
+
+	// PostgreSQL artifact details if postgresql is included in the services.
+	Postgresql []PostgresqlArtifactsDetail `mandatory:"false" json:"postgresql"`
 
 	// GGCS artifact details if ggcs is included in the services.
 	Ggcs []GgcsArtifactsDetail `mandatory:"false" json:"ggcs"`
@@ -41,6 +47,18 @@ type DeployArtifactsDetails struct {
 
 	// Oke artifact details if oke is included in the services.
 	Oke []OkeArtifactsDetail `mandatory:"false" json:"oke"`
+
+	// Managed Kafka artifact details if managed kafka is included in the services.
+	Managedkafka []ManagedKafkaArtifactsDetail `mandatory:"false" json:"managedkafka"`
+
+	// DataIntegration artifact details if DataIntegration is included in the services.
+	Dataintegration []DataIntegrationArtifactsDetail `mandatory:"false" json:"dataintegration"`
+
+	// Enterprise AI artifact details if enterpriseai is included in the services.
+	Enterpriseai []EnterpriseAiArtifactsDetail `mandatory:"false" json:"enterpriseai"`
+
+	// AIDP artifact details if aidataplatform is included in the services.
+	Aidataplatform []AidpArtifactsDetail `mandatory:"false" json:"aidataplatform"`
 }
 
 func (m DeployArtifactsDetails) String() string {

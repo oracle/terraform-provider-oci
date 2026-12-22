@@ -68,6 +68,9 @@ type Stack struct {
 	// Object Storage Details if object storage is included in services.
 	Objectstorage []ObjectStorageDetail `mandatory:"false" json:"objectstorage"`
 
+	// DataIntegration Details if DataIntegration is included in services.
+	Dataintegration []DataIntegrationDetail `mandatory:"false" json:"dataintegration"`
+
 	// GenAI Details if genai is included in services.
 	Genai []GenAiDetail `mandatory:"false" json:"genai"`
 
@@ -79,6 +82,21 @@ type Stack struct {
 
 	// OKE Details if oke is included in services.
 	Oke []OkeDetail `mandatory:"false" json:"oke"`
+
+	// Managed Kafka cluster details if managedkafka is included in the services.
+	Managedkafka []ManagedKafkaDetail `mandatory:"false" json:"managedkafka"`
+
+	// Enterprise AI application details if enterpriseai is included in services.
+	Enterpriseai []EnterpriseAiDetail `mandatory:"false" json:"enterpriseai"`
+
+	// OpenSearch cluster details if opensearch is included in services.
+	Opensearch []OpenSearchDetail `mandatory:"false" json:"opensearch"`
+
+	// PostgreSql DB System details if postgresql is included in the services.
+	Postgresql []PostgreSqlDbSystemDetail `mandatory:"false" json:"postgresql"`
+
+	// OCI Cache details if CACHE is included in services.
+	Cache []CacheServiceDetail `mandatory:"false" json:"cache"`
 
 	// Details of the service onboarded for the data intelligence stack.
 	ServiceDetails []ServiceDetailResponse `mandatory:"false" json:"serviceDetails"`

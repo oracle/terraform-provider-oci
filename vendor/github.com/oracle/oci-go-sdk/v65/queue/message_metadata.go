@@ -19,6 +19,8 @@ import (
 type MessageMetadata struct {
 
 	// The channel ID which specifies the channel to publish or retrieve messages.
+	// For Standard queues, a channel is a fair subqueue.
+	// For FIFO queues, this ID is the ordering key within the queue and must be supplied when publishing. All entries in a FIFO publish batch must use the same channel ID.
 	ChannelId *string `mandatory:"true" json:"channelId"`
 
 	// Additional message properties

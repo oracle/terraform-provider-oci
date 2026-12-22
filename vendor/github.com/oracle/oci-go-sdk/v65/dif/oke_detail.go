@@ -15,17 +15,19 @@ import (
 	"strings"
 )
 
-// OkeDetail Details to reference an existing Oracle Kubernetes Engine cluster.
+// OkeDetail Details to reference an existing Oracle Kubernetes Engine cluster or provide details to create a new OKE cluster.
 type OkeDetail struct {
 
-	// Unique identifier for an oke instance.
+	// Unique identifier for an oke instance. Must not exceed 11 characters.
 	InstanceId *string `mandatory:"true" json:"instanceId"`
-
-	// OCID of existing OKE cluster.
-	ClusterId *string `mandatory:"true" json:"clusterId"`
 
 	// Kubernetes namespace-name of OKE cluster.
 	NamespaceName *string `mandatory:"true" json:"namespaceName"`
+
+	// OCID of existing OKE cluster. Required when newOkeDetails is not provided.
+	ClusterId *string `mandatory:"false" json:"clusterId"`
+
+	NewOkeDetails *NewOkeDetails `mandatory:"false" json:"newOkeDetails"`
 }
 
 func (m OkeDetail) String() string {

@@ -15,20 +15,22 @@ import (
 	"strings"
 )
 
-// OmkDetail Details to reference an existing Oracle Managed Kubernetes environment.
+// OmkDetail Details to reference an existing Oracle Managed Kubernetes environment or provide details to create a new OMK cluster namespace.
 type OmkDetail struct {
 
 	// Unique identifier for an omk instance.
 	InstanceId *string `mandatory:"true" json:"instanceId"`
 
-	// OCID of existing OMK cluster-namespace.
-	ClusterNamespaceId *string `mandatory:"true" json:"clusterNamespaceId"`
+	// OCID of existing OMK cluster-namespace. Required when newOmkDetails is not provided.
+	ClusterNamespaceId *string `mandatory:"false" json:"clusterNamespaceId"`
 
-	// OCID of cluster assigned to OMK cluster-namespace.
-	ClusterId *string `mandatory:"true" json:"clusterId"`
+	// OCID of cluster assigned to OMK cluster-namespace. Required when newOmkDetails is not provided.
+	ClusterId *string `mandatory:"false" json:"clusterId"`
 
-	// Kubernetes namespace-name of OMK cluster-namespace.
-	NamespaceName *string `mandatory:"true" json:"namespaceName"`
+	// Kubernetes namespace-name of OMK cluster-namespace. Required when newOmkDetails is not provided.
+	NamespaceName *string `mandatory:"false" json:"namespaceName"`
+
+	NewOmkDetails *NewOmkDetails `mandatory:"false" json:"newOmkDetails"`
 }
 
 func (m OmkDetail) String() string {

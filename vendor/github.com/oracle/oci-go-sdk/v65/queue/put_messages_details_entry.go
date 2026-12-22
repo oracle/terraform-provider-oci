@@ -16,10 +16,18 @@ import (
 )
 
 // PutMessagesDetailsEntry Object that represents a message to publish into a queue.
+// For FIFO queues, metadata and metadata.channelId are required. The channel ID is the ordering key within the queue.
+// For Standard queues, channel metadata remains optional and identifies a fair subqueue.
 type PutMessagesDetailsEntry struct {
 
 	// The content of the message
 	Content *string `mandatory:"true" json:"content"`
+
+	// For FIFO queues, identifies a message for deduplication within the configured window.
+	// Deduplication is scoped to the queue and channel; the same ID in different channels identifies independent messages.
+	// Messages are evaluated in request order. Required when content-based deduplication is disabled.
+	// When enabled, an omitted ID uses the message body; an explicit ID takes precedence.
+	MessageDeduplicationId *string `mandatory:"false" json:"messageDeduplicationId"`
 
 	Metadata *MessageMetadata `mandatory:"false" json:"metadata"`
 }

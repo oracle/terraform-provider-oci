@@ -25,6 +25,11 @@ type CreateQueueDetails struct {
 	// The OCID (https://docs.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the compartment containing the queue.
 	CompartmentId *string `mandatory:"true" json:"compartmentId"`
 
+	// The queue type. The default is `STANDARD`.
+	QueueType QueueTypeEnum `mandatory:"false" json:"queueType,omitempty"`
+
+	FifoConfig *FifoQueueConfig `mandatory:"false" json:"fifoConfig"`
+
 	// The retention period of messages in the queue, in seconds.
 	RetentionInSeconds *int `mandatory:"false" json:"retentionInSeconds"`
 
@@ -43,7 +48,8 @@ type CreateQueueDetails struct {
 	// The OCID (https://docs.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the custom encryption key to be used to encrypt messages content.
 	CustomEncryptionKeyId *string `mandatory:"false" json:"customEncryptionKeyId"`
 
-	// The capability to add on the queue
+	// The capability to add on the queue.
+	// FIFO queues do not support the CONSUMER_GROUPS capability.
 	Capabilities []CapabilityDetails `mandatory:"false" json:"capabilities"`
 
 	// Simple key-value pair that is applied without any predefined name, type or scope. Exists for cross-compatibility only.
@@ -65,6 +71,9 @@ func (m CreateQueueDetails) String() string {
 func (m CreateQueueDetails) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingQueueTypeEnum(string(m.QueueType)); !ok && m.QueueType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for QueueType: %s. Supported values are: %s.", m.QueueType, strings.Join(GetQueueTypeEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}
@@ -74,6 +83,8 @@ func (m CreateQueueDetails) ValidateEnumValue() (bool, error) {
 // UnmarshalJSON unmarshals from json
 func (m *CreateQueueDetails) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
+		QueueType                    QueueTypeEnum                     `json:"queueType"`
+		FifoConfig                   *FifoQueueConfig                  `json:"fifoConfig"`
 		RetentionInSeconds           *int                              `json:"retentionInSeconds"`
 		VisibilityInSeconds          *int                              `json:"visibilityInSeconds"`
 		TimeoutInSeconds             *int                              `json:"timeoutInSeconds"`
@@ -92,6 +103,10 @@ func (m *CreateQueueDetails) UnmarshalJSON(data []byte) (e error) {
 		return
 	}
 	var nn interface{}
+	m.QueueType = model.QueueType
+
+	m.FifoConfig = model.FifoConfig
+
 	m.RetentionInSeconds = model.RetentionInSeconds
 
 	m.VisibilityInSeconds = model.VisibilityInSeconds

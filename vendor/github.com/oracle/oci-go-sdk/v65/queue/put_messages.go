@@ -16,6 +16,7 @@ import (
 )
 
 // PutMessages A list of the messages published to a queue.
+// For FIFO queues, a successful batch request can contain mixed per-message outcomes where some messages are newly inserted and others are deduplicated.
 type PutMessages struct {
 
 	// The messages that have been published to a queue.

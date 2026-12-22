@@ -484,7 +484,10 @@ func (s *DataSafeAuditTrailManagementResourceCrud) SetData() error {
 	}
 
 	if s.Res.AuditCollectionStartTime != nil {
-		s.D.Set("audit_collection_start_time", s.Res.AuditCollectionStartTime.String())
+		startTime := s.Res.AuditCollectionStartTime.UTC().Format(time.RFC3339Nano)
+		if err := s.D.Set("audit_collection_start_time", startTime); err != nil {
+			return err
+		}
 	}
 
 	if s.Res.AuditProfileId != nil {

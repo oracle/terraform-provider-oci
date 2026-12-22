@@ -30,7 +30,9 @@ type ListUrlListsRequest struct {
 	// The sort order to use, either 'ASC' or 'DESC'.
 	SortOrder ListUrlListsSortOrderEnum `mandatory:"false" contributesTo:"query" name:"sortOrder" omitEmpty:"true"`
 
-	// The field to sort by. Only one sort order may be provided. Default order for timeCreated is descending. Default order for displayName is ascending.
+	// The field to sort by. For CUSTOM, omitting sortBy uses timeCreated, with descending order by default.
+	// For PREDEFINED, only displayName is supported and is used when sortBy is omitted, with ascending order by default.
+	// Sorting by displayName uses ascending order by default for either list type.
 	SortBy ListUrlListsSortByEnum `mandatory:"false" contributesTo:"query" name:"sortBy" omitEmpty:"true"`
 
 	// The client request ID for tracing.
@@ -38,6 +40,11 @@ type ListUrlListsRequest struct {
 
 	// A filter to return only resources that match the entire display name given.
 	DisplayName *string `mandatory:"false" contributesTo:"query" name:"displayName"`
+
+	// The type of entries to return. CUSTOM returns customer-managed URL lists in the policy.
+	// PREDEFINED returns the currently active, read-only predefined URL category catalog in the context of the policy.
+	// Omitting this parameter retains the existing custom URL list behavior.
+	UrlListType ListUrlListsUrlListTypeEnum `mandatory:"false" contributesTo:"query" name:"urlListType" omitEmpty:"true"`
 
 	// Metadata about the request. This information will not be transmitted to the service, but
 	// represents information that the SDK will consume to drive retry behavior.
@@ -80,6 +87,9 @@ func (request ListUrlListsRequest) ValidateEnumValue() (bool, error) {
 	}
 	if _, ok := GetMappingListUrlListsSortByEnum(string(request.SortBy)); !ok && request.SortBy != "" {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for SortBy: %s. Supported values are: %s.", request.SortBy, strings.Join(GetListUrlListsSortByEnumStringValues(), ",")))
+	}
+	if _, ok := GetMappingListUrlListsUrlListTypeEnum(string(request.UrlListType)); !ok && request.UrlListType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for UrlListType: %s. Supported values are: %s.", request.UrlListType, strings.Join(GetListUrlListsUrlListTypeEnumStringValues(), ",")))
 	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
@@ -204,5 +214,47 @@ func GetListUrlListsSortByEnumStringValues() []string {
 // GetMappingListUrlListsSortByEnum performs case Insensitive comparison on enum value and return the desired enum
 func GetMappingListUrlListsSortByEnum(val string) (ListUrlListsSortByEnum, bool) {
 	enum, ok := mappingListUrlListsSortByEnumLowerCase[strings.ToLower(val)]
+	return enum, ok
+}
+
+// ListUrlListsUrlListTypeEnum Enum with underlying type: string
+type ListUrlListsUrlListTypeEnum string
+
+// Set of constants representing the allowable values for ListUrlListsUrlListTypeEnum
+const (
+	ListUrlListsUrlListTypeCustom     ListUrlListsUrlListTypeEnum = "CUSTOM"
+	ListUrlListsUrlListTypePredefined ListUrlListsUrlListTypeEnum = "PREDEFINED"
+)
+
+var mappingListUrlListsUrlListTypeEnum = map[string]ListUrlListsUrlListTypeEnum{
+	"CUSTOM":     ListUrlListsUrlListTypeCustom,
+	"PREDEFINED": ListUrlListsUrlListTypePredefined,
+}
+
+var mappingListUrlListsUrlListTypeEnumLowerCase = map[string]ListUrlListsUrlListTypeEnum{
+	"custom":     ListUrlListsUrlListTypeCustom,
+	"predefined": ListUrlListsUrlListTypePredefined,
+}
+
+// GetListUrlListsUrlListTypeEnumValues Enumerates the set of values for ListUrlListsUrlListTypeEnum
+func GetListUrlListsUrlListTypeEnumValues() []ListUrlListsUrlListTypeEnum {
+	values := make([]ListUrlListsUrlListTypeEnum, 0)
+	for _, v := range mappingListUrlListsUrlListTypeEnum {
+		values = append(values, v)
+	}
+	return values
+}
+
+// GetListUrlListsUrlListTypeEnumStringValues Enumerates the set of values in String for ListUrlListsUrlListTypeEnum
+func GetListUrlListsUrlListTypeEnumStringValues() []string {
+	return []string{
+		"CUSTOM",
+		"PREDEFINED",
+	}
+}
+
+// GetMappingListUrlListsUrlListTypeEnum performs case Insensitive comparison on enum value and return the desired enum
+func GetMappingListUrlListsUrlListTypeEnum(val string) (ListUrlListsUrlListTypeEnum, bool) {
+	enum, ok := mappingListUrlListsUrlListTypeEnumLowerCase[strings.ToLower(val)]
 	return enum, ok
 }
