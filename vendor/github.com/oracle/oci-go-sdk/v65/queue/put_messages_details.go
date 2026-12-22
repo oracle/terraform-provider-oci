@@ -16,9 +16,11 @@ import (
 )
 
 // PutMessagesDetails The details of a PutMessages request.
+// For FIFO queues, batch publishing is supported and all message entries in a single request must specify the same metadata.channelId.
 type PutMessagesDetails struct {
 
 	// The array of messages to put into a queue.
+	// For FIFO queues, every entry must include metadata.channelId, and all entries must use the same channel ID.
 	Messages []PutMessagesDetailsEntry `mandatory:"true" json:"messages"`
 }
 

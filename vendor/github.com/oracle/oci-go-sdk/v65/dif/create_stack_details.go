@@ -57,6 +57,24 @@ type CreateStackDetails struct {
 	// OKE Details if oke is included in services.
 	Oke []OkeDetail `mandatory:"false" json:"oke"`
 
+	// Managed Kafka cluster details if managedkafka is included in the services.
+	Managedkafka []ManagedKafkaDetail `mandatory:"false" json:"managedkafka"`
+
+	// DataIntegration Details if DataIntegration is included in services.
+	Dataintegration []DataIntegrationDetail `mandatory:"false" json:"dataintegration"`
+
+	// Enterprise AI details if enterpriseai is included in services.
+	Enterpriseai []EnterpriseAiDetail `mandatory:"false" json:"enterpriseai"`
+
+	// OpenSearch details if opensearch is included in services.
+	Opensearch []OpenSearchDetail `mandatory:"false" json:"opensearch"`
+
+	// PostgreSql DB System details if postgresql is included in the services.
+	Postgresql []PostgreSqlDbSystemDetail `mandatory:"false" json:"postgresql"`
+
+	// OCI Cache details if CACHE is included in services.
+	Cache []CacheServiceDetail `mandatory:"false" json:"cache"`
+
 	// Free-form tags for this resource. Each tag is a simple key-value pair with no predefined name, type, or namespace.
 	// For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm).
 	// Example: `{"Department": "Finance"}`

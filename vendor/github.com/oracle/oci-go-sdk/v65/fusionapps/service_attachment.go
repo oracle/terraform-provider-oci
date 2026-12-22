@@ -88,6 +88,8 @@ const (
 	ServiceAttachmentServiceInstanceTypeIntegrationCloud       ServiceAttachmentServiceInstanceTypeEnum = "INTEGRATION_CLOUD"
 	ServiceAttachmentServiceInstanceTypeAnalyticsWarehouse     ServiceAttachmentServiceInstanceTypeEnum = "ANALYTICS_WAREHOUSE"
 	ServiceAttachmentServiceInstanceTypeFusionDataIntelligence ServiceAttachmentServiceInstanceTypeEnum = "FUSION_DATA_INTELLIGENCE"
+	ServiceAttachmentServiceInstanceTypeEpm                    ServiceAttachmentServiceInstanceTypeEnum = "EPM"
+	ServiceAttachmentServiceInstanceTypeEpmAppman              ServiceAttachmentServiceInstanceTypeEnum = "EPM_APPMAN"
 	ServiceAttachmentServiceInstanceTypeVbcs                   ServiceAttachmentServiceInstanceTypeEnum = "VBCS"
 	ServiceAttachmentServiceInstanceTypeVisualBuilderStudio    ServiceAttachmentServiceInstanceTypeEnum = "VISUAL_BUILDER_STUDIO"
 )
@@ -97,6 +99,8 @@ var mappingServiceAttachmentServiceInstanceTypeEnum = map[string]ServiceAttachme
 	"INTEGRATION_CLOUD":        ServiceAttachmentServiceInstanceTypeIntegrationCloud,
 	"ANALYTICS_WAREHOUSE":      ServiceAttachmentServiceInstanceTypeAnalyticsWarehouse,
 	"FUSION_DATA_INTELLIGENCE": ServiceAttachmentServiceInstanceTypeFusionDataIntelligence,
+	"EPM":                      ServiceAttachmentServiceInstanceTypeEpm,
+	"EPM_APPMAN":               ServiceAttachmentServiceInstanceTypeEpmAppman,
 	"VBCS":                     ServiceAttachmentServiceInstanceTypeVbcs,
 	"VISUAL_BUILDER_STUDIO":    ServiceAttachmentServiceInstanceTypeVisualBuilderStudio,
 }
@@ -106,6 +110,8 @@ var mappingServiceAttachmentServiceInstanceTypeEnumLowerCase = map[string]Servic
 	"integration_cloud":        ServiceAttachmentServiceInstanceTypeIntegrationCloud,
 	"analytics_warehouse":      ServiceAttachmentServiceInstanceTypeAnalyticsWarehouse,
 	"fusion_data_intelligence": ServiceAttachmentServiceInstanceTypeFusionDataIntelligence,
+	"epm":                      ServiceAttachmentServiceInstanceTypeEpm,
+	"epm_appman":               ServiceAttachmentServiceInstanceTypeEpmAppman,
 	"vbcs":                     ServiceAttachmentServiceInstanceTypeVbcs,
 	"visual_builder_studio":    ServiceAttachmentServiceInstanceTypeVisualBuilderStudio,
 }
@@ -126,6 +132,8 @@ func GetServiceAttachmentServiceInstanceTypeEnumStringValues() []string {
 		"INTEGRATION_CLOUD",
 		"ANALYTICS_WAREHOUSE",
 		"FUSION_DATA_INTELLIGENCE",
+		"EPM",
+		"EPM_APPMAN",
 		"VBCS",
 		"VISUAL_BUILDER_STUDIO",
 	}

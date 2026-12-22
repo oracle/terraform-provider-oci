@@ -33,6 +33,9 @@ type UrlList struct {
 	// OCID of the Network Firewall Policy this URL List belongs to.
 	ParentResourceId *string `mandatory:"true" json:"parentResourceId"`
 
+	// Type of URL list. Individual URL list operations return CUSTOM; PREDEFINED entries are available only through ListUrlLists.
+	Type UrlListTypeEnum `mandatory:"false" json:"type,omitempty"`
+
 	// The description of the Url list. This field can be used to add additional info.
 	Description *string `mandatory:"false" json:"description"`
 }
@@ -47,6 +50,9 @@ func (m UrlList) String() string {
 func (m UrlList) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingUrlListTypeEnum(string(m.Type)); !ok && m.Type != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for Type: %s. Supported values are: %s.", m.Type, strings.Join(GetUrlListTypeEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}
@@ -56,11 +62,12 @@ func (m UrlList) ValidateEnumValue() (bool, error) {
 // UnmarshalJSON unmarshals from json
 func (m *UrlList) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
-		Description      *string      `json:"description"`
-		Name             *string      `json:"name"`
-		Urls             []urlpattern `json:"urls"`
-		TotalUrls        *int         `json:"totalUrls"`
-		ParentResourceId *string      `json:"parentResourceId"`
+		Type             UrlListTypeEnum `json:"type"`
+		Description      *string         `json:"description"`
+		Name             *string         `json:"name"`
+		Urls             []urlpattern    `json:"urls"`
+		TotalUrls        *int            `json:"totalUrls"`
+		ParentResourceId *string         `json:"parentResourceId"`
 	}{}
 
 	e = json.Unmarshal(data, &model)
@@ -68,6 +75,8 @@ func (m *UrlList) UnmarshalJSON(data []byte) (e error) {
 		return
 	}
 	var nn interface{}
+	m.Type = model.Type
+
 	m.Description = model.Description
 
 	m.Name = model.Name

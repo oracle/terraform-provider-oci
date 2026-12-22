@@ -18,14 +18,18 @@ import (
 // UrlListSummary URL List Summary in the network firewall policy
 type UrlListSummary struct {
 
-	// Name of URL List
+	// Name of the custom URL list (2 to 28 characters) or, only when urlListType is PREDEFINED, the predefined category (2 to 128 characters).
 	Name *string `mandatory:"true" json:"name"`
 
-	// Total count of URLs in the URL List
-	TotalUrls *int `mandatory:"true" json:"totalUrls"`
-
-	// OCID of the Network Firewall Policy this mapped secret belongs to.
+	// OCID of the Network Firewall Policy used to list this entry.
 	ParentResourceId *string `mandatory:"true" json:"parentResourceId"`
+
+	// Identifies a customer-managed URL list (CUSTOM) or a read-only predefined URL category (PREDEFINED).
+	Type UrlListTypeEnum `mandatory:"false" json:"type,omitempty"`
+
+	// Total count of URLs in the custom URL list. Always returned for CUSTOM, including when urlListType is omitted.
+	// Omitted only for PREDEFINED catalog entries, whose URL pattern counts are not exposed.
+	TotalUrls *int `mandatory:"false" json:"totalUrls"`
 
 	// The description of the Url list. This field can be used to add additional info.
 	Description *string `mandatory:"false" json:"description"`
@@ -41,6 +45,9 @@ func (m UrlListSummary) String() string {
 func (m UrlListSummary) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingUrlListTypeEnum(string(m.Type)); !ok && m.Type != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for Type: %s. Supported values are: %s.", m.Type, strings.Join(GetUrlListTypeEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}

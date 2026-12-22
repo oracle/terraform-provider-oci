@@ -220,6 +220,7 @@ const (
 	RedisClusterSoftwareVersionRedis70  RedisClusterSoftwareVersionEnum = "REDIS_7_0"
 	RedisClusterSoftwareVersionValkey72 RedisClusterSoftwareVersionEnum = "VALKEY_7_2"
 	RedisClusterSoftwareVersionValkey81 RedisClusterSoftwareVersionEnum = "VALKEY_8_1"
+	RedisClusterSoftwareVersionValkey92 RedisClusterSoftwareVersionEnum = "VALKEY_9_2"
 )
 
 var mappingRedisClusterSoftwareVersionEnum = map[string]RedisClusterSoftwareVersionEnum{
@@ -227,6 +228,7 @@ var mappingRedisClusterSoftwareVersionEnum = map[string]RedisClusterSoftwareVers
 	"REDIS_7_0":  RedisClusterSoftwareVersionRedis70,
 	"VALKEY_7_2": RedisClusterSoftwareVersionValkey72,
 	"VALKEY_8_1": RedisClusterSoftwareVersionValkey81,
+	"VALKEY_9_2": RedisClusterSoftwareVersionValkey92,
 }
 
 var mappingRedisClusterSoftwareVersionEnumLowerCase = map[string]RedisClusterSoftwareVersionEnum{
@@ -234,6 +236,7 @@ var mappingRedisClusterSoftwareVersionEnumLowerCase = map[string]RedisClusterSof
 	"redis_7_0":  RedisClusterSoftwareVersionRedis70,
 	"valkey_7_2": RedisClusterSoftwareVersionValkey72,
 	"valkey_8_1": RedisClusterSoftwareVersionValkey81,
+	"valkey_9_2": RedisClusterSoftwareVersionValkey92,
 }
 
 // GetRedisClusterSoftwareVersionEnumValues Enumerates the set of values for RedisClusterSoftwareVersionEnum
@@ -252,6 +255,7 @@ func GetRedisClusterSoftwareVersionEnumStringValues() []string {
 		"REDIS_7_0",
 		"VALKEY_7_2",
 		"VALKEY_8_1",
+		"VALKEY_9_2",
 	}
 }
 

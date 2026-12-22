@@ -48,6 +48,8 @@ type NotebookSession struct {
 
 	NotebookSessionRuntimeConfigDetails *NotebookSessionRuntimeConfigDetails `mandatory:"false" json:"notebookSessionRuntimeConfigDetails"`
 
+	NotebookSessionIngressConfigDetails *NotebookSessionIngressConfigDetails `mandatory:"false" json:"notebookSessionIngressConfigDetails"`
+
 	// Collection of NotebookSessionStorageMountConfigurationDetails.
 	NotebookSessionStorageMountConfigurationDetailsList []StorageMountConfigurationDetails `mandatory:"false" json:"notebookSessionStorageMountConfigurationDetailsList"`
 
@@ -91,6 +93,7 @@ func (m *NotebookSession) UnmarshalJSON(data []byte) (e error) {
 		NotebookSessionConfigurationDetails                 *NotebookSessionConfigurationDetails `json:"notebookSessionConfigurationDetails"`
 		NotebookSessionConfigDetails                        *NotebookSessionConfigDetails        `json:"notebookSessionConfigDetails"`
 		NotebookSessionRuntimeConfigDetails                 *NotebookSessionRuntimeConfigDetails `json:"notebookSessionRuntimeConfigDetails"`
+		NotebookSessionIngressConfigDetails                 *NotebookSessionIngressConfigDetails `json:"notebookSessionIngressConfigDetails"`
 		NotebookSessionStorageMountConfigurationDetailsList []storagemountconfigurationdetails   `json:"notebookSessionStorageMountConfigurationDetailsList"`
 		NotebookSessionUrl                                  *string                              `json:"notebookSessionUrl"`
 		LifecycleDetails                                    *string                              `json:"lifecycleDetails"`
@@ -115,6 +118,8 @@ func (m *NotebookSession) UnmarshalJSON(data []byte) (e error) {
 	m.NotebookSessionConfigDetails = model.NotebookSessionConfigDetails
 
 	m.NotebookSessionRuntimeConfigDetails = model.NotebookSessionRuntimeConfigDetails
+
+	m.NotebookSessionIngressConfigDetails = model.NotebookSessionIngressConfigDetails
 
 	m.NotebookSessionStorageMountConfigurationDetailsList = make([]StorageMountConfigurationDetails, len(model.NotebookSessionStorageMountConfigurationDetailsList))
 	for i, n := range model.NotebookSessionStorageMountConfigurationDetailsList {

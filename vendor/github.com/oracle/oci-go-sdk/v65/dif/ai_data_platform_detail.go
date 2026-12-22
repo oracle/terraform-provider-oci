@@ -23,6 +23,8 @@ type AiDataPlatformDetail struct {
 
 	// A default workspace will be created with this name.
 	DefaultWorkspaceName *string `mandatory:"true" json:"defaultWorkspaceName"`
+
+	AlhConfiguration *AidpAlhConfigurationDetails `mandatory:"false" json:"alhConfiguration"`
 }
 
 func (m AiDataPlatformDetail) String() string {

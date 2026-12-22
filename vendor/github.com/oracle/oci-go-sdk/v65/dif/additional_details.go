@@ -36,11 +36,37 @@ type AdditionalDetails struct {
 	// OCID of model
 	PrivateEndpointId *string `mandatory:"false" json:"privateEndpointId"`
 
+	// OCID of Enterprise AI private endpoint.
+	EnterpriseAiPrivateEndpointId *string `mandatory:"false" json:"enterpriseAiPrivateEndpointId"`
+
+	// Identifier of Enterprise AI vector store. Structured vector stores use OCIDs and unstructured vector stores use vs_* identifiers.
+	VectorStoreId *string `mandatory:"false" json:"vectorStoreId"`
+
+	// OCID of Enterprise AI project.
+	ProjectId *string `mandatory:"false" json:"projectId"`
+
 	// OCID of cluster assigned to OMK cluster-namespace.
 	ClusterId *string `mandatory:"false" json:"clusterId"`
 
 	// Kubernetes namespace-name of omk cluster-namespace.
 	NamespaceName *string `mandatory:"false" json:"namespaceName"`
+
+	// OKE node pools created for the cluster.
+	NodePools []OkeNodePoolAdditionalDetails `mandatory:"false" json:"nodePools"`
+
+	// Helm releases deployed to the OKE cluster.
+	HelmReleases []HelmReleaseDetails `mandatory:"false" json:"helmReleases"`
+
+	// OCID of Cluster Config for the Kafka Cluster
+	KafkaClusterConfigId *string `mandatory:"false" json:"kafkaClusterConfigId"`
+
+	// Owner of the lifecycle management.
+	ManagedBy *string `mandatory:"false" json:"managedBy"`
+
+	ConfigSet *CacheConfigSetAdditionalDetails `mandatory:"false" json:"configSet"`
+
+	// OCI Cache Users attached to the Cache Cluster.
+	UsersAttached []CacheUserAttachmentDetails `mandatory:"false" json:"usersAttached"`
 }
 
 func (m AdditionalDetails) String() string {

@@ -43,6 +43,8 @@ type CreateNotebookSessionDetails struct {
 
 	NotebookSessionRuntimeConfigDetails *NotebookSessionRuntimeConfigDetails `mandatory:"false" json:"notebookSessionRuntimeConfigDetails"`
 
+	NotebookSessionIngressConfigDetails *NotebookSessionIngressConfigDetails `mandatory:"false" json:"notebookSessionIngressConfigDetails"`
+
 	// Collection of NotebookSessionStorageMountConfigurationDetails.
 	NotebookSessionStorageMountConfigurationDetailsList []StorageMountConfigurationDetails `mandatory:"false" json:"notebookSessionStorageMountConfigurationDetailsList"`
 }
@@ -72,6 +74,7 @@ func (m *CreateNotebookSessionDetails) UnmarshalJSON(data []byte) (e error) {
 		FreeformTags                                        map[string]string                    `json:"freeformTags"`
 		DefinedTags                                         map[string]map[string]interface{}    `json:"definedTags"`
 		NotebookSessionRuntimeConfigDetails                 *NotebookSessionRuntimeConfigDetails `json:"notebookSessionRuntimeConfigDetails"`
+		NotebookSessionIngressConfigDetails                 *NotebookSessionIngressConfigDetails `json:"notebookSessionIngressConfigDetails"`
 		NotebookSessionStorageMountConfigurationDetailsList []storagemountconfigurationdetails   `json:"notebookSessionStorageMountConfigurationDetailsList"`
 		ProjectId                                           *string                              `json:"projectId"`
 		CompartmentId                                       *string                              `json:"compartmentId"`
@@ -93,6 +96,8 @@ func (m *CreateNotebookSessionDetails) UnmarshalJSON(data []byte) (e error) {
 	m.DefinedTags = model.DefinedTags
 
 	m.NotebookSessionRuntimeConfigDetails = model.NotebookSessionRuntimeConfigDetails
+
+	m.NotebookSessionIngressConfigDetails = model.NotebookSessionIngressConfigDetails
 
 	m.NotebookSessionStorageMountConfigurationDetailsList = make([]StorageMountConfigurationDetails, len(model.NotebookSessionStorageMountConfigurationDetailsList))
 	for i, n := range model.NotebookSessionStorageMountConfigurationDetailsList {

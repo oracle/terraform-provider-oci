@@ -57,6 +57,11 @@ type Queue struct {
 	// Any additional details about the current state of the queue.
 	LifecycleDetails *string `mandatory:"false" json:"lifecycleDetails"`
 
+	// The queue type. Queue type is immutable after creation.
+	QueueType QueueTypeEnum `mandatory:"false" json:"queueType,omitempty"`
+
+	FifoConfig *FifoQueueConfig `mandatory:"false" json:"fifoConfig"`
+
 	// The OCID (https://docs.oracle.com/iaas/Content/General/Concepts/identifiers.htm) of the custom encryption key to be used to encrypt messages content.
 	CustomEncryptionKeyId *string `mandatory:"false" json:"customEncryptionKeyId"`
 
@@ -75,7 +80,8 @@ type Queue struct {
 	// The percentage of allocated queue resources that can be consumed by a single channel. For example, if a queue has a storage limit of 2Gb, and a single channel consumption limit is 0.1 (10%), that means data size of a single channel  can't exceed 200Mb. Consumption limit of 100% (default) means that a single channel can consume up-to all allocated queue's resources.
 	ChannelConsumptionLimit *int `mandatory:"false" json:"channelConsumptionLimit"`
 
-	// The list of capabilities enabled on the queue
+	// The list of capabilities enabled on the queue.
+	// FIFO queues do not support the CONSUMER_GROUPS capability.
 	Capabilities []CapabilityDetails `mandatory:"false" json:"capabilities"`
 }
 
@@ -92,6 +98,9 @@ func (m Queue) ValidateEnumValue() (bool, error) {
 		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for LifecycleState: %s. Supported values are: %s.", m.LifecycleState, strings.Join(GetQueueLifecycleStateEnumStringValues(), ",")))
 	}
 
+	if _, ok := GetMappingQueueTypeEnum(string(m.QueueType)); !ok && m.QueueType != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for QueueType: %s. Supported values are: %s.", m.QueueType, strings.Join(GetQueueTypeEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}
@@ -103,6 +112,8 @@ func (m *Queue) UnmarshalJSON(data []byte) (e error) {
 	model := struct {
 		DisplayName                  *string                           `json:"displayName"`
 		LifecycleDetails             *string                           `json:"lifecycleDetails"`
+		QueueType                    QueueTypeEnum                     `json:"queueType"`
+		FifoConfig                   *FifoQueueConfig                  `json:"fifoConfig"`
 		CustomEncryptionKeyId        *string                           `json:"customEncryptionKeyId"`
 		FreeformTags                 map[string]string                 `json:"freeformTags"`
 		DefinedTags                  map[string]map[string]interface{} `json:"definedTags"`
@@ -129,6 +140,10 @@ func (m *Queue) UnmarshalJSON(data []byte) (e error) {
 	m.DisplayName = model.DisplayName
 
 	m.LifecycleDetails = model.LifecycleDetails
+
+	m.QueueType = model.QueueType
+
+	m.FifoConfig = model.FifoConfig
 
 	m.CustomEncryptionKeyId = model.CustomEncryptionKeyId
 

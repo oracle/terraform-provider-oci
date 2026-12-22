@@ -27,6 +27,12 @@ type OkeArtifactsDetail struct {
 	// Object storage path for the deployment manifest.
 	ManifestObjectStoragePath *string `mandatory:"false" json:"manifestObjectStoragePath"`
 
+	// Helm chart action for this OKE artifact deployment. This field is required when helmChartDetails is provided, and helmChartDetails is required when this field is provided. Omit both fields for a non-Helm OKE artifact deployment.
+	Action OkeArtifactActionEnum `mandatory:"false" json:"action,omitempty"`
+
+	// Helm charts to create or delete as independent Helm releases. This field is required when action is provided, and action is required when this field is provided. Omit both fields for a non-Helm OKE artifact deployment. Each releaseName must be unique within this list. The releaseName is used as the Helm release name. Helm charts may be deployed in parallel.
+	HelmChartDetails []HelmChartDetails `mandatory:"false" json:"helmChartDetails"`
+
 	// Component overrides for stack specific parameters applied during artifact template rendering.
 	ComponentValueOverrides []ComponentValueOverride `mandatory:"false" json:"componentValueOverrides"`
 }
@@ -41,6 +47,9 @@ func (m OkeArtifactsDetail) String() string {
 func (m OkeArtifactsDetail) ValidateEnumValue() (bool, error) {
 	errMessage := []string{}
 
+	if _, ok := GetMappingOkeArtifactActionEnum(string(m.Action)); !ok && m.Action != "" {
+		errMessage = append(errMessage, fmt.Sprintf("unsupported enum value for Action: %s. Supported values are: %s.", m.Action, strings.Join(GetOkeArtifactActionEnumStringValues(), ",")))
+	}
 	if len(errMessage) > 0 {
 		return true, fmt.Errorf("%s", strings.Join(errMessage, "\n"))
 	}

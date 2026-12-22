@@ -42,9 +42,10 @@ type UpdateNetworkFirewallDetails struct {
 	// Example: `{"Operations": {"CostCenter": "42"}}`
 	DefinedTags map[string]map[string]interface{} `mandatory:"false" json:"definedTags"`
 
-	// Security attributes for this resource. Each key is predefined and scoped to a namespace.
-	// For more information, see Resource Tags (https://docs.oracle.com/iaas/Content/General/Concepts/resourcetags.htm).
-	// Example: {"Oracle-ZPR": {"MaxEgressCount": {"value": "42", "mode": "enforce"}}}
+	// Security attributes (https://docs.oracle.com/en-us/iaas/Content/zero-trust-packet-routing/zpr-artifacts.htm#security-attributes)
+	// are labels for a resource that can be referenced in a
+	// Zero Trust Packet Routing (ZPR) (https://docs.oracle.com/en-us/iaas/Content/zero-trust-packet-routing/overview.htm)
+	// policy to control access to ZPR-supported resources.
 	SecurityAttributes map[string]map[string]interface{} `mandatory:"false" json:"securityAttributes"`
 }
 

@@ -18,30 +18,42 @@ type OperationTypeEnum string
 
 // Set of constants representing the allowable values for OperationTypeEnum
 const (
-	OperationTypeCreateStack       OperationTypeEnum = "CREATE_STACK"
-	OperationTypeUpdateStack       OperationTypeEnum = "UPDATE_STACK"
-	OperationTypeDeleteStack       OperationTypeEnum = "DELETE_STACK"
-	OperationTypeMoveStack         OperationTypeEnum = "MOVE_STACK"
-	OperationTypeDeployArtifacts   OperationTypeEnum = "DEPLOY_ARTIFACTS"
-	OperationTypeAddServiceInStack OperationTypeEnum = "ADD_SERVICE_IN_STACK"
+	OperationTypeCreateStack          OperationTypeEnum = "CREATE_STACK"
+	OperationTypeUpdateStack          OperationTypeEnum = "UPDATE_STACK"
+	OperationTypeDeleteStack          OperationTypeEnum = "DELETE_STACK"
+	OperationTypeMoveStack            OperationTypeEnum = "MOVE_STACK"
+	OperationTypeDeployArtifacts      OperationTypeEnum = "DEPLOY_ARTIFACTS"
+	OperationTypeAddServiceInStack    OperationTypeEnum = "ADD_SERVICE_IN_STACK"
+	OperationTypeCreateAddRetryStack  OperationTypeEnum = "CREATE_ADD_RETRY_STACK"
+	OperationTypeCpHealthWorkflow     OperationTypeEnum = "CP_HEALTH_WORKFLOW"
+	OperationTypeAdHealthWorkflow     OperationTypeEnum = "AD_HEALTH_WORKFLOW"
+	OperationTypeDeleteHealthWorkflow OperationTypeEnum = "DELETE_HEALTH_WORKFLOW"
 )
 
 var mappingOperationTypeEnum = map[string]OperationTypeEnum{
-	"CREATE_STACK":         OperationTypeCreateStack,
-	"UPDATE_STACK":         OperationTypeUpdateStack,
-	"DELETE_STACK":         OperationTypeDeleteStack,
-	"MOVE_STACK":           OperationTypeMoveStack,
-	"DEPLOY_ARTIFACTS":     OperationTypeDeployArtifacts,
-	"ADD_SERVICE_IN_STACK": OperationTypeAddServiceInStack,
+	"CREATE_STACK":           OperationTypeCreateStack,
+	"UPDATE_STACK":           OperationTypeUpdateStack,
+	"DELETE_STACK":           OperationTypeDeleteStack,
+	"MOVE_STACK":             OperationTypeMoveStack,
+	"DEPLOY_ARTIFACTS":       OperationTypeDeployArtifacts,
+	"ADD_SERVICE_IN_STACK":   OperationTypeAddServiceInStack,
+	"CREATE_ADD_RETRY_STACK": OperationTypeCreateAddRetryStack,
+	"CP_HEALTH_WORKFLOW":     OperationTypeCpHealthWorkflow,
+	"AD_HEALTH_WORKFLOW":     OperationTypeAdHealthWorkflow,
+	"DELETE_HEALTH_WORKFLOW": OperationTypeDeleteHealthWorkflow,
 }
 
 var mappingOperationTypeEnumLowerCase = map[string]OperationTypeEnum{
-	"create_stack":         OperationTypeCreateStack,
-	"update_stack":         OperationTypeUpdateStack,
-	"delete_stack":         OperationTypeDeleteStack,
-	"move_stack":           OperationTypeMoveStack,
-	"deploy_artifacts":     OperationTypeDeployArtifacts,
-	"add_service_in_stack": OperationTypeAddServiceInStack,
+	"create_stack":           OperationTypeCreateStack,
+	"update_stack":           OperationTypeUpdateStack,
+	"delete_stack":           OperationTypeDeleteStack,
+	"move_stack":             OperationTypeMoveStack,
+	"deploy_artifacts":       OperationTypeDeployArtifacts,
+	"add_service_in_stack":   OperationTypeAddServiceInStack,
+	"create_add_retry_stack": OperationTypeCreateAddRetryStack,
+	"cp_health_workflow":     OperationTypeCpHealthWorkflow,
+	"ad_health_workflow":     OperationTypeAdHealthWorkflow,
+	"delete_health_workflow": OperationTypeDeleteHealthWorkflow,
 }
 
 // GetOperationTypeEnumValues Enumerates the set of values for OperationTypeEnum
@@ -62,6 +74,10 @@ func GetOperationTypeEnumStringValues() []string {
 		"MOVE_STACK",
 		"DEPLOY_ARTIFACTS",
 		"ADD_SERVICE_IN_STACK",
+		"CREATE_ADD_RETRY_STACK",
+		"CP_HEALTH_WORKFLOW",
+		"AD_HEALTH_WORKFLOW",
+		"DELETE_HEALTH_WORKFLOW",
 	}
 }
 
