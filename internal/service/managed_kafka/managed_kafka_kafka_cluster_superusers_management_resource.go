@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -22,11 +23,11 @@ import (
 
 func ManagedKafkaKafkaClusterSuperusersManagementResource() *schema.Resource {
 	return &schema.Resource{
-		Timeouts: tfresource.DefaultTimeout,
-		Create:   createManagedKafkaKafkaClusterSuperusersManagement,
-		Read:     readManagedKafkaKafkaClusterSuperusersManagement,
-		Update:   updateManagedKafkaKafkaClusterSuperusersManagement,
-		Delete:   deleteManagedKafkaKafkaClusterSuperusersManagement,
+		Timeouts:      tfresource.DefaultTimeout,
+		CreateContext: createManagedKafkaKafkaClusterSuperusersManagement,
+		Read:          readManagedKafkaKafkaClusterSuperusersManagement,
+		Update:        updateManagedKafkaKafkaClusterSuperusersManagement,
+		Delete:        deleteManagedKafkaKafkaClusterSuperusersManagement,
 		Schema: map[string]*schema.Schema{
 			// Required
 			"kafka_cluster_id": {
@@ -58,7 +59,20 @@ func ManagedKafkaKafkaClusterSuperusersManagementResource() *schema.Resource {
 	}
 }
 
-func createManagedKafkaKafkaClusterSuperusersManagement(d *schema.ResourceData, m interface{}) error {
+func createManagedKafkaKafkaClusterSuperusersManagement(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	if provider, ok := m.(kafkaBootstrapProvider); ok && d.Get("enable_superuser").(bool) {
+		if err := ensureKafkaSuperuser(ctx, provider, d.Get("kafka_cluster_id").(string), d.Get("secret_id").(string), d.Get("compartment_id").(string), time.Now()); err != nil {
+			return diag.FromErr(err)
+		}
+		sync := &ManagedKafkaKafkaClusterSuperusersManagementResourceCrud{}
+		sync.D = d
+		d.SetId(sync.ID())
+		return nil
+	}
+	return diag.FromErr(createManagedKafkaKafkaClusterSuperusersManagementLegacy(d, m))
+}
+
+func createManagedKafkaKafkaClusterSuperusersManagementLegacy(d *schema.ResourceData, m interface{}) error {
 	sync := &ManagedKafkaKafkaClusterSuperusersManagementResourceCrud{}
 	sync.D = d
 	sync.Client = m.(*client.OracleClients).KafkaClusterClient()
