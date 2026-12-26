@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	oci_common "github.com/oracle/oci-go-sdk/v65/common"
 	oci_database "github.com/oracle/oci-go-sdk/v65/database"
 
@@ -136,5 +137,179 @@ func TestDatabaseDbSystemGetDbHomeInfoUsesDatabaseCurrentDbHome(t *testing.T) {
 	}
 	if got := resourceData.Get("db_home.0.database.0.id"); got != databaseID {
 		t.Errorf("database ID in state = %q, want unchanged ID %q", got, databaseID)
+	}
+}
+
+func TestDatabaseDbSystemUpdateComputeCountOnlyWhenChanged(t *testing.T) {
+	const dbSystemID = "S1"
+
+	testCases := []struct {
+		name              string
+		diff              *terraform.InstanceDiff
+		wantComputeCount  *int
+		wantDataStorageGB *int
+	}{
+		{
+			name: "storage-only update omits unchanged compute_count",
+			diff: &terraform.InstanceDiff{
+				Attributes: map[string]*terraform.ResourceAttrDiff{
+					"data_storage_size_in_gb": {
+						Old: "256",
+						New: "512",
+					},
+				},
+			},
+			wantComputeCount:  nil,
+			wantDataStorageGB: oci_common.Int(512),
+		},
+		{
+			name: "compute_count update sends new compute_count",
+			diff: &terraform.InstanceDiff{
+				Attributes: map[string]*terraform.ResourceAttrDiff{
+					"compute_count": {
+						Old: "4",
+						New: "8",
+					},
+				},
+			},
+			wantComputeCount:  oci_common.Int(8),
+			wantDataStorageGB: nil,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var (
+				mu             sync.Mutex
+				updateBody     map[string]interface{}
+				updateReceived bool
+			)
+
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case r.Method == http.MethodPut && r.URL.Path == "/20160918/dbSystems/"+dbSystemID:
+					var body map[string]interface{}
+					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+						http.Error(w, err.Error(), http.StatusBadRequest)
+						return
+					}
+					mu.Lock()
+					updateBody = body
+					updateReceived = true
+					mu.Unlock()
+
+					respComputeCount := 4
+					if tc.wantComputeCount != nil {
+						respComputeCount = *tc.wantComputeCount
+					}
+					respStorage := 256
+					if tc.wantDataStorageGB != nil {
+						respStorage = *tc.wantDataStorageGB
+					}
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"id":                   dbSystemID,
+						"compartmentId":        "C1",
+						"lifecycleState":       "AVAILABLE",
+						"computeModel":         "ECPU",
+						"computeCount":         respComputeCount,
+						"dataStorageSizeInGBs": respStorage,
+					})
+				case r.Method == http.MethodGet && r.URL.Path == "/20160918/dbSystems/"+dbSystemID:
+					respComputeCount := 4
+					if tc.wantComputeCount != nil {
+						respComputeCount = *tc.wantComputeCount
+					}
+					respStorage := 256
+					if tc.wantDataStorageGB != nil {
+						respStorage = *tc.wantDataStorageGB
+					}
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"id":                   dbSystemID,
+						"compartmentId":        "C1",
+						"lifecycleState":       "AVAILABLE",
+						"computeModel":         "ECPU",
+						"computeCount":         respComputeCount,
+						"dataStorageSizeInGBs": respStorage,
+					})
+				default:
+					http.Error(w, "unexpected request: "+r.Method+" "+r.URL.Path, http.StatusNotFound)
+				}
+			}))
+			defer server.Close()
+
+			client := oci_database.DatabaseClient{BaseClient: oci_common.BaseClient{
+				HTTPClient: server.Client(),
+				Signer:     databaseNoopSigner{},
+				Host:       server.URL,
+				BasePath:   "20160918",
+				UserAgent:  "terraform-provider-oci-test",
+			}}
+
+			res := DatabaseDbSystemResource()
+			seed := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{
+				"availability_domain":     "AD-1",
+				"compartment_id":          "C1",
+				"compute_model":           "ECPU",
+				"compute_count":           4,
+				"data_storage_size_in_gb": 256,
+				"hostname":                "dbsystem",
+				"shape":                   "VM.Standard.x86",
+				"ssh_public_keys":         []interface{}{"ssh-rsa test-key"},
+				"subnet_id":               "SUBNET1",
+			})
+			seed.SetId(dbSystemID)
+
+			resourceData, err := schema.InternalMap(res.Schema).Data(seed.State(), tc.diff)
+			if err != nil {
+				t.Fatalf("failed to build ResourceData with diff: %v", err)
+			}
+
+			crud := &DatabaseDbSystemResourceCrud{
+				BaseCrud: tfresource.BaseCrud{D: resourceData},
+				Client:   &client,
+			}
+
+			if err := crud.UpdateWithContext(context.Background()); err != nil {
+				t.Fatalf("UpdateWithContext returned an error: %v", err)
+			}
+
+			mu.Lock()
+			gotReceived := updateReceived
+			gotBody := updateBody
+			mu.Unlock()
+
+			if !gotReceived {
+				t.Fatal("expected UpdateDbSystem HTTP PUT request, got none")
+			}
+
+			gotComputeCount, hasComputeCount := gotBody["computeCount"]
+			if tc.wantComputeCount == nil {
+				if hasComputeCount {
+					t.Errorf("UpdateDbSystem unexpectedly sent computeCount=%v when compute_count was unchanged", gotComputeCount)
+				}
+			} else {
+				if !hasComputeCount {
+					t.Fatalf("expected UpdateDbSystem to send computeCount=%d, but field was omitted", *tc.wantComputeCount)
+				}
+				if int(gotComputeCount.(float64)) != *tc.wantComputeCount {
+					t.Errorf("UpdateDbSystem computeCount = %v, want %d", gotComputeCount, *tc.wantComputeCount)
+				}
+			}
+
+			gotStorage, hasStorage := gotBody["dataStorageSizeInGBs"]
+			if tc.wantDataStorageGB == nil {
+				if hasStorage {
+					t.Errorf("UpdateDbSystem unexpectedly sent dataStorageSizeInGBs=%v when data_storage_size_in_gb was unchanged", gotStorage)
+				}
+			} else {
+				if !hasStorage {
+					t.Fatalf("expected UpdateDbSystem to send dataStorageSizeInGBs=%d, but field was omitted", *tc.wantDataStorageGB)
+				}
+				if int(gotStorage.(float64)) != *tc.wantDataStorageGB {
+					t.Errorf("UpdateDbSystem dataStorageSizeInGBs = %v, want %d", gotStorage, *tc.wantDataStorageGB)
+				}
+			}
+		})
 	}
 }

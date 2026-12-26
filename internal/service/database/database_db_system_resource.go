@@ -1333,7 +1333,7 @@ func (s *DatabaseDbSystemResourceCrud) UpdateWithContext(ctx context.Context) er
 		}
 	}
 
-	if computeCount, ok := s.D.GetOkExists("compute_count"); ok {
+	if computeCount, ok := s.D.GetOkExists("compute_count"); ok && s.D.HasChange("compute_count") {
 		tmp := computeCount.(int)
 		request.ComputeCount = &tmp
 	}
